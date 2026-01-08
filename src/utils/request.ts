@@ -89,17 +89,11 @@ export function request<T = any>(config: RequestConfig): Promise<ResponseData<T>
                 if (response && successCodes.includes(response.code)) {
                     resolve(response)
                 } else {
-                    // 401: 未授权，跳转登录
+                    // 401: 未授权 - 静默处理，不自动跳转登录
+                    // 只有订单相关操作才需要登录，由具体业务页面处理
                     if (response.code === 401) {
-                        removeToken()
-                        uni.showModal({
-                            title: '提示',
-                            content: '登录已过期，请重新登录',
-                            showCancel: false,
-                            success: () => {
-                                uni.reLaunch({ url: '/pages/login/index' })
-                            }
-                        })
+                        console.warn('[Request] 401 未授权:', url)
+                        // 不自动跳转，让业务层决定是否需要登录
                     } else if (showError) {
                         uni.showToast({
                             title: response.message || '请求失败',

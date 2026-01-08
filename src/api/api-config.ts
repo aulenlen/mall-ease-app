@@ -1,26 +1,26 @@
 /**
  * API 服务配置
- * 参照 mall-ease-admin 的微服务前缀规范
+ * 通过 Gateway（9051）路由到各微服务
  */
 
-// 微服务前缀映射
+// 微服务 Gateway 路由前缀
 export const API_SERVICES = {
-    // 用户端应用层 (BFF 聚合)
-    APP: '/api/v1/app',
+    // App 聚合层（BFF）
+    APP: '/mall-ease-app/app',
     // 用户服务
-    UMS: '/api/v1/ums',
+    UMS: '/mall-ease-user/user',
     // 商品服务
-    PMS: '/api/v1/pms',
+    PMS: '/mall-ease-product/product',
     // 营销服务
-    SMS: '/api/v1/sms',
+    SMS: '/mall-ease-promotion/promotion',
     // 内容服务
-    CMS: '/api/v1/cms',
+    CMS: '/mall-ease-content/content',
     // 订单服务
-    OMS: '/api/v1/oms',
-    // 搜索服务
-    SEARCH: '/api/v1/search',
-    // 公共服务
-    PUBLIC: '/api/v1/public'
+    OMS: '/mall-ease-oms/oms',
+    // 营销活动服务
+    MARKETING: '/mall-ease-marketing/marketing',
+    // 认证服务
+    AUTH: '/mall-ease-auth/auth'
 } as const
 
 export type ServiceType = keyof typeof API_SERVICES
