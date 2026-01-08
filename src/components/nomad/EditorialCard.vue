@@ -52,7 +52,7 @@ const displayTitle = computed(() => {
 
 <style lang="scss" scoped>
 .editorial-section {
-    padding: 48px 0;
+    padding: 32px 0;
     width: 100%;
     background-color: #fff;
     border-top: 1px solid $nomad-gray-50;

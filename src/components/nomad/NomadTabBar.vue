@@ -18,9 +18,6 @@
           <text class="badge-text">{{ cartCount }}</text>
         </view>
       </view>
-      
-      <!-- Indicator Dot -->
-      <view class="indicator" :class="{ show: current === tab.id }"></view>
     </view>
   </view>
 </template>
@@ -70,15 +67,15 @@ const handleSwitch = (id: string) => {
   bottom: 0;
   left: 0;
   right: 0;
-  height: 80px; /* Taller for aesthetics */
+  height: 56px; /* Reduced height */
   background-color: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(10px);
   border-top: 1px solid rgba(0,0,0,0.05);
   display: flex;
   justify-content: space-around;
-  align-items: flex-end; /* Align to bottom */
-  padding-bottom: 30px; /* Safe Area approximation */
-  padding-top: 10px;
+  align-items: center; /* Center icons vertically */
+  padding-bottom: env(safe-area-inset-bottom); /* Use standard safe area */
+  padding-top: 0;
   z-index: 99;
   transition: transform 0.3s ease;
 }
@@ -121,18 +118,5 @@ const handleSwitch = (id: string) => {
   }
 }
 
-.indicator {
-  width: 5px;
-  height: 5px;
-  background-color: $nomad-black;
-  border-radius: 50%;
-  opacity: 0;
-  transform: translateY(4px);
-  transition: all 0.3s ease;
 
-  &.show {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 </style>

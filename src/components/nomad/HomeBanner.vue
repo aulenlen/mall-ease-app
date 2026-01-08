@@ -74,7 +74,7 @@ const onChange = (e: any) => {
 .home-banner-container {
   position: relative;
   width: 100%;
-  height: 380px;
+  height: 220px;
   background-color: $nomad-gray-100;
   overflow: hidden;
 }
@@ -118,7 +118,7 @@ const onChange = (e: any) => {
 
 .content-wrapper {
   position: absolute;
-  bottom: 48px;
+  bottom: 32px;
   left: 24px;
   right: 24px;
   display: flex;
@@ -146,7 +146,7 @@ const onChange = (e: any) => {
 
 .main-title {
   font-family: $nomad-font-serif;
-  font-size: 32px;
+  font-size: 28px;
   color: #fff;
   line-height: 1.2;
   letter-spacing: 0.05em;
