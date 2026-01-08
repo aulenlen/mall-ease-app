@@ -3,7 +3,7 @@
  */
 
 // API 基础配置
-const BASE_URL = import.meta.env.VITE_BASE_API || 'http://127.0.0.1:8081'
+const BASE_URL = import.meta.env.VITE_BASE_API || 'http://localhost:9051'
 
 // Token 存储 Key
 const TOKEN_KEY = 'Authorization'
@@ -56,20 +56,21 @@ interface ResponseData<T = any> {
 export function request<T = any>(config: RequestConfig): Promise<ResponseData<T>> {
     const { url, method = 'GET', data, header = {}, showLoading = false, showError = true } = config
 
-    // 显示加载动画
+    const headers: Record<string, string> = { ...header }
+
     if (showLoading) {
         uni.showLoading({ title: '加载中...', mask: true })
     }
 
     // 添加 Token
     const token = getToken()
-    if (token) {
-        header['Authorization'] = `Bearer ${token}`
+    if (token && !headers['Authorization']) {
+        headers['Authorization'] = `Bearer ${token}`
     }
 
     // 设置默认 Content-Type
-    if (!header['Content-Type']) {
-        header['Content-Type'] = 'application/json'
+    if (!headers['Content-Type']) {
+        headers['Content-Type'] = 'application/json'
     }
 
     return new Promise((resolve, reject) => {
@@ -77,13 +78,13 @@ export function request<T = any>(config: RequestConfig): Promise<ResponseData<T>
             url: BASE_URL + url,
             method,
             data,
-            header,
+            header: headers,
             success: (res: any) => {
                 if (showLoading) {
                     uni.hideLoading()
                 }
 
-                const response = res.data as ResponseData<T>
+                const response = res.data as ResponseData<T> | undefined
                 const successCodes = [200, 0]
 
                 if (response && successCodes.includes(response.code)) {
@@ -91,17 +92,17 @@ export function request<T = any>(config: RequestConfig): Promise<ResponseData<T>
                 } else {
                     // 401: 未授权 - 静默处理，不自动跳转登录
                     // 只有订单相关操作才需要登录，由具体业务页面处理
-                    if (response.code === 401) {
+                    if (response?.code === 401) {
                         console.warn('[Request] 401 未授权:', url)
                         // 不自动跳转，让业务层决定是否需要登录
                     } else if (showError) {
                         uni.showToast({
-                            title: response.message || '请求失败',
+                            title: response?.message || '请求失败',
                             icon: 'none',
                             duration: 2000
                         })
                     }
-                    reject(new Error(response.message || '请求失败'))
+                    reject(new Error(response?.message || '请求失败'))
                 }
             },
             fail: (err) => {

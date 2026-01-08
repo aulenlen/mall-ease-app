@@ -13,8 +13,6 @@ onHide(() => {
 </script>
 
 <style lang="scss">
-@import "@/uni.scss";
-
 /* Global Base Styles */
 page {
   background-color: $nomad-white;

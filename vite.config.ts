@@ -5,9 +5,16 @@ import path from "path";
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [uni()],
+  css: {
+    preprocessorOptions: {
+      scss: {
+        additionalData: `@import "@/uni.scss";\n`,
+        silenceDeprecations: ["legacy-js-api", "import"],
+      },
+    },
+  },
   resolve: {
     alias: {
-      // 修复 z-paging H5 端子组件导入问题
       "z-paging/components/z-paging/z-paging.vue-refresh":
         path.resolve(__dirname, "node_modules/z-paging/components/z-paging/components/z-paging-refresh.vue"),
       "z-paging/components/z-paging/z-paging.vue-load-more":

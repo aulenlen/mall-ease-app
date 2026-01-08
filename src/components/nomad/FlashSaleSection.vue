@@ -1,0 +1,243 @@
+<template>
+  <view class="flash-sale-section">
+    <!-- Header -->
+    <view class="section-header">
+      <view class="header-left">
+        <view class="title-row">
+            <text class="section-title">Limited Offer</text>
+            <NomadIcon name="chevron-right" :size="16" />
+        </view>
+        <text class="subtitle">FLASH SALE ENDS IN</text>
+      </view>
+      
+      <!-- Countdown -->
+      <view class="countdown-row">
+         <text class="time-digit">{{ timer.h }}</text>
+         <text class="time-sep">:</text>
+         <text class="time-digit">{{ timer.m }}</text>
+         <text class="time-sep">:</text>
+         <text class="time-digit highlight">{{ timer.s }}</text>
+      </view>
+    </view>
+
+    <!-- Scrollable Product List -->
+    <scroll-view scroll-x class="product-scroll" :show-scrollbar="false">
+      <view class="scroll-inner">
+        <view 
+          v-for="product in products" 
+          :key="product.id"
+          class="product-card"
+          @click="$emit('click', product)"
+        >
+          <view class="img-wrapper">
+            <image :src="product.spuPic" mode="aspectFill" class="product-img" />
+            
+            <!-- Discount Tag -->
+            <view class="discount-badge">
+              <text class="badge-text">-{{ Math.round(((product.originalPrice - product.flashPrice)/product.originalPrice)*100) }}%</text>
+            </view>
+          </view>
+          
+          <view class="info-box">
+            <text class="product-name">{{ product.spuName }}</text>
+            <view class="price-row">
+              <text class="flash-price">¥{{ product.flashPrice }}</text>
+              <text class="original-price">¥{{ product.originalPrice }}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted, onUnmounted } from 'vue';
+import type { FlashProductVO } from '@/api/home.types';
+import NomadIcon from './NomadIcon.vue';
+
+defineProps({
+  products: {
+    type: Array as () => FlashProductVO[],
+    default: () => []
+  },
+  endTime: {
+    type: Number,
+    default: 0
+  }
+});
+
+const timer = ref({ h: '00', m: '00', s: '00' });
+let intervalId: any = null;
+
+const padTime = (n: number) => String(n).padStart(2, '0');
+
+const startTimer = () => {
+    let seconds = 7200; 
+    const update = () => {
+        const h = Math.floor(seconds / 3600);
+        const m = Math.floor((seconds % 3600) / 60);
+        const s = seconds % 60;
+        timer.value = {
+            h: padTime(h),
+            m: padTime(m),
+            s: padTime(s)
+        };
+        if (seconds > 0) seconds--;
+    };
+    update();
+    intervalId = setInterval(update, 1000);
+};
+
+onMounted(() => {
+    startTimer();
+});
+
+onUnmounted(() => {
+    if (intervalId) clearInterval(intervalId);
+});
+</script>
+
+<style lang="scss" scoped>
+.flash-sale-section {
+  padding: 40px 0;
+  width: 100%;
+}
+
+.section-header {
+  padding: 0 24px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 32px;
+}
+
+.header-left {
+  display: flex;
+  flex-direction: column;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-title {
+  font-family: $nomad-font-serif;
+  font-size: 20px;
+  font-weight: bold;
+  font-style: italic;
+  color: $nomad-black;
+  line-height: 1;
+}
+
+.subtitle {
+  font-size: 10px;
+  color: $nomad-gray-400;
+  margin-top: 8px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.countdown-row {
+  display: flex;
+  align-items: baseline;
+  font-family: $nomad-font-serif;
+  font-size: 18px;
+  font-weight: 500;
+  color: $nomad-black;
+}
+
+.time-sep {
+  font-size: 14px;
+  color: $nomad-gray-400;
+  margin: 0 2px;
+}
+
+.highlight {
+  color: #DC2626; /* Red-600 */
+}
+
+/* Scroll View Horizontal */
+.product-scroll {
+  width: 100%;
+  white-space: nowrap;
+}
+
+.scroll-inner {
+  display: flex;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+.product-card {
+  display: inline-block;
+  margin-right: 16px;
+  /* Ensure it doesn't shrink in flex */
+  flex-shrink: 0; 
+}
+
+.img-wrapper {
+  width: 160px;
+  height: 220px;
+  background-color: $nomad-gray-50;
+  margin-bottom: 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+.product-img {
+  width: 100%;
+  height: 100%;
+}
+
+.discount-badge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background-color: #000;
+  padding: 4px 8px;
+}
+
+.badge-text {
+  color: #fff;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.info-box {
+  width: 160px;
+  padding-right: 8px;
+}
+
+.product-name {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: $nomad-gray-900;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-bottom: 4px;
+}
+
+.price-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.flash-price {
+  font-family: $nomad-font-serif;
+  font-size: 16px;
+  font-weight: bold;
+  color: $nomad-black;
+}
+
+.original-price {
+  font-size: 12px;
+  color: $nomad-gray-400;
+  text-decoration: line-through;
+}
+</style>
