@@ -74,7 +74,7 @@ const onChange = (e: any) => {
 .home-banner-container {
   position: relative;
   width: 100%;
-  height: 220px;
+  height: 350px;
   background-color: $nomad-gray-100;
   overflow: hidden;
 }

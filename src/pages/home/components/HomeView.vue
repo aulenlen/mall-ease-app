@@ -52,8 +52,16 @@
         @click="onProductClick(item)" 
       />
     </view>
-
   </z-paging>
+
+  <!-- 商品详情 Overlay -->
+  <ProductDetailView
+    :visible="showProductDetail"
+    :product="selectedProductDetail"
+    :recommend-products="recommendProducts"
+    @close="showProductDetail = false"
+    @add-to-cart="handleAddToCart"
+  />
 </template>
 
 <script setup lang="ts">
@@ -64,8 +72,13 @@ import FlashSaleSection from '@/components/nomad/FlashSaleSection.vue';
 import EditorialCard from '@/components/nomad/EditorialCard.vue';
 import ProductItem from '@/components/nomad/ProductItem.vue';
 import NomadIcon from '@/components/nomad/NomadIcon.vue';
+import ProductDetailView from '@/components/nomad/ProductDetailView.vue';
 import { getHomeData } from '@/api/home';
+import { getProductDetail, extractSpecOptions } from '@/api/product.api';
 import type { HomeRecommendVO, HomePageVO } from '@/api/home.types';
+import type { ProductDetail, RecommendProduct, ProductVO } from '@/api/product.types';
+import { mockRecommendProducts } from '@/api/product.mock';
+import { getColorHex } from '@/utils/color';
 
 // View Mode State
 const viewMode = ref<'grid' | 'list'>('grid');
@@ -95,6 +108,25 @@ const flashEndTime = computed(() => {
 const paging = ref(null);
 const dataList = ref<HomeRecommendVO[]>([]);
 const isHomeDataLoaded = ref(false);
+
+// 商品详情状态
+const showProductDetail = ref(false);
+const detailLoading = ref(false);
+const selectedProductDetail = ref<ProductDetail>({
+  id: 0,
+  name: '',
+  price: 0,
+  images: [],
+  description: '',
+  categoryName: '',
+  specs: [],
+  sizes: [],
+  params: {},
+  detailSections: [],
+  rating: 4.9,
+  reviewCount: 0
+});
+const recommendProducts = ref<RecommendProduct[]>(mockRecommendProducts);
 
 // 加载首页数据
 const loadHomeData = async () => {
@@ -139,9 +171,117 @@ const queryList = async (pageNo: number, pageSize: number) => {
   (paging.value as any).complete([]);
 };
 
-const onProductClick = (item: HomeRecommendVO) => {
-    console.log('Product Click:', item);
-    uni.showToast({ title: '商品详情暂未开放', icon: 'none' });
+const onProductClick = async (item: HomeRecommendVO) => {
+  try {
+    detailLoading.value = true;
+    showProductDetail.value = true;
+    
+    // 先显示基本信息
+    selectedProductDetail.value = {
+      id: item.spuId,
+      name: item.name,
+      price: item.minPrice,
+      images: [item.pic],
+      description: item.subTitle || '加载中...',
+      categoryName: '精选',
+      specs: [],
+      sizes: [],
+      params: {},
+      detailSections: [],
+      rating: 4.9,
+      reviewCount: 0
+    };
+    
+    // 调用真实 API
+    const res = await getProductDetail(item.spuId);
+    if (res.data) {
+      selectedProductDetail.value = convertToProductDetail(res.data);
+    }
+  } catch (error) {
+    console.error('[Home] 获取商品详情失败:', error);
+    uni.showToast({ title: '加载失败', icon: 'none' });
+  } finally {
+    detailLoading.value = false;
+  }
+};
+
+/**
+ * 将 API 响应转换为 UI 层的 ProductDetail 结构
+ */
+function convertToProductDetail(vo: ProductVO): ProductDetail {
+  const { spuBasic, spuDetail, brand, category, skuList } = vo;
+  
+  const specOptions = extractSpecOptions(skuList || []);
+  const colorSpec = specOptions.find(s => s.name.includes('颜色') || s.name.includes('材质') || s.name.includes('Color'));
+  const sizeSpec = specOptions.find(s => s.name.includes('尺码') || s.name.includes('尺寸') || s.name.includes('规格') || s.name.includes('Size'));
+  
+  const specs = (colorSpec?.values || ['默认']).map(name => ({
+    name,
+    colorHex: getColorHex(name)
+  }));
+  
+  const sizes = sizeSpec?.values || ['均码'];
+  
+  const firstSkuPrice = skuList?.[0]?.price?.price || 0;
+  const minPrice = spuDetail?.minPrice ?? firstSkuPrice;
+  const maxPrice = spuDetail?.maxPrice ?? firstSkuPrice;
+  const totalSale = spuDetail?.totalSale ?? 0;
+  
+  const params: Record<string, string> = {
+    '品牌': brand?.name || '自营',
+    '单位': spuBasic?.unit || '件',
+    '重量': spuBasic?.weight ? `${spuBasic.weight}g` : '-',
+    '总销量': totalSale ? `${totalSale}+` : '-'
+  };
+  
+  const detailSections = [
+    {
+      type: 'header' as const,
+      img: spuBasic?.albumPicList?.[1] || spuBasic?.pic || '',
+      title: 'DESIGN PHILOSOPHY',
+      text: spuDetail?.detailTitle || 'Designed for the modern lifestyle.'
+    },
+    {
+      type: 'feature' as const,
+      img: spuBasic?.albumPicList?.[2] || spuBasic?.pic || '',
+      title: 'MATERIAL & CRAFTSMANSHIP',
+      text: spuDetail?.detailDesc || 'Premium quality materials and meticulous craftsmanship.'
+    }
+  ];
+  
+  return {
+    id: spuBasic?.id || 0,
+    name: spuBasic?.name || '',
+    price: minPrice,
+    originalPrice: skuList?.[0]?.price?.originalPrice,
+    images: spuBasic?.albumPicList?.length ? spuBasic.albumPicList : [spuBasic?.pic || ''],
+    description: spuBasic?.description || spuBasic?.subTitle || '精选好物',
+    categoryName: category?.name || '精选',
+    specs,
+    sizes,
+    params,
+    detailSections,
+    rating: 4.9,
+    reviewCount: totalSale,
+    skuList,
+    brandName: brand?.name,
+    subTitle: spuBasic?.subTitle,
+    minPrice,
+    maxPrice,
+    totalSale,
+    serviceList: spuDetail?.serviceList
+  };
+}
+
+/**
+ * 处理加入购物车
+ */
+const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: string; qty: number }) => {
+  console.log('[Home] 加入购物车:', payload);
+  uni.showToast({
+    title: '已加入购物车',
+    icon: 'success'
+  });
 };
 
 // z-paging 会通过 queryList 自动触发首页数据加载

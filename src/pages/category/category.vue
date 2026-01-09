@@ -109,7 +109,12 @@
             <div v-if="currentCategoryData.recommends.length > 0" class="section-block">
               <h3 class="section-subtitle"><span class="line-marker gray"></span>Trending</h3>
               <div class="product-list">
-                <div v-for="product in currentCategoryData.recommends.slice(0, 4)" :key="product.spuId" class="product-item">
+                <div 
+                  v-for="product in currentCategoryData.recommends.slice(0, 4)" 
+                  :key="product.spuId" 
+                  class="product-item"
+                  @click="handleProductClick(product)"
+                >
                   <div class="prod-img-box">
                     <image :src="product.pic" mode="aspectFill" class="prod-img" />
                   </div>
@@ -118,7 +123,7 @@
                     <p class="prod-desc">{{ product.subTitle || product.brandName || '精选好物' }}</p>
                     <div class="prod-bottom">
                       <span class="prod-price">¥{{ product.minPrice }}</span>
-                      <button class="add-btn">
+                      <button class="add-btn" @click.stop>
                         <span class="iconify" data-icon="ep:plus" style="font-size: 14px;"></span>
                       </button>
                     </div>
@@ -131,6 +136,15 @@
         </div>
       </scroll-view>
     </div>
+
+    <!-- 商品详情 Overlay -->
+    <ProductDetailView
+      :visible="showProductDetail"
+      :product="selectedProductDetail"
+      :recommend-products="recommendProducts"
+      @close="showProductDetail = false"
+      @add-to-cart="handleAddToCart"
+    />
   </div>
 </template>
 
@@ -140,6 +154,11 @@ import { getCategoryTree } from '@/api/category';
 import type { CategoryTreeVO } from '@/api/category.types';
 import type { HomeRecommendVO } from '@/api/home.types';
 import { IconifyIcon } from '@/components/common';
+import ProductDetailView from '@/components/nomad/ProductDetailView.vue';
+import type { ProductDetail, RecommendProduct, ProductVO } from '@/api/product.types';
+import { getProductDetail, extractSpecOptions, parseSkuSpecValues } from '@/api/product.api';
+import { mockRecommendProducts } from '@/api/product.mock';
+import { getColorHex } from '@/utils/color';
 
 // --- Props & Emit ---
 const props = defineProps<{
@@ -155,6 +174,25 @@ const emit = defineEmits<{
 const selectedCategory = ref(0);
 const categoryList = ref<CategoryTreeVO[]>([]);
 const loading = ref(true);
+
+// 商品详情状态
+const showProductDetail = ref(false);
+const detailLoading = ref(false);
+const selectedProductDetail = ref<ProductDetail>({
+  id: 0,
+  name: '',
+  price: 0,
+  images: [],
+  description: '',
+  categoryName: '',
+  specs: [],
+  sizes: [],
+  params: {},
+  detailSections: [],
+  rating: 4.9,
+  reviewCount: 0
+});
+const recommendProducts = ref<RecommendProduct[]>(mockRecommendProducts);
 
 // --- Computed ---
 /**
@@ -293,6 +331,132 @@ const handleSearch = () => {
 };
 const handleCart = () => {
   emit('cartClick');
+};
+
+/**
+ * 将 API 响应转换为 UI 层的 ProductDetail 结构
+ * 注意：spuDetail 可能为 null（如返回3的情况）
+ */
+function convertToProductDetail(vo: ProductVO): ProductDetail {
+  const { spuBasic, spuDetail, brand, category, skuList } = vo;
+  
+  // 提取规格选项
+  const specOptions = extractSpecOptions(skuList || []);
+  
+  // 找出颜色规格和尺码规格
+  const colorSpec = specOptions.find(s => s.name.includes('颜色') || s.name.includes('材质') || s.name.includes('Color'));
+  const sizeSpec = specOptions.find(s => s.name.includes('尺码') || s.name.includes('尺寸') || s.name.includes('规格') || s.name.includes('Size'));
+  
+  // 转换颜色规格为色块
+  const specs = (colorSpec?.values || ['默认']).map(name => ({
+    name,
+    colorHex: getColorHex(name)
+  }));
+  
+  // 尺码列表
+  const sizes = sizeSpec?.values || ['均码'];
+  
+  // 从 SKU 列表获取价格（当 spuDetail 为 null 时的备用方案）
+  const firstSkuPrice = skuList?.[0]?.price?.price || 0;
+  const minPrice = spuDetail?.minPrice ?? firstSkuPrice;
+  const maxPrice = spuDetail?.maxPrice ?? firstSkuPrice;
+  const totalSale = spuDetail?.totalSale ?? 0;
+  
+  // 构建参数表
+  const params: Record<string, string> = {
+    '品牌': brand?.name || '自营',
+    '单位': spuBasic?.unit || '件',
+    '重量': spuBasic?.weight ? `${spuBasic.weight}g` : '-',
+    '总销量': totalSale ? `${totalSale}+` : '-'
+  };
+  
+  // 生成图文详情（如果后端没返回，使用默认样式）
+  const detailSections = [
+    {
+      type: 'header' as const,
+      img: spuBasic?.albumPicList?.[1] || spuBasic?.pic || '',
+      title: 'DESIGN PHILOSOPHY',
+      text: spuDetail?.detailTitle || 'Designed for the modern lifestyle.'
+    },
+    {
+      type: 'feature' as const,
+      img: spuBasic?.albumPicList?.[2] || spuBasic?.pic || '',
+      title: 'MATERIAL & CRAFTSMANSHIP',
+      text: spuDetail?.detailDesc || 'Premium quality materials and meticulous craftsmanship.'
+    }
+  ];
+  
+  return {
+    id: spuBasic?.id || 0,
+    name: spuBasic?.name || '',
+    price: minPrice,
+    originalPrice: skuList?.[0]?.price?.originalPrice,
+    images: spuBasic?.albumPicList?.length ? spuBasic.albumPicList : [spuBasic?.pic || ''],
+    description: spuBasic?.description || spuBasic?.subTitle || '精选好物',
+    categoryName: category?.name || '精选',
+    specs,
+    sizes,
+    params,
+    detailSections,
+    rating: 4.9,
+    reviewCount: totalSale,
+    skuList,
+    brandName: brand?.name,
+    subTitle: spuBasic?.subTitle,
+    minPrice,
+    maxPrice,
+    totalSale,
+    serviceList: spuDetail?.serviceList
+  };
+}
+
+/**
+ * 处理商品点击，调用真实 API 获取详情
+ */
+const handleProductClick = async (product: HomeRecommendVO) => {
+  try {
+    detailLoading.value = true;
+    showProductDetail.value = true;
+    
+    // 先显示基本信息，让用户感知加载中
+    selectedProductDetail.value = {
+      id: product.spuId,
+      name: product.name,
+      price: product.minPrice,
+      images: [product.pic],
+      description: product.subTitle || '加载中...',
+      categoryName: currentCategoryData.value?.name || '精选',
+      specs: [],
+      sizes: [],
+      params: {},
+      detailSections: [],
+      rating: 4.9,
+      reviewCount: 0
+    };
+    
+    // 调用真实 API
+    const res = await getProductDetail(product.spuId);
+    // request.ts 的 successCodes 包含 [200, 0]，成功时 res 包含 code/message/data
+    if (res.data) {
+      selectedProductDetail.value = convertToProductDetail(res.data);
+    }
+  } catch (error) {
+    console.error('[Category] 获取商品详情失败:', error);
+    uni.showToast({ title: '加载失败', icon: 'none' });
+  } finally {
+    detailLoading.value = false;
+  }
+};
+
+/**
+ * 处理加入购物车
+ */
+const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: string; qty: number }) => {
+  console.log('[Category] 加入购物车:', payload);
+  uni.showToast({
+    title: '已加入购物车',
+    icon: 'success'
+  });
 };
 </script>
 

@@ -94,7 +94,7 @@ const iconColor = computed(() => {
   /* --- 🔧 顶部距离调整 (MANUAL ADJUSTMENT) 🔧 --- */
   $header-top-spacing: 20px; 
 
-  height: calc(44px + $header-top-spacing);
+  height: calc(25px + $header-top-spacing);
   padding-top: $header-top-spacing;
   
   /* PWA环境安全区域 (可选，如果不需要可以注释掉) */
