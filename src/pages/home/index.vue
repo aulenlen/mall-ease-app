@@ -2,24 +2,30 @@
   <view class="container">
     <!-- Header -->
     <NomadHeader
+      v-if="activeTab !== 'Category'"
       :title="pageTitle"
       :cartCount="cartTotalItems"
       :showSearch="activeTab !== 'Cart' && activeTab !== 'Account'"
       :isScrolled="isScrolled"
-      :darkMode="activeTab === 'Home' && !isScrolled"
+      :darkMode="false"
+      :solid="true"
       @cartClick="handleSwitchTab('Cart')"
     />
 
     <!-- Main Content Area -->
-    <view class="content-area">
+    <view class="content-area" :style="{ marginTop: activeTab !== 'Category' ? 'calc(44px + 20px)' : '0' }">
       <!-- Tab: Home -->
       <view v-if="activeTab === 'Home'" class="full-height">
          <HomeView @scroll="onScroll" />
       </view>
 
       <!-- Tab: Category -->
-      <view v-if="activeTab === 'Category'" class="full-height flex items-center justify-center">
-        <text class="font-serif text-lg">Categories Coming Soon</text>
+      <view v-if="activeTab === 'Category'" class="full-height">
+        <CategoryView 
+          :cartCount="cartTotalItems"
+          @cartClick="handleSwitchTab('Cart')"
+          @searchClick="() => {}"
+        />
       </view>
 
       <!-- Tab: Cart -->
@@ -47,6 +53,7 @@ import { ref, computed } from 'vue';
 import NomadHeader from '@/components/nomad/NomadHeader.vue';
 import NomadTabBar from '@/components/nomad/NomadTabBar.vue';
 import HomeView from './components/HomeView.vue';
+import CategoryView from '@/pages/category/category.vue';
 
 // State
 const activeTab = ref('Home');
@@ -95,6 +102,7 @@ const onScroll = (e: any) => {
   width: 100%;
   height: 100%;
   position: relative;
+  /* margin-top moved to inline style for conditional logic */
 }
 
 .full-height {

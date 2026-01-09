@@ -59,6 +59,8 @@ export interface HomeRecommendVO {
     spuId: number
     name: string
     subTitle?: string
+    categoryId?: number       // 分类ID
+    categoryPath?: string     // 分类路径
     pic: string
     brandName?: string
     minPrice: number

@@ -3,7 +3,8 @@
     class="nomad-header"
     :class="{
       'glass-effect': isScrolled,
-      'dark-mode': !isScrolled && darkMode
+      'dark-mode': !isScrolled && darkMode,
+      'solid-mode': solid
     }"
   >
     <!-- Left: Title or Back Button -->
@@ -67,6 +68,10 @@ const props = defineProps({
   darkMode: {
     type: Boolean,
     default: true  // 首页默认深色模式（白色图标）
+  },
+  solid: {
+    type: Boolean,
+    default: false
   }
 });
 
@@ -74,7 +79,7 @@ defineEmits(['cartClick', 'back', 'searchClick']);
 
 // 计算图标颜色
 const iconColor = computed(() => {
-  if (props.isScrolled) return '#1a1a1a';
+  if (props.isScrolled || props.solid) return '#1a1a1a';
   return props.darkMode ? '#ffffff' : '#1a1a1a';
 });
 </script>
@@ -86,8 +91,18 @@ const iconColor = computed(() => {
   left: 0;
   right: 0;
   z-index: 99;
-  height: 44px;
-  padding-top: var(--status-bar-height);
+  /* --- 🔧 顶部距离调整 (MANUAL ADJUSTMENT) 🔧 --- */
+  $header-top-spacing: 20px; 
+
+  height: calc(44px + $header-top-spacing);
+  padding-top: $header-top-spacing;
+  
+  /* PWA环境安全区域 (可选，如果不需要可以注释掉) */
+  @supports (padding-top: env(safe-area-inset-top)) {
+    // height: calc(44px + env(safe-area-inset-top));
+    // padding-top: env(safe-area-inset-top);
+  }
+
   padding-left: 20px;
   padding-right: 20px;
   display: flex;
@@ -99,6 +114,11 @@ const iconColor = computed(() => {
   &.glass-effect {
     @include glass-effect;
     border-bottom: 1px solid rgba(0,0,0,0.05);
+  }
+
+  &.solid-mode {
+    background-color: #ffffff;
+    // border-bottom: 1px solid rgba(0,0,0,0.05); // optional border
   }
 }
 
