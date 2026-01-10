@@ -159,7 +159,11 @@ const iconColor = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px;
+  // 增大点击热区 (hit area) 以提升用户体验
+  padding: 16px;
+  margin: -12px; // 负边距补偿，保持视觉位置不变
+  // 确保点击区域可见（调试用，生产环境注释掉）
+  // background: rgba(255,0,0,0.1);
 }
 
 .cart-btn {
