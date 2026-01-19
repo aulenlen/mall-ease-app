@@ -16,7 +16,7 @@
           confirm-type="search"
           @confirm="handleSearch"
         />
-        <view v-if="query" class="clear-btn" @click="query = ''">
+        <view v-if="query" class="clear-btn" @click="clearKeyword">
           <NomadIcon name="x" :size="12" color="#fff" />
         </view>
       </view>
@@ -64,6 +64,26 @@
       </view>
     </view>
 
+    <!-- 已选条件（快速取消） -->
+    <view v-if="selectedChips.length" class="selected-chips-bar">
+      <scroll-view scroll-x class="selected-chips-scroll">
+        <view class="selected-chips">
+          <view
+            v-for="chip in selectedChips"
+            :key="chip.key"
+            class="selected-chip"
+            @click="chip.onRemove"
+          >
+            <text class="selected-chip-label">{{ chip.label }}</text>
+            <NomadIcon name="x" :size="12" color="#1a1a1a" />
+          </view>
+          <view class="selected-chip clear" @click="resetSearchOptions">
+            <text class="selected-chip-label">重置筛选</text>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+
     <!-- 筛选抽屉 -->
     <view class="filter-drawer-mask" :class="{ show: isFilterOpen }" @click="toggleFilterDrawer" />
     <view class="filter-drawer" :class="{ show: isFilterOpen }">
@@ -93,45 +113,101 @@
               v-model.number="draftFilters.price.max" 
             />
           </view>
-          <view class="price-presets">
-             <view 
-                v-for="range in filterPriceRanges" 
-                :key="range.label"
-                class="chip"
-                :class="{ active: draftFilters.price?.label === range.label }"
-                @click="toggleDraftPriceFilter(range)"
-             >{{ range.label }}</view>
-          </view>
         </view>
 
         <!-- 品类 -->
-        <view class="filter-group">
-          <text class="group-title">品类</text>
+        <view class="filter-group" v-if="filterCategories.length">
+          <view class="group-header">
+            <text class="group-title">品类</text>
+            <view 
+              v-if="filterCategories.length > 8"
+              class="expand-btn"
+              @click="toggleGroupExpansion('category')"
+            >
+              <text>{{ expandedGroups['category'] ? '收起' : '更多' }}</text>
+              <NomadIcon 
+                name="chevron-down" 
+                :size="12" 
+                color="#999" 
+                :style="{ transform: expandedGroups['category'] ? 'rotate(180deg)' : 'rotate(0)' }"
+              />
+            </view>
+          </view>
           <view class="chip-grid">
             <view
-              v-for="cat in filterCategories"
-              :key="cat"
+              v-for="cat in getVisibleItems(filterCategories, 'category')"
+              :key="cat.id"
               class="chip"
-              :class="{ active: draftFilters.category?.includes(cat) }"
-              @click="toggleDraftCategoryFilter(cat)"
+              :class="{ active: draftFilters.categoryId === cat.id }"
+              @click="toggleDraftCategoryFilter(cat.id)"
             >
-              {{ cat }}
+              <text class="chip-text">{{ cat.name }}</text>
             </view>
           </view>
         </view>
 
         <!-- 品牌 -->
         <view class="filter-group" v-if="filterBrands && filterBrands.length">
-          <text class="group-title">品牌</text>
+          <view class="group-header">
+            <text class="group-title">品牌</text>
+            <view 
+              v-if="filterBrands.length > 8"
+              class="expand-btn"
+              @click="toggleGroupExpansion('brands')"
+            >
+              <text>{{ expandedGroups['brands'] ? '收起' : '更多' }}</text>
+              <NomadIcon 
+                name="chevron-down" 
+                :size="12" 
+                color="#999" 
+                :style="{ transform: expandedGroups['brands'] ? 'rotate(180deg)' : 'rotate(0)' }"
+              />
+            </view>
+          </view>
           <view class="chip-grid">
             <view
-              v-for="brand in filterBrands"
-              :key="brand"
+              v-for="brand in getVisibleItems(filterBrands, 'brands')"
+              :key="brand.id"
               class="chip"
-              :class="{ active: draftFilters.brands?.includes(brand) }"
-              @click="toggleDraftBrandFilter(brand)"
+              :class="{ active: draftFilters.brandIds?.includes(brand.id) }"
+              @click="toggleDraftBrandFilter(brand.id)"
             >
-              {{ brand }}
+              <text class="chip-text">{{ brand.name }}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 属性筛选（后端聚合返回：attrId -> values） -->
+        <view
+          v-for="attr in filterAttrs"
+          :key="attr.attrId"
+          class="filter-group"
+        >
+          <view class="group-header">
+            <text class="group-title">{{ attr.attrName }}</text>
+            <view 
+              v-if="attr.values.length > 8"
+              class="expand-btn"
+              @click="toggleGroupExpansion(getAttrGroupKey(attr.attrId))"
+            >
+              <text>{{ expandedGroups[getAttrGroupKey(attr.attrId)] ? '收起' : '更多' }}</text>
+              <NomadIcon 
+                name="chevron-down" 
+                :size="12" 
+                color="#999" 
+                :style="{ transform: expandedGroups[getAttrGroupKey(attr.attrId)] ? 'rotate(180deg)' : 'rotate(0)' }"
+              />
+            </view>
+          </view>
+          <view class="chip-grid">
+            <view
+              v-for="item in getVisibleItems(attr.values, getAttrGroupKey(attr.attrId))"
+              :key="item.value"
+              class="chip"
+              :class="{ active: (draftFilters.attrValues?.[String(attr.attrId)] ?? []).includes(item.value) }"
+              @click="toggleDraftAttrValue(attr.attrId, item.value)"
+            >
+              <text class="chip-text">{{ item.value }}</text>
             </view>
           </view>
         </view>
@@ -144,9 +220,17 @@
     </view>
 
     <!-- 内容区域 -->
-    <scroll-view scroll-y class="content-scroll">
+    <z-paging
+      ref="paging"
+      v-model="allProducts"
+      :fixed="false"
+      :auto="false"
+      :default-page-size="DEFAULT_PAGE_SIZE"
+      class="content-scroll"
+      @query="queryList"
+    >
       <!-- 默认状态：历史 + 热门 -->
-      <template v-if="!query && !hasActiveFilters">
+      <template v-if="!isSearchMode && !query && !hasActiveFilters">
         <!-- 搜索历史 -->
         <view v-if="searchHistory.length" class="section">
           <view class="section-header">
@@ -160,7 +244,7 @@
               v-for="item in searchHistory"
               :key="item"
               class="tag"
-              @click="query = item"
+              @click="applySearchTerm(item)"
             >
               {{ item }}
             </view>
@@ -179,18 +263,20 @@
               :key="item"
               class="tag"
               :class="{ hot: idx < 3 }"
-              @click="query = item"
+              @click="applySearchTerm(item)"
             >
               {{ item }}
             </view>
           </view>
         </view>
       </template>
-
-      <!-- 搜索结果 (始终显示，当无搜索词时显示全部作为推荐) -->
+ 
+      <!-- 搜索结果 / 推荐列表 -->
       <view class="result-container">
-        <view class="result-header" v-if="query || hasActiveFilters">
-          <text class="result-count">找到 {{ filteredProducts.length }} 件商品</text>
+        <view class="result-header" v-if="query || hasActiveFilters || isSearchMode">
+          <text class="result-count">
+            {{ query || hasActiveFilters ? ('找到 ' + totalProducts + ' 件商品') : ('全部商品 ' + totalProducts + ' 件') }}
+          </text>
         </view>
         <view class="result-header" v-else>
            <text class="result-count" style="font-weight: 700; color: #333; font-size: 28rpx;">猜你喜欢</text>
@@ -210,7 +296,7 @@
             </view>
             <view class="product-info">
               <view class="info-header">
-                <text class="category-tag">{{ product.categoryName }}</text>
+                <text class="category-tag">{{ product.categoryName || '精选' }}</text>
                 <view class="action-icon" @click.stop="">
                   <NomadIcon name="heart" :size="14" color="#999" />
                 </view>
@@ -255,8 +341,8 @@
             </view>
             <view class="grid-info">
               <view class="brand-row">
-                 <text class="brand-name">NOMAD</text>
-                 <text class="grid-category">{{ product.categoryName }}</text>
+                 <text class="brand-name">{{ product.brandName || 'NOMAD' }}</text>
+                 <text class="grid-category">{{ product.categoryName || '精选' }}</text>
               </view>
               <text class="grid-name">{{ product.name }}</text>
               <view class="grid-bottom">
@@ -269,23 +355,33 @@
           </view>
         </view>
 
-        <!-- 无结果 -->
-        <view v-if="!filteredProducts.length" class="empty-state">
-          <NomadIcon name="search" :size="32" color="#d1d5db" />
-          <text class="empty-title">未找到相关商品</text>
-          <text class="empty-hint">试试调整筛选条件或换个关键词</text>
-          <text class="clear-all-btn" @click="clearAll">清空筛选</text>
-        </view>
       </view>
-    </scroll-view>
+
+      <template #empty="{ isLoadFailed }">
+        <view class="empty-state">
+          <NomadIcon :name="isLoadFailed ? 'rotate-ccw' : 'search'" :size="32" color="#d1d5db" />
+          <text class="empty-title">
+            {{ isLoadFailed ? '加载失败' : (query || hasActiveFilters || isSearchMode ? '未找到相关商品' : '暂无推荐商品') }}
+          </text>
+          <text class="empty-hint">
+            {{ isLoadFailed ? '网络异常，请稍后重试' : (query || hasActiveFilters || isSearchMode ? '试试调整筛选条件或换个关键词' : '可以尝试下拉刷新') }}
+          </text>
+          <text class="clear-all-btn" @click="isLoadFailed ? retryLoad() : clearFilters()">
+            {{ isLoadFailed ? '点击重试' : (hasActiveFilters ? '清空筛选' : '刷新') }}
+          </text>
+        </view>
+      </template>
+    </z-paging>
   </view>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
 import NomadIcon from './NomadIcon.vue'
-import { mockSearchProducts, mockHotSearches, mockFilterOptions } from '@/api/search.mock'
-import type { SearchProductVO, ActiveFilters } from '@/api/search.types'
+import { searchProducts, getHotSearches } from '@/api/search'
+import type { SearchProductVO, ActiveFilters, SearchRequest, SearchFilterVO } from '@/api/search.types'
+import { getHomeData } from '@/api/home'
+import type { HomeRecommendVO } from '@/api/home.types'
 
 const props = defineProps<{
   visible: boolean
@@ -300,19 +396,33 @@ const emit = defineEmits<{
 const isAnimating = ref(false)
 const isFilterOpen = ref(false)
 
+const paging = ref<any>(null)
+const DEFAULT_PAGE_SIZE = 20
+// 默认推荐（非“搜索模式”）展示数量
+const DEFAULT_RECOMMEND_LIMIT = 10
+
 // 视图模式: 'grid' 双列 | 'list' 单列
 const viewMode = ref<'list' | 'grid'>('grid')
 
 // 排序状态
 const currentSort = ref('general') // general, price-asc, price-desc, sales
-const sortOptions = [
-  { label: '综合', value: 'general' },
-  { label: '销量', value: 'sales' },
-  { label: '价格', value: 'price' } // 点击切换升降序
-]
+
+let searchSessionId = 0
+const startNewSearchSession = () => {
+  searchSessionId += 1
+}
+
+const reloadList = async (animate: boolean = false) => {
+  startNewSearchSession()
+  totalProducts.value = 0
+  await nextTick()
+  await paging.value?.reload(animate)
+}
 
 // 切换排序
-const handleSortChange = (sort: string) => {
+const handleSortChange = async (sort: string) => {
+  // 用户触发排序，视为进入“搜索模式”（即使关键词为空）
+  isSearchMode.value = true
   if (sort === 'price') {
     if (currentSort.value === 'price-asc') {
       currentSort.value = 'price-desc'
@@ -322,82 +432,276 @@ const handleSortChange = (sort: string) => {
   } else {
     currentSort.value = sort
   }
+  // 排序变化时重新加载数据
+  await reloadList()
 }
-
-
 
 // 搜索状态
 const query = ref('')
-const hotSearches = ref<string[]>(mockHotSearches)
+// 是否进入“搜索模式”（用户点击确认/筛选/排序等）
+const isSearchMode = ref(false)
+const hotSearches = ref<string[]>([])
 const searchHistory = ref<string[]>([])
 
-// 筛选器配置
-const filterCategories = mockFilterOptions.categories
-const filterBrands = mockFilterOptions.brands
-const filterPriceRanges = mockFilterOptions.priceRanges
+// 后端聚合筛选项（随搜索结果动态变化）
+const availableFilters = ref<SearchFilterVO>({})
+const filterCategories = computed(() => availableFilters.value.categories ?? [])
+const filterBrands = computed(() => availableFilters.value.brands ?? [])
+const filterAttrs = computed(() => (availableFilters.value.attrs ?? []).filter(attr => attr.values?.length))
 
 // 激活的筛选条件
 const activeFilters = ref<ActiveFilters>({})
 
-// 所有商品数据
-const allProducts = ref<SearchProductVO[]>(mockSearchProducts)
+// 商品数据(从 API 获取)
+const allProducts = ref<SearchProductVO[]>([])
+const totalProducts = ref(0)
 
 // 是否有激活的筛选器
 const hasActiveFilters = computed(() => {
-  return (activeFilters.value.category?.length ?? 0) > 0 || !!activeFilters.value.price || (activeFilters.value.brands?.length ?? 0) > 0
+  const { categoryId, brandIds, price, attrValues } = activeFilters.value
+  const hasPrice = price?.min !== undefined || price?.max !== undefined
+  const hasBrands = (brandIds?.length ?? 0) > 0
+  const hasAttrs = !!attrValues && Object.values(attrValues).some(values => values.length > 0)
+  return !!categoryId || hasBrands || hasPrice || hasAttrs
 })
 
-// 过滤后的商品列表
-const filteredProducts = computed(() => {
-  let result = [...allProducts.value]
-  const lowerQuery = query.value.toLowerCase().trim()
+const toNumberOrUndefined = (value: unknown): number | undefined => {
+  if (value === '' || value === null || value === undefined) return undefined
+  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined
+  const converted = Number(value)
+  return Number.isFinite(converted) ? converted : undefined
+}
 
-  // 1. 关键词搜索
-  if (lowerQuery) {
-    result = result.map(p => {
-      const matchName = p.name.toLowerCase().includes(lowerQuery)
-      const matchCategory = p.categoryName.toLowerCase().includes(lowerQuery)
-      const matchSubTitle = p.subTitle?.toLowerCase().includes(lowerQuery) ?? false
-      const matchSpecs = p.specValues?.some(s => s.toLowerCase().includes(lowerQuery)) ?? false
-      const matchParams = p.params
-        ? Object.values(p.params).some(v => v.toLowerCase().includes(lowerQuery))
-        : false
+const normalizeAttrValues = (attrValues?: Record<string, string[]>) => {
+  if (!attrValues) return undefined
+  const normalized: Record<string, string[]> = {}
+  for (const [key, values] of Object.entries(attrValues)) {
+    const uniq = Array.from(new Set((values ?? []).filter(Boolean)))
+    if (uniq.length) normalized[key] = uniq
+  }
+  return Object.keys(normalized).length ? normalized : undefined
+}
 
-      // 标记匹配类型
-      let _matchType: 'spec' | 'param' | undefined
-      if (matchSpecs) _matchType = 'spec'
-      else if (matchParams) _matchType = 'param'
+const resolveSortType = (sort: string): SearchRequest['sortType'] => {
+  if (sort === 'sales') return 1
+  if (sort === 'price-asc') return 2
+  if (sort === 'price-desc') return 3
+  return 0
+}
 
-      const isMatch = matchName || matchCategory || matchSubTitle || matchSpecs || matchParams
+const getSortLabel = (sort: string) => {
+  if (sort === 'sales') return '销量'
+  if (sort === 'price-asc') return '价格↑'
+  if (sort === 'price-desc') return '价格↓'
+  return '综合'
+}
 
-      return { ...p, _matchType, _isMatch: isMatch }
-    }).filter(p => p._isMatch)
+const getCategoryLabel = (categoryId: number) => {
+  return filterCategories.value.find(item => item.id === categoryId)?.name || `分类#${categoryId}`
+}
+
+const getBrandLabel = (brandId: number) => {
+  return filterBrands.value.find(item => item.id === brandId)?.name || `品牌#${brandId}`
+}
+
+const getAttrLabel = (attrId: string) => {
+  return (availableFilters.value.attrs ?? []).find(item => String(item.attrId) === attrId)?.attrName || `属性#${attrId}`
+}
+
+const removeActiveCategory = async () => {
+  if (!activeFilters.value.categoryId) return
+  activeFilters.value = { ...activeFilters.value, categoryId: undefined }
+  await reloadList()
+}
+
+const removeActiveBrand = async (brandId: number) => {
+  const next = (activeFilters.value.brandIds ?? []).filter(id => id !== brandId)
+  activeFilters.value = { ...activeFilters.value, brandIds: next.length ? next : undefined }
+  await reloadList()
+}
+
+const removeActivePrice = async () => {
+  if (!activeFilters.value.price) return
+  activeFilters.value = { ...activeFilters.value, price: undefined }
+  await reloadList()
+}
+
+const removeActiveAttrValue = async (attrId: string, value: string) => {
+  const current = activeFilters.value.attrValues || {}
+  const set = new Set(current[attrId] || [])
+  set.delete(value)
+
+  const next: Record<string, string[]> = { ...current }
+  const nextValues = Array.from(set)
+  if (nextValues.length) {
+    next[attrId] = nextValues
+  } else {
+    delete next[attrId]
   }
 
-  // 2. 品类筛选
-  if (activeFilters.value.category?.length) {
-    result = result.filter(p =>
-      activeFilters.value.category!.includes(p.categoryName)
-    )
+  activeFilters.value = {
+    ...activeFilters.value,
+    attrValues: Object.keys(next).length ? next : undefined
+  }
+  await reloadList()
+}
+
+const removeActiveSort = async () => {
+  if (currentSort.value === 'general') return
+  currentSort.value = 'general'
+  await reloadList()
+}
+
+const resetSearchOptions = async () => {
+  activeFilters.value = {}
+  currentSort.value = 'general'
+  await reloadList()
+}
+
+const clearFilters = async () => {
+  activeFilters.value = {}
+  currentSort.value = 'general'
+  await reloadList()
+}
+
+type SelectedChip = {
+  key: string
+  label: string
+  onRemove: () => void
+}
+
+const selectedChips = computed<SelectedChip[]>(() => {
+  const chips: SelectedChip[] = []
+
+  const categoryId = activeFilters.value.categoryId
+  if (categoryId) {
+    chips.push({
+      key: `category:${categoryId}`,
+      label: getCategoryLabel(categoryId),
+      onRemove: () => { void removeActiveCategory() }
+    })
   }
 
-  // 3. 价格区间筛选
-  if (activeFilters.value.price) {
-    const { min, max } = activeFilters.value.price
-    result = result.filter(p => p.minPrice >= min && p.minPrice <= max)
+  const brandIds = activeFilters.value.brandIds ?? []
+  for (const brandId of brandIds) {
+    chips.push({
+      key: `brand:${brandId}`,
+      label: getBrandLabel(brandId),
+      onRemove: () => { void removeActiveBrand(brandId) }
+    })
   }
 
-  // 4. 品牌筛选
-  if (activeFilters.value.brands?.length) {
-    result = result.filter(p => 
-      // 如果商品没有 brandName，默认不匹配，或者可以根据需求调整
-      // 这里假设 mock 数据如果没有 brandName 默认归为 Nomad
-      activeFilters.value.brands!.includes(p.brandName || 'NOMAD')
-    )
+  const price = activeFilters.value.price
+  if (price && (price.min !== undefined || price.max !== undefined)) {
+    const min = price.min ?? 0
+    const maxLabel = price.max !== undefined ? price.max : '∞'
+    chips.push({
+      key: 'price',
+      label: `¥${min}-¥${maxLabel}`,
+      onRemove: () => { void removeActivePrice() }
+    })
   }
 
-  return result
+  const attrValues = activeFilters.value.attrValues ?? {}
+  for (const [attrId, values] of Object.entries(attrValues)) {
+    for (const v of values) {
+      chips.push({
+        key: `attr:${attrId}:${v}`,
+        label: v,
+        onRemove: () => { void removeActiveAttrValue(attrId, v) }
+      })
+    }
+  }
+
+  if (currentSort.value !== 'general') {
+    chips.push({
+      key: `sort:${currentSort.value}`,
+      label: getSortLabel(currentSort.value),
+      onRemove: () => { void removeActiveSort() }
+    })
+  }
+
+  return chips
 })
+
+const mapRecommendToSearchProduct = (item: HomeRecommendVO): SearchProductVO => ({
+  spuId: item.spuId,
+  name: item.name,
+  subTitle: item.subTitle,
+  pic: item.pic,
+  categoryId: item.categoryId ?? 0,
+  categoryPath: item.categoryPath,
+  categoryName: '精选',
+  brandName: item.brandName,
+  minPrice: item.minPrice,
+  maxPrice: item.maxPrice,
+  sale: item.sale,
+  isNew: item.isNew
+})
+
+// 分页查询（z-paging 驱动）
+const queryList = async (pageNo: number, pageSize: number) => {
+  const currentSessionId = searchSessionId
+
+  try {
+    const keyword = query.value.trim()
+    // 默认态：未进入“搜索模式”且无关键词/筛选，展示首页推荐（仅首屏）
+    if (!isSearchMode.value && !keyword && !hasActiveFilters.value) {
+      if (pageNo !== 1) {
+        await paging.value?.complete([])
+        return
+      }
+
+      const res = await getHomeData()
+      if (currentSessionId !== searchSessionId) return
+
+      const recommendList = (res.data?.recommendProducts ?? []).slice(0, DEFAULT_RECOMMEND_LIMIT)
+      const list = recommendList.map(mapRecommendToSearchProduct)
+
+      totalProducts.value = list.length
+      availableFilters.value = {}
+      await paging.value?.complete(list)
+      return
+    }
+
+    // 搜索态：走 /app/product/search
+    const searchParams: SearchRequest = {
+      keyword: keyword || undefined,
+      pageNum: pageNo,
+      pageSize,
+      categoryId: activeFilters.value.categoryId,
+      brandIds: activeFilters.value.brandIds?.length ? activeFilters.value.brandIds : undefined,
+      minPrice: toNumberOrUndefined(activeFilters.value.price?.min),
+      maxPrice: toNumberOrUndefined(activeFilters.value.price?.max),
+      attrValues: normalizeAttrValues(activeFilters.value.attrValues),
+      sortType: resolveSortType(currentSort.value),
+      // 仅第一页需要聚合筛选项
+      needAggregation: pageNo === 1
+    }
+
+    const result = await searchProducts(searchParams)
+    if (currentSessionId !== searchSessionId) return
+
+    const list = (result.data.products?.list ?? []) as SearchProductVO[]
+    const total = Number(result.data.products?.total ?? 0)
+
+    totalProducts.value = total
+    if (pageNo === 1) {
+      availableFilters.value = result.data.filters ?? {}
+    }
+
+    await paging.value?.completeByTotal(list, total)
+  } catch (error) {
+    if (currentSessionId !== searchSessionId) return
+
+    console.error('[Search] 搜索失败:', error)
+    uni.showToast({ title: '加载失败，请重试', icon: 'none' })
+    await paging.value?.completeByError('加载失败')
+  }
+}
+
+// 后端已完成过滤，这里仅做展示列表
+const filteredProducts = computed(() => allProducts.value)
 
 // 暂存的筛选状态（抽屉中使用）
 const draftFilters = ref<ActiveFilters>({})
@@ -409,60 +713,114 @@ const toggleFilterDrawer = () => {
     draftFilters.value = JSON.parse(JSON.stringify(activeFilters.value))
     // 确保 price 对象存在，避免绑定错误
     if (!draftFilters.value.price) {
-      draftFilters.value.price = { label: '', min: undefined as any, max: undefined as any }
-      // 注意：min/max 类型允许为空以便输入
+      draftFilters.value.price = { min: undefined, max: undefined }
     }
   }
   isFilterOpen.value = !isFilterOpen.value
 }
 
+const MAX_BRAND_SELECTION = 10
+
 // 应用筛选
-const applyFilters = () => {
-  activeFilters.value = JSON.parse(JSON.stringify(draftFilters.value))
-  // 清理无效的 price
-  if (activeFilters.value.price && !activeFilters.value.price.min && !activeFilters.value.price.max && !activeFilters.value.price.label) {
-    activeFilters.value.price = undefined
+const applyFilters = async () => {
+  isSearchMode.value = true
+  const nextFilters: ActiveFilters = JSON.parse(JSON.stringify(draftFilters.value))
+
+  // 清理无效的 price（避免把空字符串/NaN 传给后端）
+  if (nextFilters.price) {
+    nextFilters.price = {
+      min: toNumberOrUndefined(nextFilters.price.min),
+      max: toNumberOrUndefined(nextFilters.price.max)
+    }
+    if (nextFilters.price.min === undefined && nextFilters.price.max === undefined) {
+      nextFilters.price = undefined
+    }
   }
+
+  // 品牌最多选择 10 个（与后端约束对齐）
+  if (nextFilters.brandIds?.length) {
+    nextFilters.brandIds = nextFilters.brandIds.slice(0, MAX_BRAND_SELECTION)
+  } else {
+    nextFilters.brandIds = undefined
+  }
+
+  // 清理空的 attrValues
+  nextFilters.attrValues = normalizeAttrValues(nextFilters.attrValues)
+
+  activeFilters.value = nextFilters
   isFilterOpen.value = false
+  await reloadList()
 }
 
 // 重置暂存筛选
 const resetDraftFilters = () => {
   draftFilters.value = {
-    category: [],
-    brands: [],
-    price: { label: '', min: undefined as any, max: undefined as any }
+    categoryId: undefined,
+    brandIds: [],
+    attrValues: undefined,
+    price: { min: undefined, max: undefined }
   }
 }
 
 // 切换暂存的品类筛选
-const toggleDraftCategoryFilter = (cat: string) => {
-  const current = draftFilters.value.category || []
-  if (current.includes(cat)) {
-    draftFilters.value.category = current.filter(c => c !== cat)
-  } else {
-    draftFilters.value.category = [...current, cat]
-  }
-}
-
-// 切换暂存的价格筛选
-const toggleDraftPriceFilter = (range: { label: string; min: number; max: number }) => {
-  if (draftFilters.value.price?.label === range.label) {
-    // 清除选中
-    draftFilters.value.price = { label: '', min: undefined as any, max: undefined as any }
-  } else {
-    draftFilters.value.price = { ...range }
-  }
+const toggleDraftCategoryFilter = (categoryId: number) => {
+  draftFilters.value.categoryId =
+    draftFilters.value.categoryId === categoryId ? undefined : categoryId
 }
 
 // 切换暂存的品牌筛选
-const toggleDraftBrandFilter = (brand: string) => {
-  const current = draftFilters.value.brands || []
-  if (current.includes(brand)) {
-    draftFilters.value.brands = current.filter(b => b !== brand)
-  } else {
-    draftFilters.value.brands = [...current, brand]
+const toggleDraftBrandFilter = (brandId: number) => {
+  const current = draftFilters.value.brandIds || []
+  if (current.includes(brandId)) {
+    draftFilters.value.brandIds = current.filter(id => id !== brandId)
+    return
   }
+  if (current.length >= MAX_BRAND_SELECTION) {
+    uni.showToast({ title: `最多选择${MAX_BRAND_SELECTION}个品牌`, icon: 'none' })
+    return
+  }
+  draftFilters.value.brandIds = [...current, brandId]
+}
+
+const getAttrGroupKey = (attrId: number) => `attr-${attrId}`
+
+// 切换暂存的属性筛选（attrId -> values[]）
+const toggleDraftAttrValue = (attrId: number, value: string) => {
+  const key = String(attrId)
+  const current = draftFilters.value.attrValues || {}
+  const set = new Set(current[key] || [])
+
+  if (set.has(value)) {
+    set.delete(value)
+  } else {
+    set.add(value)
+  }
+
+  const next: Record<string, string[]> = { ...current }
+  const nextValues = Array.from(set)
+  if (nextValues.length) {
+    next[key] = nextValues
+  } else {
+    delete next[key]
+  }
+
+  draftFilters.value.attrValues = Object.keys(next).length ? next : undefined
+}
+
+// 展开/收起状态管理
+const expandedGroups = ref<Record<string, boolean>>({})
+
+// 切换展开状态
+const toggleGroupExpansion = (group: string) => {
+  expandedGroups.value[group] = !expandedGroups.value[group]
+}
+
+// 获取可见项
+const getVisibleItems = <T>(items: T[], group: string, limit: number = 8) => {
+  if (!items) return []
+  if (items.length <= limit) return items
+  if (expandedGroups.value[group]) return items
+  return items.slice(0, limit)
 }
 
 // 切换视图模式（单列 / 双列）
@@ -510,24 +868,36 @@ const clearHistory = () => {
   }
 }
 
-// 清空所有筛选
-const clearAll = () => {
-  query.value = ''
-  activeFilters.value = {}
+// 搜索确认
+const handleSearch = async () => {
+  const keyword = query.value.trim()
+  if (keyword) addToHistory(keyword)
+  // 允许“空关键词确认”：进入搜索模式，展示全部商品并拉取聚合筛选项
+  isSearchMode.value = true
+  await reloadList(true)
 }
 
-// 搜索确认
-const handleSearch = () => {
-  if (query.value.trim()) {
-    addToHistory(query.value.trim())
-  }
+const applySearchTerm = async (term: string) => {
+  query.value = term
+  await handleSearch()
+}
+
+const clearKeyword = async () => {
+  if (!query.value) return
+  query.value = ''
+  // 清空关键词后回到默认态（需要重新点确认才进入“空关键词搜索”）
+  if (!hasActiveFilters.value) isSearchMode.value = false
+  await reloadList()
+}
+
+const retryLoad = async () => {
+  await reloadList(true)
 }
 
 // 选择商品
 const selectProduct = (product: SearchProductVO) => {
-  if (query.value) {
-    addToHistory(query.value)
-  }
+  const keyword = query.value.trim()
+  if (keyword) addToHistory(keyword)
   emit('select', product)
 }
 
@@ -551,12 +921,30 @@ const loadHistory = () => {
   }
 }
 
+// 加载热门搜索
+const loadHotSearches = async () => {
+  try {
+    const result = await getHotSearches()
+    hotSearches.value = result.data
+  } catch (error) {
+    console.error('加载热门搜索失败:', error)
+  }
+}
+
 // 监听 visible 变化
-watch(() => props.visible, (val) => {
+watch(() => props.visible, async (val) => {
   if (val) {
     loadHistory()
+    loadHotSearches()
     query.value = ''
+    isSearchMode.value = false
     activeFilters.value = {}
+    availableFilters.value = {}
+    totalProducts.value = 0
+    currentSort.value = 'general'
+    startNewSearchSession()
+    await nextTick()
+    await paging.value?.reload()
     nextTick(() => {
       isAnimating.value = true
     })
@@ -928,6 +1316,55 @@ watch(() => props.visible, (val) => {
   transition: all 0.3s;
 }
 
+// 已选条件胶囊条（快速取消/重置）
+.selected-chips-bar {
+  flex-shrink: 0;
+  background: #fff;
+  border-bottom: 1rpx solid #f5f5f5;
+}
+
+.selected-chips-scroll {
+  white-space: nowrap;
+}
+
+.selected-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 16rpx;
+  padding: 16rpx 32rpx;
+}
+
+.selected-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 10rpx 16rpx;
+  border-radius: 999rpx;
+  background: #fff;
+  color: #1a1a1a;
+  border: 1rpx solid #1a1a1a;
+  font-size: 22rpx;
+  line-height: 1;
+  flex-shrink: 0;
+
+  &:active {
+    background: #f5f5f5;
+  }
+
+  &.clear {
+    font-weight: 700;
+  }
+}
+
+.selected-chip-label {
+  display: inline-block;
+  max-width: 360rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .sort-options {
   display: flex;
   gap: 32rpx;
@@ -1048,6 +1485,7 @@ watch(() => props.visible, (val) => {
 
 .drawer-content {
   flex: 1;
+  height: 0; // 关键：确保 scroll-view 在 flex 容器中正确滚动
   padding: 32rpx;
 }
 
@@ -1055,11 +1493,26 @@ watch(() => props.visible, (val) => {
   margin-bottom: 48rpx;
 }
 
+.group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24rpx;
+}
+
 .group-title {
   font-size: 26rpx;
   font-weight: 700;
-  margin-bottom: 24rpx;
   display: block;
+}
+
+.expand-btn {
+  display: flex;
+  align-items: center;
+  gap: 4rpx;
+  font-size: 22rpx;
+  color: #999;
+  padding: 8rpx;
 }
 
 .price-inputs {
@@ -1201,5 +1654,104 @@ watch(() => props.visible, (val) => {
   color: #1a1a1a;
   font-family: Georgia, serif;
   margin-top: 4rpx;
+}
+
+// 颜色筛选网格
+.color-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24rpx;
+  padding: 20rpx 32rpx;
+}
+
+.color-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+  
+  .color-circle {
+    width: 48rpx;
+    height: 48rpx;
+    border-radius: 50%;
+    border: 1rpx solid #e5e5e5;
+    position: relative;
+    box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.05);
+  }
+  
+  .color-label {
+    font-size: 20rpx;
+    color: #666;
+  }
+  
+  &.active {
+    .color-circle {
+      border-color: #000;
+      transform: scale(1.1);
+      box-shadow: 0 0 0 2rpx #fff, 0 0 0 4rpx #000;
+    }
+    
+    .color-label {
+      color: #000;
+      font-weight: 700;
+    }
+  }
+}
+
+// 骨架屏样式
+.skeleton-item {
+  pointer-events: none;
+  
+  .skeleton-image {
+    width: 100%;
+    padding-bottom: 100%;
+    background: #f0f0f0;
+    position: relative;
+    overflow: hidden;
+    
+    &::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+      transform: translateX(-100%);
+      animation: shimmer 1.5s infinite;
+    }
+  }
+  
+  .skeleton-text {
+    height: 24rpx;
+    background: #f0f0f0;
+    border-radius: 4rpx;
+    margin-bottom: 12rpx;
+    position: relative;
+    overflow: hidden;
+    
+    &::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+      transform: translateX(-100%);
+      animation: shimmer 1.5s infinite;
+    }
+  }
+  
+  .w-80 { width: 80%; }
+  .w-60 { width: 60%; }
+  .w-40 { width: 40%; }
+  .mt-2 { margin-top: 16rpx; }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
 }
 </style>
