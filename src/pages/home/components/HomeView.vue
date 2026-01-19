@@ -237,8 +237,9 @@ const onProductClick = async (item: HomeRecommendVO) => {
   })
 }
 
-// 供父组件通过 ref 调用（例如搜索结果点击进入详情）
-defineExpose({ openProductDetail })
+// 供父组件通过 ref 调用（例如搜索结果点击进入详情、复用首页推荐数据）
+const getHomeRecommendProducts = () => dataList.value
+defineExpose({ openProductDetail, getHomeRecommendProducts })
 
 /**
  * 将 API 响应转换为 UI 层的 ProductDetail 结构

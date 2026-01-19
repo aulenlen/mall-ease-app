@@ -10,7 +10,7 @@
       :darkMode="false"
       :solid="true"
       @cartClick="handleSwitchTab('Cart')"
-      @searchClick="showSearch = true"
+      @searchClick="openSearch"
     />
 
     <!-- Main Content Area -->
@@ -28,7 +28,7 @@
         <CategoryView 
           :cartCount="cartTotalItems"
           @cartClick="handleSwitchTab('Cart')"
-          @searchClick="showSearch = true"
+          @searchClick="openSearch"
         />
       </view>
 
@@ -53,6 +53,7 @@
     <!-- 搜索页面 Overlay -->
     <SearchView
       :visible="showSearch"
+      :homeRecommendProducts="homeRecommendProducts"
       @close="showSearch = false"
       @select="handleSearchSelect"
     />
@@ -67,15 +68,20 @@ import HomeView from './components/HomeView.vue';
 import CategoryView from '@/pages/category/category.vue';
 import SearchView from '@/components/ui/SearchView.vue';
 import type { SearchProductVO } from '@/api/search.types';
+import type { HomeRecommendVO } from '@/api/home.types';
 
 // Refs
-const homeViewRef = ref<InstanceType<typeof HomeView> | null>(null);
+type HomeViewExpose = InstanceType<typeof HomeView> & {
+  getHomeRecommendProducts?: () => HomeRecommendVO[]
+}
+const homeViewRef = ref<HomeViewExpose | null>(null);
 
 // State
 const activeTab = ref('Home');
 const isScrolled = ref(false);
 const cartItems = ref<any[]>([]); // To be implemented
 const showSearch = ref(false);
+const homeRecommendProducts = ref<HomeRecommendVO[]>([]);
 
 // Computed
 const pageTitle = computed(() => {
@@ -101,6 +107,13 @@ const handleSwitchTab = (tab: string) => {
 const onScroll = (e: any) => {
   isScrolled.value = e.detail.scrollTop > 50;
 };
+
+const openSearch = () => {
+  // 方案2：优先复用首页已加载的推荐数据，避免 SearchView 再请求 /home/index
+  const recommend = homeViewRef.value?.getHomeRecommendProducts?.() ?? []
+  homeRecommendProducts.value = recommend
+  showSearch.value = true
+}
 
 // 搜索结果选择处理
 const handleSearchSelect = async (product: SearchProductVO) => {
