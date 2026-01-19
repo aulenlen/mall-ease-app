@@ -60,7 +60,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, nextTick } from 'vue';
 import NomadHeader from '@/components/nomad/NomadHeader.vue';
 import NomadTabBar from '@/components/nomad/NomadTabBar.vue';
 import HomeView from './components/HomeView.vue';
@@ -103,15 +103,25 @@ const onScroll = (e: any) => {
 };
 
 // 搜索结果选择处理
-const handleSearchSelect = (product: SearchProductVO) => {
+const handleSearchSelect = async (product: SearchProductVO) => {
+  // 先关闭搜索层，避免与详情层 z-index 冲突
   showSearch.value = false;
-  // TODO: 打开商品详情页
-  // 可以通过 HomeView 的 ref 来触发商品详情
-  console.log('[Home] 选中商品:', product);
-  uni.showToast({
-    title: `已选择: ${product.name}`,
-    icon: 'none'
-  });
+
+  // 详情 Overlay 目前由 HomeView 承载；确保 HomeView 已渲染
+  if (activeTab.value !== 'Home') {
+    handleSwitchTab('Home')
+    await nextTick()
+  }
+
+  await homeViewRef.value?.openProductDetail({
+    spuId: product.spuId,
+    name: product.name,
+    minPrice: product.minPrice,
+    pic: product.pic,
+    subTitle: product.subTitle,
+    categoryName: product.categoryName,
+    brandName: product.brandName
+  })
 };
 </script>
 

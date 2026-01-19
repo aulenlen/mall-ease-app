@@ -171,39 +171,74 @@ const queryList = async (pageNo: number, pageSize: number) => {
   (paging.value as any).complete([]);
 };
 
-const onProductClick = async (item: HomeRecommendVO) => {
+type ProductPreview = {
+  spuId: number
+  name?: string
+  minPrice?: number
+  pic?: string
+  subTitle?: string
+  categoryName?: string
+  brandName?: string
+}
+
+/**
+ * 打开商品详情（供列表点击/搜索结果复用）
+ * - KISS：优先展示列表已有信息，再异步补全真实详情
+ * - DRY：Home 推荐列表与搜索结果共用一套打开逻辑
+ */
+const openProductDetail = async (preview: ProductPreview) => {
+  if (!preview?.spuId) return
+
   try {
-    detailLoading.value = true;
-    showProductDetail.value = true;
-    
-    // 先显示基本信息
+    detailLoading.value = true
+    showProductDetail.value = true
+
+    // 先显示基本信息（提升首帧体验）
     selectedProductDetail.value = {
-      id: item.spuId,
-      name: item.name,
-      price: item.minPrice,
-      images: [item.pic],
-      description: item.subTitle || '加载中...',
-      categoryName: '精选',
+      id: preview.spuId,
+      name: preview.name || '',
+      price: preview.minPrice ?? 0,
+      images: preview.pic ? [preview.pic] : [],
+      description: preview.subTitle || '加载中...',
+      categoryName: preview.categoryName || '精选',
       specs: [],
       sizes: [],
       params: {},
       detailSections: [],
       rating: 4.9,
-      reviewCount: 0
-    };
-    
+      reviewCount: 0,
+      brandName: preview.brandName,
+      subTitle: preview.subTitle,
+      minPrice: preview.minPrice
+    }
+
     // 调用真实 API
-    const res = await getProductDetail(item.spuId);
+    const res = await getProductDetail(preview.spuId)
     if (res.data) {
-      selectedProductDetail.value = convertToProductDetail(res.data);
+      selectedProductDetail.value = convertToProductDetail(res.data)
     }
   } catch (error) {
-    console.error('[Home] 获取商品详情失败:', error);
-    uni.showToast({ title: '加载失败', icon: 'none' });
+    console.error('[Home] 获取商品详情失败:', error)
+    uni.showToast({ title: '加载失败', icon: 'none' })
   } finally {
-    detailLoading.value = false;
+    detailLoading.value = false
   }
-};
+}
+
+const onProductClick = async (item: HomeRecommendVO) => {
+  await openProductDetail({
+    spuId: item.spuId,
+    name: item.name,
+    minPrice: item.minPrice,
+    pic: item.pic,
+    subTitle: item.subTitle,
+    categoryName: '精选',
+    brandName: item.brandName
+  })
+}
+
+// 供父组件通过 ref 调用（例如搜索结果点击进入详情）
+defineExpose({ openProductDetail })
 
 /**
  * 将 API 响应转换为 UI 层的 ProductDetail 结构
