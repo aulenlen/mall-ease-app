@@ -57,7 +57,7 @@
           <AppIcon :name="viewMode === 'list' ? 'layout-grid' : 'list'" :size="18" color="#333" />
         </view>
         <!-- 筛选按钮 -->
-        <view class="action-btn filter-btn" @click="toggleFilterDrawer" :class="{ active: isFilterOpen || hasActiveFilters }">
+        <view class="action-btn filter-btn" @click="toggleFilterSheet" :class="{ active: isFilterOpen || hasActiveFilters }">
           <text>筛选</text>
           <AppIcon name="filter" :size="14" :color="isFilterOpen || hasActiveFilters ? '#fff' : '#333'" />
         </view>
@@ -65,159 +65,190 @@
     </view>
 
     <!-- 已选条件（快速取消） -->
-    <view v-if="selectedChips.length" class="selected-chips-bar">
+    <view v-if="selectedGroups.length" class="selected-chips-bar">
       <scroll-view scroll-x class="selected-chips-scroll">
         <view class="selected-chips">
-          <view
-            v-for="chip in selectedChips"
-            :key="chip.key"
-            class="selected-chip"
-            @click="chip.onRemove"
+          <BaseChip
+            v-for="group in selectedGroups"
+            :key="group.key"
+            size="sm"
+            :selected="expandedGroupKey === group.key"
+            @click="toggleSelectedGroup(group.key)"
           >
-            <text class="selected-chip-label">{{ chip.label }}</text>
-            <AppIcon name="x" :size="12" color="#1a1a1a" />
-          </view>
-          <view class="selected-chip clear" @click="resetSearchOptions">
-            <text class="selected-chip-label">重置筛选</text>
-          </view>
-        </view>
-      </scroll-view>
-    </view>
-
-    <!-- 筛选抽屉 -->
-    <view class="filter-drawer-mask" :class="{ show: isFilterOpen }" @click="toggleFilterDrawer" />
-    <view class="filter-drawer" :class="{ show: isFilterOpen }">
-      <view class="drawer-header">
-        <text class="drawer-title">高级筛选</text>
-          <view class="close-btn" @click="toggleFilterDrawer">
-            <AppIcon name="x" :size="20" color="#333" />
-          </view>
-        </view>
-      
-      <scroll-view scroll-y class="drawer-content">
-        <!-- 价格区间 -->
-        <view class="filter-group">
-          <text class="group-title">价格范围 (元)</text>
-          <view class="price-inputs" v-if="draftFilters.price">
-            <input 
-              type="number" 
-              placeholder="最低价" 
-              class="price-input" 
-              v-model.number="draftFilters.price.min" 
-            />
-            <view class="price-separator">-</view>
-            <input 
-              type="number" 
-              placeholder="最高价" 
-              class="price-input" 
-              v-model.number="draftFilters.price.max" 
-            />
-          </view>
-        </view>
-
-        <!-- 品类 -->
-        <view class="filter-group" v-if="filterCategories.length">
-          <view class="group-header">
-            <text class="group-title">品类</text>
-            <view 
-              v-if="filterCategories.length > 8"
-              class="expand-btn"
-              @click="toggleGroupExpansion('category')"
-            >
-              <text>{{ expandedGroups['category'] ? '收起' : '更多' }}</text>
-              <AppIcon 
-                name="chevron-down" 
-                :size="12" 
-                color="#999" 
-                :style="{ transform: expandedGroups['category'] ? 'rotate(180deg)' : 'rotate(0)' }"
+            {{ group.title }}
+            <template #suffix>
+              <AppIcon
+                name="chevron-down"
+                :size="14"
+                color="#1a1a1a"
+                class="selected-group-chevron"
+                :style="{ transform: expandedGroupKey === group.key ? 'rotate(180deg)' : 'rotate(0)' }"
               />
-            </view>
-          </view>
-          <view class="chip-grid">
-            <view
-              v-for="cat in getVisibleItems(filterCategories, 'category')"
-              :key="cat.id"
-              class="chip"
-              :class="{ active: draftFilters.categoryId === cat.id }"
-              @click="toggleDraftCategoryFilter(cat.id)"
-            >
-              <text class="chip-text">{{ cat.name }}</text>
-            </view>
-          </view>
-        </view>
+            </template>
+          </BaseChip>
 
-        <!-- 品牌 -->
-        <view class="filter-group" v-if="filterBrands && filterBrands.length">
-          <view class="group-header">
-            <text class="group-title">品牌</text>
-            <view 
-              v-if="filterBrands.length > 8"
-              class="expand-btn"
-              @click="toggleGroupExpansion('brands')"
-            >
-              <text>{{ expandedGroups['brands'] ? '收起' : '更多' }}</text>
-              <AppIcon 
-                name="chevron-down" 
-                :size="12" 
-                color="#999" 
-                :style="{ transform: expandedGroups['brands'] ? 'rotate(180deg)' : 'rotate(0)' }"
-              />
-            </view>
-          </view>
-          <view class="chip-grid">
-            <view
-              v-for="brand in getVisibleItems(filterBrands, 'brands')"
-              :key="brand.id"
-              class="chip"
-              :class="{ active: draftFilters.brandIds?.includes(brand.id) }"
-              @click="toggleDraftBrandFilter(brand.id)"
-            >
-              <text class="chip-text">{{ brand.name }}</text>
-            </view>
-          </view>
-        </view>
-
-        <!-- 属性筛选（后端聚合返回：attrId -> values） -->
-        <view
-          v-for="attr in filterAttrs"
-          :key="attr.attrId"
-          class="filter-group"
-        >
-          <view class="group-header">
-            <text class="group-title">{{ attr.attrName }}</text>
-            <view 
-              v-if="attr.values.length > 8"
-              class="expand-btn"
-              @click="toggleGroupExpansion(getAttrGroupKey(attr.attrId))"
-            >
-              <text>{{ expandedGroups[getAttrGroupKey(attr.attrId)] ? '收起' : '更多' }}</text>
-              <AppIcon 
-                name="chevron-down" 
-                :size="12" 
-                color="#999" 
-                :style="{ transform: expandedGroups[getAttrGroupKey(attr.attrId)] ? 'rotate(180deg)' : 'rotate(0)' }"
-              />
-            </view>
-          </view>
-          <view class="chip-grid">
-            <view
-              v-for="item in getVisibleItems(attr.values, getAttrGroupKey(attr.attrId))"
-              :key="item.value"
-              class="chip"
-              :class="{ active: (draftFilters.attrValues?.[String(attr.attrId)] ?? []).includes(item.value) }"
-              @click="toggleDraftAttrValue(attr.attrId, item.value)"
-            >
-              <text class="chip-text">{{ item.value }}</text>
-            </view>
-          </view>
+          <BaseChip size="sm" class="selected-chip-reset" @click="resetSearchOptions">
+            重置筛选
+          </BaseChip>
         </view>
       </scroll-view>
 
-      <view class="drawer-footer">
-        <view class="btn reset-btn" @click="resetDraftFilters">重置</view>
-        <view class="btn apply-btn" @click="applyFilters">查看结果</view>
+      <!-- 方案 B：分组下拉（一次仅展开一个分组） -->
+      <view v-if="expandedGroup" class="selected-group-panel">
+        <view class="selected-group-dropdown">
+          <view class="selected-group-dropdown-inner">
+            <BaseChip
+              v-for="item in expandedGroup.items"
+              :key="item.key"
+              size="sm"
+              selected
+              closable
+              @close="item.onRemove"
+            >
+              {{ item.label }}
+            </BaseChip>
+          </view>
+        </view>
       </view>
     </view>
+
+    <!-- 筛选面板（底部 Sheet） -->
+    <BaseSheet
+      v-model:open="isFilterOpen"
+      :max-height-ratio="0.86"
+      :z-index="200"
+      :show-close="false"
+    >
+      <template #header>
+        <text class="drawer-title">高级筛选</text>
+        <view class="close-btn" @click="closeFilterSheet">
+          <AppIcon name="x" :size="20" color="#333" />
+        </view>
+      </template>
+
+      <!-- 价格区间 -->
+      <view class="filter-group">
+        <text class="group-title">价格范围 (元)</text>
+        <view class="price-inputs" v-if="draftFilters.price">
+          <input
+            type="number"
+            placeholder="最低价"
+            class="price-input"
+            v-model.number="draftFilters.price.min"
+          />
+          <view class="price-separator">-</view>
+          <input
+            type="number"
+            placeholder="最高价"
+            class="price-input"
+            v-model.number="draftFilters.price.max"
+          />
+        </view>
+      </view>
+
+      <view v-if="isFiltersLoading" class="filters-loading">
+        <text class="filters-loading-text">正在加载筛选项...</text>
+      </view>
+
+      <template v-else>
+      <!-- 品类 -->
+      <view class="filter-group" v-if="filterCategories.length">
+        <view class="group-header">
+          <text class="group-title">品类</text>
+          <view
+            v-if="filterCategories.length > 8"
+            class="expand-btn"
+            @click="toggleGroupExpansion('category')"
+          >
+            <text>{{ expandedGroups['category'] ? '收起' : '更多' }}</text>
+            <AppIcon
+              name="chevron-down"
+              :size="12"
+              color="#999"
+              :style="{ transform: expandedGroups['category'] ? 'rotate(180deg)' : 'rotate(0)' }"
+            />
+          </view>
+        </view>
+        <view class="chip-grid">
+          <BaseChip
+            v-for="cat in getVisibleItems(filterCategories, 'category')"
+            :key="cat.id"
+            :selected="draftFilters.categoryId === cat.id"
+            @click="toggleDraftCategoryFilter(cat.id)"
+          >
+            {{ cat.name }}
+          </BaseChip>
+        </view>
+      </view>
+
+      <!-- 品牌 -->
+      <view class="filter-group" v-if="filterBrands && filterBrands.length">
+        <view class="group-header">
+          <text class="group-title">品牌</text>
+          <view
+            v-if="filterBrands.length > 8"
+            class="expand-btn"
+            @click="toggleGroupExpansion('brands')"
+          >
+            <text>{{ expandedGroups['brands'] ? '收起' : '更多' }}</text>
+            <AppIcon
+              name="chevron-down"
+              :size="12"
+              color="#999"
+              :style="{ transform: expandedGroups['brands'] ? 'rotate(180deg)' : 'rotate(0)' }"
+            />
+          </view>
+        </view>
+        <view class="chip-grid">
+          <BaseChip
+            v-for="brand in getVisibleItems(filterBrands, 'brands')"
+            :key="brand.id"
+            :selected="draftFilters.brandIds?.includes(brand.id)"
+            @click="toggleDraftBrandFilter(brand.id)"
+          >
+            {{ brand.name }}
+          </BaseChip>
+        </view>
+      </view>
+
+      <!-- 属性筛选（后端聚合返回：attrId -> values） -->
+      <view v-for="attr in filterAttrs" :key="attr.attrId" class="filter-group">
+        <view class="group-header">
+          <text class="group-title">{{ attr.attrName }}</text>
+          <view
+            v-if="attr.values.length > 8"
+            class="expand-btn"
+            @click="toggleGroupExpansion(getAttrGroupKey(attr.attrId))"
+          >
+            <text>{{ expandedGroups[getAttrGroupKey(attr.attrId)] ? '收起' : '更多' }}</text>
+            <AppIcon
+              name="chevron-down"
+              :size="12"
+              color="#999"
+              :style="{ transform: expandedGroups[getAttrGroupKey(attr.attrId)] ? 'rotate(180deg)' : 'rotate(0)' }"
+            />
+          </view>
+        </view>
+        <view class="chip-grid">
+          <BaseChip
+            v-for="item in getVisibleItems(attr.values, getAttrGroupKey(attr.attrId))"
+            :key="item.value"
+            :selected="(draftFilters.attrValues?.[String(attr.attrId)] ?? []).includes(item.value)"
+            @click="toggleDraftAttrValue(attr.attrId, item.value)"
+          >
+            {{ item.value }}
+          </BaseChip>
+        </view>
+      </view>
+      </template>
+
+      <template #footer>
+        <view class="drawer-footer">
+          <view class="btn reset-btn" @click="resetDraftFilters">重置</view>
+          <view class="btn apply-btn" @click="applyFilters">查看结果</view>
+        </view>
+      </template>
+    </BaseSheet>
 
     <!-- 内容区域 -->
     <z-paging
@@ -378,13 +409,15 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
 import AppIcon from './AppIcon.vue'
+import BaseChip from '@/components/base/BaseChip.vue'
+import BaseSheet from '@/components/base/BaseSheet.vue'
 import { searchProducts, getHotSearches } from '@/api/search'
 import type { SearchProductVO, ActiveFilters, SearchRequest, SearchFilterVO } from '@/api/search.types'
-import { getHomeData } from '@/api/home'
 import type { HomeRecommendVO } from '@/api/home.types'
 
 const props = defineProps<{
   visible: boolean
+  homeRecommendProducts?: HomeRecommendVO[]
 }>()
 
 const emit = defineEmits<{
@@ -449,6 +482,98 @@ const filterCategories = computed(() => availableFilters.value.categories ?? [])
 const filterBrands = computed(() => availableFilters.value.brands ?? [])
 const filterAttrs = computed(() => (availableFilters.value.attrs ?? []).filter(attr => attr.values?.length))
 
+// label 缓存：避免“needAggregation=false/聚合不包含已选项”时出现 “品牌#1” 之类的兜底文案
+const labelCache = ref({
+  categories: {} as Record<string, string>,
+  brands: {} as Record<string, string>,
+  attrs: {} as Record<string, string>
+})
+
+const mergeFiltersIntoLabelCache = (filters?: SearchFilterVO) => {
+  if (!filters) return
+
+  for (const item of filters.categories ?? []) {
+    if (item?.id != null && item?.name) labelCache.value.categories[String(item.id)] = item.name
+  }
+  for (const item of filters.brands ?? []) {
+    if (item?.id != null && item?.name) labelCache.value.brands[String(item.id)] = item.name
+  }
+  for (const item of filters.attrs ?? []) {
+    if (item?.attrId != null && item?.attrName) labelCache.value.attrs[String(item.attrId)] = item.attrName
+  }
+}
+
+const isFiltersLoading = ref(false)
+const lastAggregatedKey = ref('')
+let filtersRequestSeq = 0
+
+const buildAggregatedKey = () => {
+  const keyword = query.value.trim()
+
+  const brandIds = [...(activeFilters.value.brandIds ?? [])].sort((a, b) => a - b)
+  const attrValues = normalizeAttrValues(activeFilters.value.attrValues)
+
+  const stableAttrValues: Record<string, string[]> = {}
+  if (attrValues) {
+    for (const attrId of Object.keys(attrValues).sort()) {
+      stableAttrValues[attrId] = [...(attrValues[attrId] ?? [])].slice().sort()
+    }
+  }
+
+  return JSON.stringify({
+    keyword: keyword || '',
+    categoryId: activeFilters.value.categoryId ?? null,
+    brandIds,
+    minPrice: toNumberOrUndefined(activeFilters.value.price?.min) ?? null,
+    maxPrice: toNumberOrUndefined(activeFilters.value.price?.max) ?? null,
+    attrValues: Object.keys(stableAttrValues).length ? stableAttrValues : null
+  })
+}
+
+/**
+ * 按需拉取聚合筛选项（filters）
+ * - 触发时机：仅打开筛选面板时
+ * - 依据：已应用的 activeFilters（不跟随 draftFilters 实时变化）
+ */
+const ensureAggregatedFilters = async () => {
+  const nextKey = buildAggregatedKey()
+  if (nextKey === lastAggregatedKey.value && Object.keys(availableFilters.value).length) return
+
+  const requestId = ++filtersRequestSeq
+  isFiltersLoading.value = true
+  availableFilters.value = {}
+
+  try {
+    const keyword = query.value.trim()
+    const searchParams: SearchRequest = {
+      keyword: keyword || undefined,
+      pageNum: 1,
+      pageSize: 1,
+      categoryId: activeFilters.value.categoryId,
+      brandIds: activeFilters.value.brandIds?.length ? activeFilters.value.brandIds : undefined,
+      minPrice: toNumberOrUndefined(activeFilters.value.price?.min),
+      maxPrice: toNumberOrUndefined(activeFilters.value.price?.max),
+      attrValues: normalizeAttrValues(activeFilters.value.attrValues),
+      sortType: resolveSortType(currentSort.value),
+      needAggregation: true
+    }
+
+    const result = await searchProducts(searchParams)
+    if (requestId !== filtersRequestSeq) return
+
+    availableFilters.value = result.data.filters ?? {}
+    mergeFiltersIntoLabelCache(availableFilters.value)
+    lastAggregatedKey.value = nextKey
+  } catch (error) {
+    if (requestId !== filtersRequestSeq) return
+    console.error('[Search] 加载筛选项失败:', error)
+    uni.showToast({ title: '筛选项加载失败', icon: 'none' })
+  } finally {
+    if (requestId !== filtersRequestSeq) return
+    isFiltersLoading.value = false
+  }
+}
+
 // 激活的筛选条件
 const activeFilters = ref<ActiveFilters>({})
 
@@ -497,15 +622,27 @@ const getSortLabel = (sort: string) => {
 }
 
 const getCategoryLabel = (categoryId: number) => {
-  return filterCategories.value.find(item => item.id === categoryId)?.name || `分类#${categoryId}`
+  return (
+    labelCache.value.categories[String(categoryId)] ||
+    filterCategories.value.find(item => item.id === categoryId)?.name ||
+    String(categoryId)
+  )
 }
 
 const getBrandLabel = (brandId: number) => {
-  return filterBrands.value.find(item => item.id === brandId)?.name || `品牌#${brandId}`
+  return (
+    labelCache.value.brands[String(brandId)] ||
+    filterBrands.value.find(item => item.id === brandId)?.name ||
+    String(brandId)
+  )
 }
 
 const getAttrLabel = (attrId: string) => {
-  return (availableFilters.value.attrs ?? []).find(item => String(item.attrId) === attrId)?.attrName || `属性#${attrId}`
+  return (
+    labelCache.value.attrs[String(attrId)] ||
+    (availableFilters.value.attrs ?? []).find(item => String(item.attrId) === attrId)?.attrName ||
+    String(attrId)
+  )
 }
 
 const removeActiveCategory = async () => {
@@ -564,30 +701,52 @@ const clearFilters = async () => {
   await reloadList()
 }
 
-type SelectedChip = {
+type SelectedGroupItem = {
   key: string
   label: string
   onRemove: () => void
 }
 
-const selectedChips = computed<SelectedChip[]>(() => {
-  const chips: SelectedChip[] = []
+type SelectedGroup = {
+  key: string
+  title: string
+  items: SelectedGroupItem[]
+}
+
+const expandedGroupKey = ref<string | null>(null)
+
+const toggleSelectedGroup = (key: string) => {
+  expandedGroupKey.value = expandedGroupKey.value === key ? null : key
+}
+
+const selectedGroups = computed<SelectedGroup[]>(() => {
+  const groups: SelectedGroup[] = []
 
   const categoryId = activeFilters.value.categoryId
   if (categoryId) {
-    chips.push({
-      key: `category:${categoryId}`,
-      label: getCategoryLabel(categoryId),
-      onRemove: () => { void removeActiveCategory() }
+    groups.push({
+      key: 'category',
+      title: '品类',
+      items: [
+        {
+          key: String(categoryId),
+          label: getCategoryLabel(categoryId),
+          onRemove: () => { void removeActiveCategory() }
+        }
+      ]
     })
   }
 
   const brandIds = activeFilters.value.brandIds ?? []
-  for (const brandId of brandIds) {
-    chips.push({
-      key: `brand:${brandId}`,
-      label: getBrandLabel(brandId),
-      onRemove: () => { void removeActiveBrand(brandId) }
+  if (brandIds.length) {
+    groups.push({
+      key: 'brand',
+      title: '品牌',
+      items: brandIds.map(id => ({
+        key: String(id),
+        label: getBrandLabel(id),
+        onRemove: () => { void removeActiveBrand(id) }
+      }))
     })
   }
 
@@ -595,34 +754,61 @@ const selectedChips = computed<SelectedChip[]>(() => {
   if (price && (price.min !== undefined || price.max !== undefined)) {
     const min = price.min ?? 0
     const maxLabel = price.max !== undefined ? price.max : '∞'
-    chips.push({
+    groups.push({
       key: 'price',
-      label: `¥${min}-¥${maxLabel}`,
-      onRemove: () => { void removeActivePrice() }
+      title: '价格',
+      items: [
+        {
+          key: 'price',
+          label: `¥${min}-¥${maxLabel}`,
+          onRemove: () => { void removeActivePrice() }
+        }
+      ]
     })
   }
 
   const attrValues = activeFilters.value.attrValues ?? {}
-  for (const [attrId, values] of Object.entries(attrValues)) {
-    for (const v of values) {
-      chips.push({
-        key: `attr:${attrId}:${v}`,
-        label: v,
-        onRemove: () => { void removeActiveAttrValue(attrId, v) }
+  const attrIds = Object.keys(attrValues).filter(id => (attrValues[id] ?? []).length > 0)
+  if (attrIds.length) {
+    const order = (availableFilters.value.attrs ?? []).map(item => String(item.attrId))
+    attrIds.sort((a, b) => {
+      const ia = order.indexOf(a)
+      const ib = order.indexOf(b)
+      const na = ia === -1 ? Number.MAX_SAFE_INTEGER : ia
+      const nb = ib === -1 ? Number.MAX_SAFE_INTEGER : ib
+      return na - nb
+    })
+
+    for (const attrId of attrIds) {
+      const values = attrValues[attrId] ?? []
+      groups.push({
+        key: `attr:${attrId}`,
+        title: getAttrLabel(attrId),
+        items: values.map(v => ({
+          key: `${attrId}:${v}`,
+          label: v,
+          onRemove: () => { void removeActiveAttrValue(attrId, v) }
+        }))
       })
     }
   }
 
-  if (currentSort.value !== 'general') {
-    chips.push({
-      key: `sort:${currentSort.value}`,
-      label: getSortLabel(currentSort.value),
-      onRemove: () => { void removeActiveSort() }
-    })
-  }
-
-  return chips
+  return groups
 })
+
+const expandedGroup = computed(() => {
+  if (!expandedGroupKey.value) return null
+  return selectedGroups.value.find(g => g.key === expandedGroupKey.value) ?? null
+})
+
+// 当筛选变化导致分组消失时，自动收起展开面板（一次仅展开一个分组）
+watch(
+  () => selectedGroups.value.map(g => g.key),
+  (keys) => {
+    if (!expandedGroupKey.value) return
+    if (!keys.includes(expandedGroupKey.value)) expandedGroupKey.value = null
+  }
+)
 
 const mapRecommendToSearchProduct = (item: HomeRecommendVO): SearchProductVO => ({
   spuId: item.spuId,
@@ -652,10 +838,8 @@ const queryList = async (pageNo: number, pageSize: number) => {
         return
       }
 
-      const res = await getHomeData()
-      if (currentSessionId !== searchSessionId) return
-
-      const recommendList = (res.data?.recommendProducts ?? []).slice(0, DEFAULT_RECOMMEND_LIMIT)
+      // 方案2：复用父组件传入的首页推荐数据，避免搜索页再请求 /home/index
+      const recommendList = (props.homeRecommendProducts ?? []).slice(0, DEFAULT_RECOMMEND_LIMIT)
       const list = recommendList.map(mapRecommendToSearchProduct)
 
       totalProducts.value = list.length
@@ -675,8 +859,8 @@ const queryList = async (pageNo: number, pageSize: number) => {
       maxPrice: toNumberOrUndefined(activeFilters.value.price?.max),
       attrValues: normalizeAttrValues(activeFilters.value.attrValues),
       sortType: resolveSortType(currentSort.value),
-      // 仅第一页需要聚合筛选项
-      needAggregation: pageNo === 1
+      // 仅展示列表：聚合筛选项由“打开筛选面板”按需触发（降低后端压力）
+      needAggregation: false
     }
 
     const result = await searchProducts(searchParams)
@@ -686,9 +870,6 @@ const queryList = async (pageNo: number, pageSize: number) => {
     const total = Number(result.data.products?.total ?? 0)
 
     totalProducts.value = total
-    if (pageNo === 1) {
-      availableFilters.value = result.data.filters ?? {}
-    }
 
     await paging.value?.completeByTotal(list, total)
   } catch (error) {
@@ -706,17 +887,32 @@ const filteredProducts = computed(() => allProducts.value)
 // 暂存的筛选状态（抽屉中使用）
 const draftFilters = ref<ActiveFilters>({})
 
-// 切换筛选抽屉
-const toggleFilterDrawer = () => {
-  if (!isFilterOpen.value) {
-    //以此为基础初始化暂存状态
-    draftFilters.value = JSON.parse(JSON.stringify(activeFilters.value))
-    // 确保 price 对象存在，避免绑定错误
-    if (!draftFilters.value.price) {
-      draftFilters.value.price = { min: undefined, max: undefined }
-    }
+const initDraftFiltersFromActive = () => {
+  // 以当前激活筛选为基础初始化暂存状态（避免“未点查看结果就污染 activeFilters”）
+  draftFilters.value = JSON.parse(JSON.stringify(activeFilters.value))
+  // 确保 price 对象存在，避免 v-model 绑定错误
+  if (!draftFilters.value.price) {
+    draftFilters.value.price = { min: undefined, max: undefined }
   }
-  isFilterOpen.value = !isFilterOpen.value
+}
+
+const openFilterSheet = () => {
+  initDraftFiltersFromActive()
+  isFilterOpen.value = true
+  // 仅在打开筛选面板时按需拉取聚合筛选项（基于已应用 activeFilters）
+  void ensureAggregatedFilters()
+}
+
+const closeFilterSheet = () => {
+  isFilterOpen.value = false
+}
+
+const toggleFilterSheet = () => {
+  if (isFilterOpen.value) {
+    closeFilterSheet()
+    return
+  }
+  openFilterSheet()
 }
 
 const MAX_BRAND_SELECTION = 10
@@ -938,8 +1134,14 @@ watch(() => props.visible, async (val) => {
     loadHotSearches()
     query.value = ''
     isSearchMode.value = false
+    isFilterOpen.value = false
     activeFilters.value = {}
     availableFilters.value = {}
+    labelCache.value = { categories: {}, brands: {}, attrs: {} }
+    expandedGroupKey.value = null
+    lastAggregatedKey.value = ''
+    filtersRequestSeq += 1
+    isFiltersLoading.value = false
     totalProducts.value = 0
     currentSort.value = 'general'
     startNewSearchSession()
@@ -1014,38 +1216,6 @@ watch(() => props.visible, async (val) => {
   color: #1a1a1a;
 }
 
-// 筛选标签
-.filter-scroll {
-  flex-shrink: 0;
-  border-bottom: 1rpx solid #f5f5f5;
-  background: #fff;
-}
-
-.filter-chips {
-  display: flex;
-  gap: 16rpx;
-  padding: 20rpx 32rpx;
-  white-space: nowrap;
-}
-
-.chip {
-  flex-shrink: 0;
-  padding: 12rpx 24rpx;
-  font-size: 22rpx;
-  border-radius: 32rpx;
-  border: 1rpx solid #e5e5e5;
-  color: #666;
-  background: #fff;
-  transition: all 0.2s;
-
-  &.active {
-    background: #000;
-    color: #fff;
-    border-color: #000;
-    font-weight: 700;
-  }
-}
-
 // 内容滚动区
 .content-scroll {
   flex: 1;
@@ -1102,7 +1272,7 @@ watch(() => props.visible, async (val) => {
   }
 
   &.hot {
-    background: #f5f0eb;
+    background: $theme-accent-100;
     color: #1a1a1a;
     font-weight: 700;
   }
@@ -1335,42 +1505,48 @@ watch(() => props.visible, async (val) => {
   padding: 16rpx 32rpx;
 }
 
-.selected-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8rpx;
-  padding: 10rpx 16rpx;
-  border-radius: 999rpx;
-  background: #fff;
-  color: #1a1a1a;
-  border: 1rpx solid #1a1a1a;
-  font-size: 22rpx;
-  line-height: 1;
-  flex-shrink: 0;
-
-  &:active {
-    background: #f5f5f5;
-  }
-
-  &.clear {
-    font-weight: 700;
-  }
+:deep(.base-chip.selected-chip-reset) {
+  background: $theme-surface-100;
+  color: $theme-gray-800;
 }
 
-.selected-chip-label {
-  display: inline-block;
-  max-width: 360rpx;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.selected-group-chevron {
+  transition: transform 0.15s ease;
+  opacity: 0.8;
+}
+
+.selected-group-panel {
+  padding: 12rpx 32rpx 16rpx;
+  background: #fff;
+  border-top: 0;
+}
+
+.selected-group-dropdown {
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.selected-group-dropdown-inner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16rpx;
 }
 
 .sort-options {
   display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
   gap: 32rpx;
 }
 
 .sort-item {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  line-height: 1;
   font-size: 26rpx;
   color: #999;
   transition: all 0.2s;
@@ -1413,7 +1589,7 @@ watch(() => props.visible, async (val) => {
   width: 64rpx;
   height: 64rpx;
   border-radius: 8rpx;
-  background: #f9f9f9;
+  background: $theme-surface-100;
   
   &.filter-btn {
     width: auto;
@@ -1429,51 +1605,6 @@ watch(() => props.visible, async (val) => {
   }
 }
 
-// 筛选抽屉
-.filter-drawer-mask {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0,0,0,0.5);
-  z-index: 101;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s;
-  
-  &.show {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
-
-.filter-drawer {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 85%;
-  background: #fff;
-  z-index: 102;
-  transform: translateX(100%);
-  transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
-  display: flex;
-  flex-direction: column;
-  
-  &.show {
-    transform: translateX(0);
-  }
-}
-
-.drawer-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 32rpx;
-  border-bottom: 1rpx solid #f5f5f5;
-}
-
 .drawer-title {
   font-size: 32rpx;
   font-weight: 700;
@@ -1483,14 +1614,17 @@ watch(() => props.visible, async (val) => {
   padding: 8rpx;
 }
 
-.drawer-content {
-  flex: 1;
-  height: 0; // 关键：确保 scroll-view 在 flex 容器中正确滚动
-  padding: 32rpx;
-}
-
 .filter-group {
   margin-bottom: 48rpx;
+}
+
+.filters-loading {
+  padding: 8rpx 0 32rpx;
+}
+
+.filters-loading-text {
+  font-size: 24rpx;
+  color: $theme-gray-500;
 }
 
 .group-header {
@@ -1525,7 +1659,7 @@ watch(() => props.visible, async (val) => {
 .price-input {
   flex: 1;
   height: 80rpx;
-  background: #f9f9f9;
+  background: $theme-surface-100;
   border-radius: 12rpx;
   padding: 0 24rpx;
   font-size: 26rpx;
@@ -1543,8 +1677,6 @@ watch(() => props.visible, async (val) => {
 }
 
 .drawer-footer {
-  padding: 32rpx;
-  border-top: 1rpx solid #f5f5f5;
   display: flex;
   gap: 24rpx;
 }
@@ -1561,9 +1693,9 @@ watch(() => props.visible, async (val) => {
 }
 
 .reset-btn {
-  background: #fff;
-  border: 1rpx solid #ddd;
-  color: #333;
+  background: $theme-surface-100;
+  border: 0;
+  color: $theme-gray-800;
 }
 
 .apply-btn {
