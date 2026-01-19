@@ -39,7 +39,7 @@
     <view class="collection-header">
         <text class="collection-title">Collection</text>
         <view class="toggle-btn" @click="toggleViewMode">
-           <NomadIcon :name="viewMode === 'grid' ? 'layout-grid' : 'list'" :size="20" :strokeWidth="1.5" />
+           <AppIcon :name="viewMode === 'grid' ? 'layout-grid' : 'list'" :size="20" :strokeWidth="1.5" />
         </view>
     </view>
 
@@ -66,13 +66,13 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed } from 'vue';
-import HomeBanner from '@/components/nomad/HomeBanner.vue';
-import KingKongGrid from '@/components/nomad/KingKongGrid.vue';
-import FlashSaleSection from '@/components/nomad/FlashSaleSection.vue';
-import EditorialCard from '@/components/nomad/EditorialCard.vue';
-import ProductItem from '@/components/nomad/ProductItem.vue';
-import NomadIcon from '@/components/nomad/NomadIcon.vue';
-import ProductDetailView from '@/components/nomad/ProductDetailView.vue';
+import HomeBanner from '@/components/ui/HomeBanner.vue';
+import KingKongGrid from '@/components/ui/KingKongGrid.vue';
+import FlashSaleSection from '@/components/ui/FlashSaleSection.vue';
+import EditorialCard from '@/components/ui/EditorialCard.vue';
+import ProductItem from '@/components/ui/ProductItem.vue';
+import AppIcon from '@/components/ui/AppIcon.vue';
+import ProductDetailView from '@/components/ui/ProductDetailView.vue';
 import { getHomeData } from '@/api/home';
 import { getProductDetail, extractSpecOptions } from '@/api/product.api';
 import type { HomeRecommendVO, HomePageVO } from '@/api/home.types';
@@ -338,11 +338,11 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
 }
 
 .collection-title {
-    font-family: $nomad-font-serif;
+    font-family: $theme-font-serif;
     font-size: 22px;
     font-style: italic;
     font-weight: 500;
-    color: $nomad-black;
+    color: $theme-black;
 }
 
 .toggle-btn {

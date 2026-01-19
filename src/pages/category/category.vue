@@ -154,7 +154,7 @@ import { getCategoryTree } from '@/api/category';
 import type { CategoryTreeVO } from '@/api/category.types';
 import type { HomeRecommendVO } from '@/api/home.types';
 import { IconifyIcon } from '@/components/common';
-import ProductDetailView from '@/components/nomad/ProductDetailView.vue';
+import ProductDetailView from '@/components/ui/ProductDetailView.vue';
 import type { ProductDetail, RecommendProduct, ProductVO } from '@/api/product.types';
 import { getProductDetail, extractSpecOptions, parseSkuSpecValues } from '@/api/product.api';
 import { mockRecommendProducts } from '@/api/product.mock';
@@ -489,12 +489,12 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
   // backdrop-filter: blur(10px); // Might not work in embedded view without container support
 
   .header-title {
-    font-family: $nomad-font-serif;
+    font-family: $theme-font-serif;
     font-weight: bold;
     font-size: 18px;
     letter-spacing: 0.05em;
     font-style: italic;
-    color: $nomad-black;
+    color: $theme-black;
   }
 
   .header-actions {
@@ -505,13 +505,13 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
     .search-bar {
       display: flex;
       align-items: center;
-      background-color: $nomad-gray-50;
+      background-color: $theme-gray-50;
       padding: 6px 12px;
       border-radius: 9999px;
       transition: all 0.3s ease;
       
       .icon {
-        color: $nomad-gray-400;
+        color: $theme-gray-400;
         font-size: 16px;
         display: flex;
       }
@@ -519,7 +519,7 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
       
       .search-placeholder {
         font-size: 12px;
-        color: $nomad-gray-400;
+        color: $theme-gray-400;
         margin-left: 6px;
         font-weight: 500;
       }
@@ -527,7 +527,7 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
 
     .cart-icon {
       position: relative;
-      color: $nomad-gray-800;
+      color: $theme-gray-800;
       font-size: 20px;
       display: flex;
 
@@ -535,7 +535,7 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
         position: absolute;
         top: -4px;
         right: -4px;
-        background-color: $nomad-black;
+        background-color: $theme-black;
         color: white;
         font-size: 9px;
         width: 14px;
@@ -570,9 +570,9 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
 /* 3. Sidebar */
 .sidebar {
   width: 26%;
-  background-color: $nomad-gray-50;
+  background-color: $theme-gray-50;
   height: 100%;
-  border-right: 1px solid $nomad-gray-100;
+  border-right: 1px solid $theme-gray-100;
   
   /* Hide scrollbar logic usually handled by scroll-view props in UniApp, but adding CSS just in case */
   ::-webkit-scrollbar {
@@ -589,11 +589,11 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
     transition: all 0.2s ease;
 
     &.active {
-      background-color: $nomad-white;
+      background-color: $theme-white;
       
       .sidebar-text {
         font-weight: bold;
-        color: $nomad-black;
+        color: $theme-black;
         transform: scale(1.05);
       }
     }
@@ -605,12 +605,12 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
       transform: translateY(-50%);
       width: 2px;
       height: 16px;
-      background-color: $nomad-black;
+      background-color: $theme-black;
     }
 
     .sidebar-text {
       font-size: 12px;
-      color: $nomad-gray-400;
+      color: $theme-gray-400;
       font-weight: 500;
       display: block;
       transition: all 0.2s;
@@ -623,7 +623,7 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
 .content-area {
   flex: 1;
   height: 100%;
-  background-color: $nomad-white;
+  background-color: $theme-white;
 }
 
 .content-wrapper {
@@ -635,16 +635,16 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
 .all-categories-view {
   .loading-text {
     text-align: center;
-    color: $nomad-gray-400;
+    color: $theme-gray-400;
     font-size: 14px;
     padding: 40px 0;
   }
 
   .section-title {
-    font-family: $nomad-font-serif;
+    font-family: $theme-font-serif;
     font-size: 18px;
     font-weight: bold;
-    color: $nomad-black;
+    color: $theme-black;
     margin-bottom: 24px;
   }
 
@@ -654,7 +654,7 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
     gap: 12px;
     
     .category-card {
-      background-color: $nomad-gray-50;
+      background-color: $theme-gray-50;
       padding: 12px;
       transition: all 0.3s;
       
@@ -668,15 +668,15 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
         .cat-name {
           font-size: 12px;
           font-weight: bold;
-          color: $nomad-black;
+          color: $theme-black;
           margin-bottom: 2px;
         }
         
         .cat-en-name {
           font-size: 10px;
-          font-family: $nomad-font-serif;
+          font-family: $theme-font-serif;
           font-style: italic;
-          color: $nomad-gray-400;
+          color: $theme-gray-400;
         }
       }
 
@@ -704,7 +704,7 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
 
         .preview-icon {
           font-size: 24px;
-          color: $nomad-gray-500;
+          color: $theme-gray-500;
         }
       }
     }
@@ -718,7 +718,7 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
     position: relative;
     width: 100%;
     aspect-ratio: 2/1;
-    background-color: $nomad-gray-900;
+    background-color: $theme-gray-900;
     margin-bottom: 32px;
     box-shadow: 0 4px 12px rgba(0,0,0,0.1);
     
@@ -742,7 +742,7 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
       color: white;
       
       .banner-title {
-        font-family: $nomad-font-serif;
+        font-family: $theme-font-serif;
         font-size: 24px;
         font-style: italic;
         margin-bottom: 4px;
@@ -766,7 +766,7 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
     .section-subtitle {
       font-size: 12px;
       font-weight: bold;
-      color: $nomad-black;
+      color: $theme-black;
       margin-bottom: 16px;
       letter-spacing: 0.1em;
       display: flex;
@@ -776,11 +776,11 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
       .line-marker {
         width: 16px;
         height: 1px;
-        background-color: $nomad-black;
+        background-color: $theme-black;
         margin-right: 8px;
         
         &.gray {
-          background-color: $nomad-gray-300;
+          background-color: $theme-gray-300;
         }
       }
     }
@@ -803,9 +803,9 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
         width: 64px;
         height: 64px;
         border-radius: 50%;
-        background-color: $nomad-gray-50;
+        background-color: $theme-gray-50;
         overflow: hidden;
-        border: 1px solid $nomad-gray-100;
+        border: 1px solid $theme-gray-100;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -819,13 +819,13 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
 
         .sub-icon {
           font-size: 28px;
-          color: $nomad-gray-600;
+          color: $theme-gray-600;
         }
       }
       
       .sub-name {
         font-size: 10px;
-        color: $nomad-gray-500;
+        color: $theme-gray-500;
         text-transform: uppercase;
         font-weight: 500;
         letter-spacing: 0.05em;
@@ -843,12 +843,12 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
       display: flex;
       gap: 16px;
       padding-bottom: 16px;
-      // border-bottom: 1px solid $nomad-gray-50; // Optional divider
+      // border-bottom: 1px solid $theme-gray-50; // Optional divider
       
       .prod-img-box {
         width: 80px;
         height: 96px;
-        background-color: $nomad-gray-100;
+        background-color: $theme-gray-100;
         flex-shrink: 0;
         
         .prod-img {
@@ -863,21 +863,21 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
         display: flex;
         flex-direction: column;
         justify-content: center;
-        border-bottom: 1px solid $nomad-gray-50;
+        border-bottom: 1px solid $theme-gray-50;
         padding-bottom: 16px;
         padding-right: 8px;
         
         .prod-title {
           font-size: 12px;
           font-weight: bold;
-          color: $nomad-black;
+          color: $theme-black;
           letter-spacing: 0.05em;
           margin-bottom: 4px;
         }
         
         .prod-desc {
           font-size: 10px;
-          color: $nomad-gray-400;
+          color: $theme-gray-400;
           margin-bottom: auto; /* Push bottom part down if needed, or just standard spacing */
           display: -webkit-box;
           -webkit-line-clamp: 1;
@@ -893,10 +893,10 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
           margin-top: 8px;
           
           .prod-price {
-            font-family: $nomad-font-serif;
+            font-family: $theme-font-serif;
             font-weight: bold;
             font-size: 14px;
-            color: $nomad-black;
+            color: $theme-black;
           }
           
           .add-btn {
@@ -904,15 +904,15 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
             height: 24px;
             border-radius: 50%;
             background-color: transparent;
-            border: 1px solid $nomad-gray-200;
-            color: $nomad-black;
+            border: 1px solid $theme-gray-200;
+            color: $theme-black;
             padding: 0;
             display: flex;
             align-items: center;
             justify-content: center;
             
             &:active {
-              background-color: $nomad-black;
+              background-color: $theme-black;
               color: white;
             }
           }

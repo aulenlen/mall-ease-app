@@ -1,6 +1,6 @@
 <template>
   <view
-    class="nomad-header"
+    class="app-header"
     :class="{
       'glass-effect': isScrolled,
       'dark-mode': !isScrolled && darkMode,
@@ -12,7 +12,7 @@
       <view v-if="leftButton" class="back-btn" @click="$emit('back')">
         <slot name="left">
            <view class="back-wrapper">
-              <NomadIcon name="arrow-left" :size="20" :color="iconColor" />
+              <AppIcon name="arrow-left" :size="20" :color="iconColor" />
               <text class="back-text" :style="{ color: iconColor }">BACK</text>
            </view>
         </slot>
@@ -26,12 +26,12 @@
     <view class="header-right">
       <!-- Search (Collapsed) -->
       <view v-if="showSearch" class="action-btn" @click="$emit('searchClick')">
-        <NomadIcon name="search" :size="22" :color="iconColor" />
+        <AppIcon name="search" :size="22" :color="iconColor" />
       </view>
 
       <!-- Cart -->
       <view class="action-btn cart-btn" @click="$emit('cartClick')">
-        <NomadIcon name="shopping-bag" :size="22" :color="iconColor" />
+        <AppIcon name="shopping-bag" :size="22" :color="iconColor" />
         <view v-if="cartCount > 0" class="badge" :class="{ 'badge-light': !isScrolled && darkMode }">
           <text class="badge-text">{{ cartCount }}</text>
         </view>
@@ -42,12 +42,12 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import NomadIcon from './NomadIcon.vue';
+import AppIcon from './AppIcon.vue';
 
 const props = defineProps({
   title: {
     type: String,
-    default: 'NOMAD.'
+    default: 'MALL-EASE'
   },
   cartCount: {
     type: Number,
@@ -85,7 +85,7 @@ const iconColor = computed(() => {
 </script>
 
 <style lang="scss" scoped>
-.nomad-header {
+.app-header {
   position: fixed;
   top: 0;
   left: 0;
@@ -129,12 +129,12 @@ const iconColor = computed(() => {
 }
 
 .page-title {
-  font-family: $nomad-font-serif;
+  font-family: $theme-font-serif;
   font-size: 20px;
   font-weight: bold;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: $nomad-black;
+  color: $theme-black;
 }
 
 .back-wrapper {
@@ -146,7 +146,7 @@ const iconColor = computed(() => {
 .back-text {
   font-size: 12px;
   font-weight: bold;
-  color: $nomad-black;
+  color: $theme-black;
 }
 
 .header-right {
@@ -174,28 +174,28 @@ const iconColor = computed(() => {
   position: absolute;
   top: -2px;
   right: -2px;
-  background-color: $nomad-black;
+  background-color: $theme-black;
   width: 14px;
   height: 14px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid $nomad-white;
+  border: 1px solid $theme-white;
 
   .badge-text {
-    color: $nomad-white;
+    color: $theme-white;
     font-size: 8px;
     font-weight: bold;
     line-height: 1;
   }
 
   &.badge-light {
-    background-color: $nomad-white;
+    background-color: $theme-white;
     border-color: transparent;
 
     .badge-text {
-      color: $nomad-black;
+      color: $theme-black;
     }
   }
 }

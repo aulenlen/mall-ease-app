@@ -55,7 +55,7 @@ const displayTitle = computed(() => {
     padding: 32px 0;
     width: 100%;
     background-color: #fff;
-    border-top: 1px solid $nomad-gray-50;
+    border-top: 1px solid $theme-gray-50;
 }
 
 .header-center {
@@ -71,12 +71,12 @@ const displayTitle = computed(() => {
     font-size: 10px;
     text-transform: uppercase;
     letter-spacing: 0.4em;
-    color: $nomad-gray-500;
+    color: $theme-gray-500;
     margin-bottom: 12px;
 }
 
 .title {
-    font-family: $nomad-font-serif;
+    font-family: $theme-font-serif;
     font-size: 30px;
     font-style: italic;
     color: #000;
@@ -94,7 +94,7 @@ const displayTitle = computed(() => {
     width: 100%;
     position: relative;
     height: 220px; 
-    background-color: $nomad-gray-100;
+    background-color: $theme-gray-100;
     margin-bottom: 24px;
     overflow: hidden;
 }
@@ -127,19 +127,19 @@ const displayTitle = computed(() => {
 
 .card-title {
     display: block;
-    font-family: $nomad-font-serif;
+    font-family: $theme-font-serif;
     font-size: 18px;
     font-weight: bold;
     letter-spacing: 0.05em;
-    color: $nomad-gray-900;
+    color: $theme-gray-900;
     margin-bottom: 12px;
 }
 
 .card-desc {
     display: block;
-    font-family: $nomad-font-sans;
+    font-family: $theme-font-sans;
     font-size: 12px;
-    color: $nomad-gray-500;
+    color: $theme-gray-500;
     line-height: 1.8;
     margin-bottom: 20px;
     

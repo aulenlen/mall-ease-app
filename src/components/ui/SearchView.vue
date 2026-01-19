@@ -7,7 +7,7 @@
     <!-- 搜索头部 -->
     <view class="search-header">
       <view class="search-bar">
-        <NomadIcon name="search" :size="16" color="#999" />
+        <AppIcon name="search" :size="16" color="#999" />
         <input
           class="search-input"
           v-model="query"
@@ -17,7 +17,7 @@
           @confirm="handleSearch"
         />
         <view v-if="query" class="clear-btn" @click="clearKeyword">
-          <NomadIcon name="x" :size="12" color="#fff" />
+          <AppIcon name="x" :size="12" color="#fff" />
         </view>
       </view>
       <text class="cancel-btn" @click="handleClose">取消</text>
@@ -44,8 +44,8 @@
         >
           价格
           <view class="price-arrows">
-            <NomadIcon name="chevron-down" :size="10" class="arrow up" :class="{ active: currentSort === 'price-asc' }" style="transform: rotate(180deg);" />
-            <NomadIcon name="chevron-down" :size="10" class="arrow down" :class="{ active: currentSort === 'price-desc' }" />
+            <AppIcon name="chevron-down" :size="10" class="arrow up" :class="{ active: currentSort === 'price-asc' }" style="transform: rotate(180deg);" />
+            <AppIcon name="chevron-down" :size="10" class="arrow down" :class="{ active: currentSort === 'price-desc' }" />
           </view>
         </view>
       </view>
@@ -54,12 +54,12 @@
       <view class="toolbar-actions">
         <!-- 视图切换 -->
         <view class="action-btn" @click="toggleViewMode">
-          <NomadIcon :name="viewMode === 'list' ? 'layout-grid' : 'list'" :size="18" color="#333" />
+          <AppIcon :name="viewMode === 'list' ? 'layout-grid' : 'list'" :size="18" color="#333" />
         </view>
         <!-- 筛选按钮 -->
         <view class="action-btn filter-btn" @click="toggleFilterDrawer" :class="{ active: isFilterOpen || hasActiveFilters }">
           <text>筛选</text>
-          <NomadIcon name="filter" :size="14" :color="isFilterOpen || hasActiveFilters ? '#fff' : '#333'" />
+          <AppIcon name="filter" :size="14" :color="isFilterOpen || hasActiveFilters ? '#fff' : '#333'" />
         </view>
       </view>
     </view>
@@ -75,7 +75,7 @@
             @click="chip.onRemove"
           >
             <text class="selected-chip-label">{{ chip.label }}</text>
-            <NomadIcon name="x" :size="12" color="#1a1a1a" />
+            <AppIcon name="x" :size="12" color="#1a1a1a" />
           </view>
           <view class="selected-chip clear" @click="resetSearchOptions">
             <text class="selected-chip-label">重置筛选</text>
@@ -89,10 +89,10 @@
     <view class="filter-drawer" :class="{ show: isFilterOpen }">
       <view class="drawer-header">
         <text class="drawer-title">高级筛选</text>
-        <view class="close-btn" @click="toggleFilterDrawer">
-          <NomadIcon name="x" :size="20" color="#333" />
+          <view class="close-btn" @click="toggleFilterDrawer">
+            <AppIcon name="x" :size="20" color="#333" />
+          </view>
         </view>
-      </view>
       
       <scroll-view scroll-y class="drawer-content">
         <!-- 价格区间 -->
@@ -125,7 +125,7 @@
               @click="toggleGroupExpansion('category')"
             >
               <text>{{ expandedGroups['category'] ? '收起' : '更多' }}</text>
-              <NomadIcon 
+              <AppIcon 
                 name="chevron-down" 
                 :size="12" 
                 color="#999" 
@@ -156,7 +156,7 @@
               @click="toggleGroupExpansion('brands')"
             >
               <text>{{ expandedGroups['brands'] ? '收起' : '更多' }}</text>
-              <NomadIcon 
+              <AppIcon 
                 name="chevron-down" 
                 :size="12" 
                 color="#999" 
@@ -191,7 +191,7 @@
               @click="toggleGroupExpansion(getAttrGroupKey(attr.attrId))"
             >
               <text>{{ expandedGroups[getAttrGroupKey(attr.attrId)] ? '收起' : '更多' }}</text>
-              <NomadIcon 
+              <AppIcon 
                 name="chevron-down" 
                 :size="12" 
                 color="#999" 
@@ -236,7 +236,7 @@
           <view class="section-header">
             <text class="section-title">最近搜索</text>
             <view class="section-action" @click="clearHistory">
-              <NomadIcon name="trash-2" :size="14" color="#999" />
+              <AppIcon name="trash-2" :size="14" color="#999" />
             </view>
           </view>
           <view class="tag-list">
@@ -254,7 +254,7 @@
         <!-- 热门搜索 -->
         <view class="section">
           <view class="section-header">
-            <NomadIcon name="flame" :size="14" color="#a8a29e" />
+            <AppIcon name="flame" :size="14" color="#a8a29e" />
             <text class="section-title">热门推荐</text>
           </view>
           <view class="tag-list">
@@ -298,7 +298,7 @@
               <view class="info-header">
                 <text class="category-tag">{{ product.categoryName || '精选' }}</text>
                 <view class="action-icon" @click.stop="">
-                  <NomadIcon name="heart" :size="14" color="#999" />
+                  <AppIcon name="heart" :size="14" color="#999" />
                 </view>
               </view>
               <text class="product-name">
@@ -312,9 +312,9 @@
                     <text class="price">{{ product.minPrice }}</text>
                     <text class="original-price" v-if="product.minPrice < 500">¥{{ (product.minPrice * 1.2).toFixed(0) }}</text>
                  </view>
-                 <view class="cart-btn" @click.stop="">
-                    <NomadIcon name="shopping-bag" :size="14" color="#fff" />
-                 </view>
+                  <view class="cart-btn" @click.stop="">
+                     <AppIcon name="shopping-bag" :size="14" color="#fff" />
+                  </view>
               </view>
             </view>
           </view>
@@ -336,20 +336,20 @@
               
               <!-- 右上角收藏 -->
               <view class="like-btn" @click.stop="">
-                <NomadIcon name="heart" :size="14" color="#333" />
+                <AppIcon name="heart" :size="14" color="#333" />
               </view>
             </view>
             <view class="grid-info">
               <view class="brand-row">
-                 <text class="brand-name">{{ product.brandName || 'NOMAD' }}</text>
+                 <text class="brand-name">{{ product.brandName || '自营' }}</text>
                  <text class="grid-category">{{ product.categoryName || '精选' }}</text>
               </view>
               <text class="grid-name">{{ product.name }}</text>
               <view class="grid-bottom">
                  <text class="grid-price">¥{{ product.minPrice }}</text>
-                 <view class="add-btn" @click.stop="">
-                   <NomadIcon name="plus" :size="14" color="#fff" />
-                 </view>
+                  <view class="add-btn" @click.stop="">
+                   <AppIcon name="plus" :size="14" color="#fff" />
+                  </view>
               </view>
             </view>
           </view>
@@ -359,7 +359,7 @@
 
       <template #empty="{ isLoadFailed }">
         <view class="empty-state">
-          <NomadIcon :name="isLoadFailed ? 'rotate-ccw' : 'search'" :size="32" color="#d1d5db" />
+          <AppIcon :name="isLoadFailed ? 'rotate-ccw' : 'search'" :size="32" color="#d1d5db" />
           <text class="empty-title">
             {{ isLoadFailed ? '加载失败' : (query || hasActiveFilters || isSearchMode ? '未找到相关商品' : '暂无推荐商品') }}
           </text>
@@ -377,7 +377,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
-import NomadIcon from './NomadIcon.vue'
+import AppIcon from './AppIcon.vue'
 import { searchProducts, getHotSearches } from '@/api/search'
 import type { SearchProductVO, ActiveFilters, SearchRequest, SearchFilterVO } from '@/api/search.types'
 import { getHomeData } from '@/api/home'

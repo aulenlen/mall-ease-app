@@ -51,7 +51,7 @@ function generateDetailSections(categoryName: string) {
             type: 'header' as const,
             img: images[0],
             title: 'DESIGN PHILOSOPHY',
-            text: 'Designed for the modern nomad. Embracing minimalism without compromising on utility.'
+            text: 'Designed for the modern lifestyle. Embracing minimalism without compromising on utility.'
         },
         {
             type: 'feature' as const,

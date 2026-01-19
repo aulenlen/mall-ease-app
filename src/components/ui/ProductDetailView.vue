@@ -7,14 +7,14 @@
     <!-- 顶部悬浮 Header -->
     <view class="detail-header">
       <view class="header-btn" @click="handleClose">
-        <NomadIcon name="arrow-left" :size="20" color="#000" />
+        <AppIcon name="arrow-left" :size="20" color="#000" />
       </view>
       <view class="header-actions">
         <view class="header-btn">
-          <NomadIcon name="share" :size="18" color="#000" />
+          <AppIcon name="share" :size="18" color="#000" />
         </view>
         <view class="header-btn" @click="toggleFavorite">
-          <NomadIcon
+          <AppIcon
             name="heart"
             :size="18"
             color="#000"
@@ -62,7 +62,7 @@
         <!-- 评分 -->
         <view class="rating-row">
           <view class="stars">
-            <NomadIcon
+            <AppIcon
               v-for="i in 5"
               :key="i"
               name="star"
@@ -126,7 +126,7 @@
           <view class="accordion-item" @click="toggleAccordion('details')">
             <view class="accordion-header">
               <text class="accordion-title">Product Details</text>
-              <NomadIcon
+              <AppIcon
                 name="chevron-right"
                 :size="14"
                 :style="{ transform: activeAccordion === 'details' ? 'rotate(90deg)' : 'rotate(0)' }"
@@ -139,9 +139,9 @@
 
           <view class="accordion-item" @click="toggleAccordion('shipping')">
             <view class="accordion-header">
-              <NomadIcon name="briefcase" :size="14" />
+              <AppIcon name="briefcase" :size="14" />
               <text class="accordion-title">Shipping & Returns</text>
-              <NomadIcon
+              <AppIcon
                 name="chevron-right"
                 :size="14"
                 :style="{ transform: activeAccordion === 'shipping' ? 'rotate(90deg)' : 'rotate(0)' }"
@@ -230,7 +230,7 @@
     <!-- 底部操作栏 -->
     <view class="bottom-bar">
       <view class="favorite-action" @click="toggleFavorite">
-        <NomadIcon
+        <AppIcon
           name="heart"
           :size="20"
           color="#000"
@@ -247,7 +247,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
-import NomadIcon from './NomadIcon.vue'
+import AppIcon from './AppIcon.vue'
 import type { ProductDetail, RecommendProduct } from '@/api/product.types'
 import { getColorHex, isGradient } from '@/utils/color'
 

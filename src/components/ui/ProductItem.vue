@@ -45,7 +45,7 @@ defineEmits(['click'])
   width: 100%;
   /* Aspect Ratio 1:1.2 roughly */
   height: 200px; 
-  background-color: $nomad-gray-50;
+  background-color: $theme-gray-50;
   position: relative;
   overflow: hidden;
   margin-bottom: 12px;
@@ -73,7 +73,7 @@ defineEmits(['click'])
 .prod-name {
   font-size: 14px;
   font-weight: 600;
-  color: $nomad-gray-900;
+  color: $theme-gray-900;
   line-height: 1.4;
   margin-bottom: 4px;
   
@@ -85,14 +85,14 @@ defineEmits(['click'])
 
 .category-label {
   font-size: 12px;
-  color: $nomad-gray-400;
+  color: $theme-gray-400;
 }
 
 .prod-price {
-  font-family: $nomad-font-serif;
+  font-family: $theme-font-serif;
   font-size: 14px;
   font-weight: 500;
-  color: $nomad-black;
+  color: $theme-black;
   flex-shrink: 0;
   margin-left: 8px;
 }

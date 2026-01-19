@@ -1,21 +1,21 @@
-/* Nomad Design System Tokens */
-$nomad-black: #1a1a1a;
+/* Design System Tokens */
+$theme-black: #1a1a1a;
 /* Softer black */
-$nomad-white: #ffffff;
-$nomad-gray-50: #f9fafb;
-$nomad-gray-100: #f3f4f6;
-$nomad-gray-200: #e5e7eb;
-$nomad-gray-300: #d1d5db;
-$nomad-gray-400: #9ca3af;
-$nomad-gray-500: #6b7280;
-$nomad-gray-600: #4b5563;
-$nomad-gray-700: #374151;
-$nomad-gray-800: #1f2937;
-$nomad-gray-900: #111827;
+$theme-white: #ffffff;
+$theme-gray-50: #f9fafb;
+$theme-gray-100: #f3f4f6;
+$theme-gray-200: #e5e7eb;
+$theme-gray-300: #d1d5db;
+$theme-gray-400: #9ca3af;
+$theme-gray-500: #6b7280;
+$theme-gray-600: #4b5563;
+$theme-gray-700: #374151;
+$theme-gray-800: #1f2937;
+$theme-gray-900: #111827;
 
 /* Typography - Improved Stack */
-$nomad-font-serif: "Didot", "Bodoni MT", "Noto Serif SC", "Songti SC", serif;
-$nomad-font-sans: "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+$theme-font-serif: "Didot", "Bodoni MT", "Noto Serif SC", "Songti SC", serif;
+$theme-font-sans: "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
 
 /* Utility Mixins */
 @mixin glass-effect {

@@ -5,7 +5,7 @@
       <view class="header-left">
         <view class="title-row">
             <text class="section-title">Limited Offer</text>
-            <NomadIcon name="chevron-right" :size="16" />
+            <AppIcon name="chevron-right" :size="16" />
         </view>
         <text class="subtitle">FLASH SALE ENDS IN</text>
       </view>
@@ -54,7 +54,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue';
 import type { FlashProductVO } from '@/api/home.types';
-import NomadIcon from './NomadIcon.vue';
+import AppIcon from './AppIcon.vue';
 
 defineProps({
   products: {
@@ -124,17 +124,17 @@ onUnmounted(() => {
 }
 
 .section-title {
-  font-family: $nomad-font-serif;
+  font-family: $theme-font-serif;
   font-size: 20px;
   font-weight: bold;
   font-style: italic;
-  color: $nomad-black;
+  color: $theme-black;
   line-height: 1;
 }
 
 .subtitle {
   font-size: 10px;
-  color: $nomad-gray-400;
+  color: $theme-gray-400;
   margin-top: 8px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -143,15 +143,15 @@ onUnmounted(() => {
 .countdown-row {
   display: flex;
   align-items: baseline;
-  font-family: $nomad-font-serif;
+  font-family: $theme-font-serif;
   font-size: 18px;
   font-weight: 500;
-  color: $nomad-black;
+  color: $theme-black;
 }
 
 .time-sep {
   font-size: 14px;
-  color: $nomad-gray-400;
+  color: $theme-gray-400;
   margin: 0 2px;
 }
 
@@ -181,7 +181,7 @@ onUnmounted(() => {
 .img-wrapper {
   width: 160px;
   height: 220px;
-  background-color: $nomad-gray-50;
+  background-color: $theme-gray-50;
   margin-bottom: 16px;
   position: relative;
   overflow: hidden;
@@ -215,7 +215,7 @@ onUnmounted(() => {
   display: block;
   font-size: 14px;
   font-weight: 500;
-  color: $nomad-gray-900;
+  color: $theme-gray-900;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -229,15 +229,15 @@ onUnmounted(() => {
 }
 
 .flash-price {
-  font-family: $nomad-font-serif;
+  font-family: $theme-font-serif;
   font-size: 16px;
   font-weight: bold;
-  color: $nomad-black;
+  color: $theme-black;
 }
 
 .original-price {
   font-size: 12px;
-  color: $nomad-gray-400;
+  color: $theme-gray-400;
   text-decoration: line-through;
 }
 </style>

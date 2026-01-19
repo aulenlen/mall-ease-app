@@ -75,7 +75,7 @@ const onChange = (e: any) => {
   position: relative;
   width: 100%;
   height: 350px;
-  background-color: $nomad-gray-100;
+  background-color: $theme-gray-100;
   overflow: hidden;
 }
 
@@ -145,7 +145,7 @@ const onChange = (e: any) => {
 }
 
 .main-title {
-  font-family: $nomad-font-serif;
+  font-family: $theme-font-serif;
   font-size: 28px;
   color: #fff;
   line-height: 1.2;
@@ -169,7 +169,7 @@ const onChange = (e: any) => {
 }
 
 .cta-btn-hover {
-  background-color: $nomad-black;
+  background-color: $theme-black;
   color: #fff;
 }
 

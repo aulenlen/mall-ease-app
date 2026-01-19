@@ -65,7 +65,7 @@ defineEmits(['click']);
 
 .grid-text {
   font-size: 11px;
-  color: $nomad-gray-800;
+  color: $theme-gray-800;
   font-weight: 500;
   letter-spacing: 0.05em;
   text-align: center;

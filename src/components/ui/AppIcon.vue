@@ -1,6 +1,6 @@
 <template>
   <view 
-    class="nomad-icon" 
+    class="app-icon" 
     :style="{ width: size + 'px', height: size + 'px' }"
   >
     <image :src="svgDataUrl" mode="aspectFit" class="icon-img" />
@@ -29,7 +29,7 @@ const props = defineProps({
   }
 });
 
-// Simple SVG Path Dictionary (Nomad/Lucide Style)
+// Simple SVG Path Dictionary (Lucide Style)
 const ICONS: Record<string, string> = {
   'search': '<path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>',
   'home': '<path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline>',
@@ -80,7 +80,7 @@ const svgDataUrl = computed(() => {
 </script>
 
 <style scoped>
-.nomad-icon {
+.app-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;

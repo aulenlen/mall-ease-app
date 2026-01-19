@@ -1,5 +1,5 @@
 <template>
-  <view v-if="visible" class="nomad-tabbar">
+  <view v-if="visible" class="app-tabbar">
     <view 
       v-for="tab in tabs" 
       :key="tab.id"
@@ -8,7 +8,7 @@
       @click="handleSwitch(tab.id)"
     >
       <view class="icon-wrapper">
-        <NomadIcon 
+        <AppIcon 
           :name="tab.icon" 
           :size="26" 
           :strokeWidth="current === tab.id ? 2 : 1.5"
@@ -24,7 +24,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import NomadIcon from './NomadIcon.vue';
+import AppIcon from './AppIcon.vue';
 
 interface TabItem {
   id: string;
@@ -62,7 +62,7 @@ const handleSwitch = (id: string) => {
 </script>
 
 <style lang="scss" scoped>
-.nomad-tabbar {
+.app-tabbar {
   position: fixed;
   bottom: 0;
   left: 0;

@@ -1,7 +1,7 @@
 <template>
   <view class="container">
     <!-- Header -->
-    <NomadHeader
+    <AppHeader
       v-if="activeTab !== 'Category'"
       :title="pageTitle"
       :cartCount="cartTotalItems"
@@ -44,7 +44,7 @@
     </view>
 
     <!-- TabBar -->
-    <NomadTabBar 
+    <AppTabBar 
       :current="activeTab" 
       :cartCount="cartTotalItems"
       @change="handleSwitchTab"
@@ -61,11 +61,11 @@
 
 <script setup lang="ts">
 import { ref, computed, nextTick } from 'vue';
-import NomadHeader from '@/components/nomad/NomadHeader.vue';
-import NomadTabBar from '@/components/nomad/NomadTabBar.vue';
+import AppHeader from '@/components/ui/AppHeader.vue';
+import AppTabBar from '@/components/ui/AppTabBar.vue';
 import HomeView from './components/HomeView.vue';
 import CategoryView from '@/pages/category/category.vue';
-import SearchView from '@/components/nomad/SearchView.vue';
+import SearchView from '@/components/ui/SearchView.vue';
 import type { SearchProductVO } from '@/api/search.types';
 
 // Refs
@@ -80,12 +80,12 @@ const showSearch = ref(false);
 // Computed
 const pageTitle = computed(() => {
   const titles: Record<string, string> = {
-    'Home': 'NOMAD.',
+    'Home': 'MALL-EASE',
     'Category': 'DISCOVER',
     'Cart': 'MY BAG',
     'Account': 'PROFILE'
   };
-  return titles[activeTab.value] || 'NOMAD.';
+  return titles[activeTab.value] || 'MALL-EASE';
 });
 
 const cartTotalItems = computed(() => {

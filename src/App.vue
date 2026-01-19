@@ -15,15 +15,15 @@ onHide(() => {
 <style lang="scss">
 /* Global Base Styles */
 page {
-  background-color: $nomad-white;
-  color: $nomad-black;
-  font-family: $nomad-font-sans;
+  background-color: $theme-white;
+  color: $theme-black;
+  font-family: $theme-font-sans;
   font-size: 14px;
 }
 
 /* Typography Utils */
 .font-serif {
-  font-family: $nomad-font-serif;
+  font-family: $theme-font-serif;
 }
 
 .text-xs { font-size: 10px; }
