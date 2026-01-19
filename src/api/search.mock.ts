@@ -568,5 +568,8 @@ export const mockFilterOptions = {
         { label: '驼色', value: '#C19A6B' },
         { label: '藏青', value: '#000080' }
     ],
-    brands: ['NOMAD', 'Lululemon', 'Aesop', 'Sony', 'Apple', 'Muji', 'Nike', 'HAY']
+    brands: ['NOMAD', 'Lululemon', 'Aesop', 'Sony', 'Apple', 'Muji', 'Nike', 'HAY'],
+    sizes: ['S', 'M', 'L', 'XL', 'XXL', '均码'],
+    materials: ['纯棉', '羊毛', '牛仔', '真丝', '牛皮', '黄铜', '粗陶'],
+    styles: ['极简', '商务', '法式', '机能', '复古', '日式']
 }
