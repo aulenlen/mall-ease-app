@@ -21,8 +21,8 @@ nul
 *.sln
 *.sw?
 CLAUDE.md
-.claude
+.claude/
 docs
 GEMINI.md
-.serena
+.serena/
 AGENTS.md
