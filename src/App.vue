@@ -1,11 +1,80 @@
 <script setup lang="ts">
 import { onLaunch, onShow, onHide } from "@dcloudio/uni-app";
 
+// H5：动态写入安全区变量，统一 iOS Safari / 主屏幕 WebApp / Android 浏览器的顶部体验
+function updateH5SafeAreaVars() {
+  // #ifdef H5
+  try {
+    const info = uni.getSystemInfoSync() as any;
+
+    const safeAreaInsets = info?.safeAreaInsets as
+      | { top?: number; right?: number; bottom?: number; left?: number }
+      | undefined;
+    const safeArea = info?.safeArea as
+      | { top?: number; right?: number; bottom?: number; left?: number }
+      | undefined;
+
+    const statusBarHeight = typeof info?.statusBarHeight === "number" ? (info.statusBarHeight as number) : 0;
+    const screenHeight = typeof info?.screenHeight === "number" ? (info.screenHeight as number) : 0;
+
+    const safeTop = Math.max(0, safeAreaInsets?.top ?? safeArea?.top ?? statusBarHeight ?? 0);
+
+    let safeBottom = Math.max(0, safeAreaInsets?.bottom ?? 0);
+    if (safeBottom === 0 && screenHeight > 0 && typeof safeArea?.bottom === "number") {
+      safeBottom = Math.max(0, screenHeight - (safeArea.bottom as number));
+    }
+
+    const root = document.documentElement;
+
+    // 只在拿到“可信值（>0）”时覆盖；否则移除，让 CSS 的 env(safe-area-*) 接管
+    const applyVar = (name: string, value: number) => {
+      if (value > 0) root.style.setProperty(name, `${value}px`);
+      else root.style.removeProperty(name);
+
+      // uni-app H5 的页面根节点可能会单独声明同名变量，这里同步覆盖以避免被 page 选择器反向覆盖
+      document.querySelectorAll("page").forEach((el) => {
+        const node = el as HTMLElement;
+        if (value > 0) node.style.setProperty(name, `${value}px`);
+        else node.style.removeProperty(name);
+      });
+    };
+
+    applyVar("--app-safe-top", safeTop);
+    applyVar("--app-safe-bottom", safeBottom);
+
+    const isStandalone =
+      (window.matchMedia?.("(display-mode: standalone)")?.matches ?? false) ||
+      ((navigator as any)?.standalone === true);
+    root.classList.toggle("is-standalone", isStandalone);
+  } catch {
+    // 容错：避免在极端环境（无 DOM / 非浏览器）下影响启动
+  }
+  // #endif
+}
+
+let h5ListenersBound = false;
+function bindH5ViewportListenersOnce() {
+  // #ifdef H5
+  if (h5ListenersBound) return;
+  h5ListenersBound = true;
+
+  const handler = () => updateH5SafeAreaVars();
+  window.addEventListener("resize", handler);
+  window.addEventListener("orientationchange", handler);
+
+  // 等首屏渲染后再补一次，避免初始值抖动
+  setTimeout(handler, 0);
+  // #endif
+}
+
 onLaunch(() => {
   console.log("App Launch");
+  updateH5SafeAreaVars();
+  bindH5ViewportListenersOnce();
 });
 onShow(() => {
   console.log("App Show");
+  updateH5SafeAreaVars();
 });
 onHide(() => {
   console.log("App Hide");
@@ -13,6 +82,8 @@ onHide(() => {
 </script>
 
 <style lang="scss">
+@import "uview-plus/index.scss";
+
 /* Global Base Styles */
 page {
   background-color: $theme-white;

@@ -68,16 +68,15 @@ const handleSwitch = (id: string) => {
   left: 0;
   right: 0;
   height: 56px; /* Reduced height */
-  background-color: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  border-top: 1px solid rgba(0,0,0,0.05);
+  @include app-glass-surface(0.95, 10px);
+  border-top: 1px solid $app-border-subtle;
   display: flex;
   justify-content: space-around;
   align-items: center; /* Center icons vertically */
-  padding-bottom: env(safe-area-inset-bottom); /* Use standard safe area */
+  padding-bottom: var(--app-safe-bottom);
   padding-top: 0;
-  z-index: 99;
-  transition: transform 0.3s ease;
+  z-index: $app-z-chrome;
+  transition: transform $app-motion-base ease;
 }
 
 .tab-item {
@@ -85,7 +84,7 @@ const handleSwitch = (id: string) => {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  transition: transform 0.2s;
+  transition: transform $app-motion-fast;
 
   &.active {
     transform: scale(1.05);

@@ -320,7 +320,7 @@ watch(
   left: 0;
   right: 0;
   bottom: 0;
-  background: $theme-white;
+  background: $app-surface;
   border-top-left-radius: 24rpx;
   border-top-right-radius: 24rpx;
   box-shadow: 0 -12rpx 40rpx rgba(0, 0, 0, 0.08);
@@ -329,7 +329,7 @@ watch(
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--app-safe-bottom);
 
   &.is-open {
     transform: translateY(0);
@@ -394,8 +394,9 @@ watch(
 }
 
 .base-sheet__footer {
-  padding: 24rpx 32rpx calc(env(safe-area-inset-bottom) + 24rpx);
+  padding: 24rpx 32rpx;
+  padding-bottom: calc(var(--app-safe-bottom) + var(--app-bottom-gap));
   border-top: 1rpx solid $theme-gray-100;
-  background: $theme-white;
+  background: $app-surface;
 }
 </style>

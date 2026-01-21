@@ -54,7 +54,7 @@ const displayTitle = computed(() => {
 .editorial-section {
     padding: 32px 0;
     width: 100%;
-    background-color: #fff;
+    background-color: $app-surface;
     border-top: 1px solid $theme-gray-50;
 }
 

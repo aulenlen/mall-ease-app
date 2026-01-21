@@ -153,7 +153,7 @@ const onChange = (e: any) => {
 }
 
 .cta-btn {
-  background-color: #fff;
+  background-color: $app-surface;
   color: #000;
   border-radius: 0;
   padding: 12px 24px;
@@ -197,7 +197,7 @@ const onChange = (e: any) => {
 
 .progress-fill {
   height: 100%;
-  background-color: #fff;
+  background-color: $app-surface;
   transition: width 0.3s ease;
 }
 </style>

@@ -1194,21 +1194,7 @@ watch(() => props.visible, async (val) => {
 
 <style lang="scss" scoped>
 .search-view {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 100;
-  background: #fff;
-  display: flex;
-  flex-direction: column;
-  transform: translateX(100%);
-  transition: transform 0.3s ease-out;
-
-  &.is-visible {
-    transform: translateX(0);
-  }
+  @include app-overlay-right();
 }
 
 // 搜索头部
@@ -1216,8 +1202,12 @@ watch(() => props.visible, async (val) => {
   display: flex;
   align-items: center;
   gap: 24rpx;
-  padding: calc(env(safe-area-inset-top) + 24rpx) 32rpx 24rpx;
-  background: #fff;
+  /* 避免在某些端上 calc(env + rpx) 解析失败导致 padding 丢失，拆成可控的分项写法 */
+  padding-left: 32rpx;
+  padding-right: 32rpx;
+  padding-bottom: 24rpx;
+  padding-top: calc(var(--app-safe-top) + var(--app-top-gap));
+  background: $app-surface;
   border-bottom: 1rpx solid #f5f5f5;
 }
 
@@ -1327,7 +1317,7 @@ watch(() => props.visible, async (val) => {
 
 .result-count {
   font-size: 24rpx;
-  color: #999;
+  color: $app-text-muted;
 }
 
 .view-toggle {
@@ -1408,7 +1398,7 @@ watch(() => props.visible, async (val) => {
 
 .category-tag {
   font-size: 20rpx;
-  color: #999;
+  color: $app-text-muted;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -1488,7 +1478,7 @@ watch(() => props.visible, async (val) => {
   align-items: center;
   justify-content: center;
   padding: 120rpx 32rpx;
-  color: #999;
+  color: $app-text-muted;
 }
 
 .empty-title {
@@ -1519,7 +1509,7 @@ watch(() => props.visible, async (val) => {
   align-items: center;
   justify-content: space-between;
   padding: 16rpx 32rpx;
-  background: #fff;
+  background: $app-surface;
   border-bottom: 1rpx solid #f5f5f5;
   transition: all 0.3s;
 }
@@ -1527,7 +1517,7 @@ watch(() => props.visible, async (val) => {
 // 已选条件胶囊条（快速取消/重置）
 .selected-chips-bar {
   flex-shrink: 0;
-  background: #fff;
+  background: $app-surface;
   border-bottom: 1rpx solid #f5f5f5;
 }
 
@@ -1555,7 +1545,7 @@ watch(() => props.visible, async (val) => {
 
 .selected-group-panel {
   padding: 12rpx 32rpx 16rpx;
-  background: #fff;
+  background: $app-surface;
   border-top: 0;
 }
 
@@ -1586,7 +1576,7 @@ watch(() => props.visible, async (val) => {
   white-space: nowrap;
   line-height: 1;
   font-size: 26rpx;
-  color: #999;
+  color: $app-text-muted;
   transition: all 0.2s;
   
   &.active {
@@ -1634,7 +1624,7 @@ watch(() => props.visible, async (val) => {
     padding: 0 16rpx;
     gap: 8rpx;
     font-size: 24rpx;
-    color: #333;
+    color: $app-text-strong;
     
     &.active {
       background: #000;
@@ -1683,7 +1673,7 @@ watch(() => props.visible, async (val) => {
   align-items: center;
   gap: 4rpx;
   font-size: 22rpx;
-  color: #999;
+  color: $app-text-muted;
   padding: 8rpx;
 }
 
@@ -1705,7 +1695,7 @@ watch(() => props.visible, async (val) => {
 }
 
 .price-separator {
-  color: #999;
+  color: $app-text-muted;
 }
 
 .price-presets, .chip-grid {
@@ -1753,7 +1743,7 @@ watch(() => props.visible, async (val) => {
 .grid-item {
   // 固定两列，每列略小于50%留出间距
   width: 48%;
-  background: #fff;
+  background: $app-surface;
   border-radius: 12rpx;
   overflow: hidden;
   transition: transform 0.2s;
@@ -1815,7 +1805,7 @@ watch(() => props.visible, async (val) => {
 
 .grid-category {
   font-size: 20rpx;
-  color: #999;
+  color: $app-text-muted;
 }
 
 .grid-price {

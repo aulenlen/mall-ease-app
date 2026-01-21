@@ -466,27 +466,18 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
 
 /* 1. Header */
 .header {
-  /* --- 🔧 顶部距离调整 (MANUAL ADJUSTMENT) 🔧 --- */
-  $header-top-spacing: 20px;
-
-  height: calc(44px + $header-top-spacing); 
-  padding-top: $header-top-spacing; 
+  /* 顶部安全区：统一走全局变量，避免手写 20px 在不同机型上“过近/遮挡” */
+  height: calc(44px + var(--app-safe-top) + var(--app-top-gap));
+  padding-top: calc(var(--app-safe-top) + var(--app-top-gap));
   
-  /* PWA环境安全区域 (可选，如果不需要可以注释掉) */
-  @supports (padding-top: env(safe-area-inset-top)) {
-    // height: calc(44px + env(safe-area-inset-top));
-    // padding-top: env(safe-area-inset-top);
-  }
-
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding-left: 20px;
   padding-right: 20px;
-  z-index: 99;
+  z-index: $app-z-chrome;
+  @include app-glass-surface(0.95, 10px);
   border-bottom: 1px solid rgba(243, 244, 246, 0.5);
-  background-color: rgba(255, 255, 255, 0.95);
-  // backdrop-filter: blur(10px); // Might not work in embedded view without container support
 
   .header-title {
     font-family: $theme-font-serif;

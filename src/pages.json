@@ -2,7 +2,8 @@
 	"easycom": {
 		"autoscan": true,
 		"custom": {
-			"^z-paging$": "z-paging/components/z-paging/z-paging.vue"
+			"^z-paging$": "z-paging/components/z-paging/z-paging.vue",
+			"^up-(.*)": "uview-plus/components/u-$1/u-$1.vue"
 		}
 	},
 	"pages": [

@@ -23,12 +23,69 @@ $theme-surface-100: #f9f9f9;
 $theme-font-serif: "Didot", "Bodoni MT", "Noto Serif SC", "Songti SC", serif;
 $theme-font-sans: "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
 
+/* uview-plus：只在 uni.scss 引入主题变量（不引入组件样式），避免多端重复注入导致包体膨胀 */
+@import "uview-plus/theme.scss";
+
+/* 让 uview-plus 的默认色板对齐当前项目的黑白灰风格 */
+$u-main-color: $theme-black;
+$u-content-color: $theme-gray-700;
+$u-tips-color: $theme-gray-500;
+$u-light-color: $theme-gray-400;
+$u-border-color: $theme-gray-200;
+$u-bg-color: $theme-gray-100;
+$u-disabled-color: $theme-gray-300;
+
+$u-primary: $theme-black;
+$u-primary-dark: $theme-gray-900;
+$u-primary-disabled: $theme-gray-400;
+$u-primary-light: $theme-gray-100;
+
 /* Utility Mixins */
-@mixin glass-effect {
-  background-color: rgba(255, 255, 255, 0.85);
-  /* More translucent */
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+
+/* --- App 语义化 Tokens（减少魔法数，方便全局统一）--- */
+$app-surface: $theme-white;
+$app-text: $theme-black;
+$app-text-strong: #333333;
+$app-text-muted: #999999;
+$app-border-subtle: rgba(0, 0, 0, 0.05);
+$app-surface-glass: rgba(255, 255, 255, 0.95);
+
+$app-z-chrome: 99;   // 顶部/底部栏等“系统级”UI
+$app-z-overlay: 100; // 全屏 Overlay（搜索/详情）
+
+$app-motion-fast: 0.2s;
+$app-motion-base: 0.3s;
+
+@mixin app-fullscreen-fixed($z: $app-z-overlay) {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: $z;
+}
+
+@mixin app-slide-in-from-right($duration: $app-motion-base, $timing: ease-out) {
+  transform: translateX(100%);
+  transition: transform $duration $timing;
+
+  &.is-visible {
+    transform: translateX(0);
+  }
+}
+
+@mixin app-overlay-right($z: $app-z-overlay, $bg: $app-surface) {
+  @include app-fullscreen-fixed($z);
+  background: $bg;
+  display: flex;
+  flex-direction: column;
+  @include app-slide-in-from-right();
+}
+
+@mixin app-glass-surface($alpha: 0.95, $blur: 10px) {
+  background-color: rgba(255, 255, 255, $alpha);
+  backdrop-filter: blur($blur);
+  -webkit-backdrop-filter: blur($blur);
 }
 
 @mixin hide-scrollbar {
@@ -36,5 +93,38 @@ $theme-font-sans: "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB"
     display: none;
     width: 0;
     height: 0;
+  }
+}
+
+/* --- Safe Area（全局统一）---*/
+:root,
+page {
+  --app-safe-top: env(safe-area-inset-top, 0px);
+  --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --app-top-gap: 6px;
+  --app-bottom-gap: 100px;
+
+  /* 统一导航栏高度（不含安全区），避免不同页面手写 25/44/48 导致视觉不一致 */
+  --app-header-row-height: 44px;
+  --app-header-height: calc(var(--app-safe-top) + var(--app-top-gap) + var(--app-header-row-height));
+}
+
+/* 明确声明站点为浅色方案，避免浏览器暗黑模式对控件/滚动条等做“自动改色” */
+:root {
+  color-scheme: light;
+}
+
+/* iOS 主屏幕 WebApp：当系统处于暗黑模式时，状态栏图标可能为白色，这里加一层渐变兜底对比度 */
+@media (prefers-color-scheme: dark) {
+  html.is-standalone::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--app-safe-top);
+    pointer-events: none;
+    z-index: 9999;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0));
   }
 }

@@ -14,7 +14,7 @@
     />
 
     <!-- Main Content Area -->
-    <view class="content-area" :style="{ marginTop: activeTab !== 'Category' ? 'calc(44px + 20px)' : '0' }">
+    <view class="content-area" :style="{ marginTop: activeTab !== 'Category' ? 'var(--app-header-height)' : '0' }">
       <!-- Tab: Home -->
       <view v-if="activeTab === 'Home'" class="full-height">
          <HomeView 
@@ -144,7 +144,7 @@ const handleSearchSelect = async (product: SearchProductVO) => {
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: #ffffff;
+  background-color: $app-surface;
   position: relative;
   overflow: hidden;
 }
@@ -165,12 +165,6 @@ const handleSearchSelect = async (product: SearchProductVO) => {
 .scroll-view {
   width: 100%;
   height: 100%;
-}
-
-.safe-area-top-spacer {
-  height: 44px; /* Default Navbar Height */
-  height: calc(44px + var(--status-bar-height));
-  width: 100%;
 }
 
 </style>

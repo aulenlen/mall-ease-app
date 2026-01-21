@@ -335,7 +335,7 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
     justify-content: space-between;
     align-items: center;
     padding: 24px 20px 16px 20px;
-    background-color: #fff;
+    background-color: $app-surface;
 }
 
 .collection-title {

@@ -368,21 +368,7 @@ watch(() => props.visible, (val) => {
 
 <style lang="scss" scoped>
 .product-detail-view {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 100;
-  background: #fff;
-  display: flex;
-  flex-direction: column;
-  transform: translateX(100%);
-  transition: transform 0.3s ease-out;
-
-  &.is-visible {
-    transform: translateX(0);
-  }
+  @include app-overlay-right();
 }
 
 // 顶部 Header
@@ -391,7 +377,11 @@ watch(() => props.visible, (val) => {
   top: 0;
   left: 0;
   right: 0;
-  padding: calc(env(safe-area-inset-top) + 16rpx) 32rpx 16rpx;
+  /* 同 SearchView：拆分写法，避免 calc(env + rpx) 在部分端上失效 */
+  padding-left: 32rpx;
+  padding-right: 32rpx;
+  padding-bottom: 16rpx;
+  padding-top: calc(var(--app-safe-top) + var(--app-top-gap));
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -480,7 +470,7 @@ watch(() => props.visible, (val) => {
 
 .category-tag {
   font-size: 20rpx;
-  color: #999;
+  color: $app-text-muted;
   text-transform: uppercase;
   letter-spacing: 0.2em;
   font-weight: 700;
@@ -518,7 +508,7 @@ watch(() => props.visible, (val) => {
 
 .rating-text {
   font-size: 22rpx;
-  color: #999;
+  color: $app-text-muted;
   text-decoration: underline;
 }
 
@@ -557,7 +547,7 @@ watch(() => props.visible, (val) => {
 }
 
 .spec-value {
-  color: #999;
+  color: $app-text-muted;
   font-weight: 400;
 }
 
@@ -659,7 +649,7 @@ watch(() => props.visible, (val) => {
 // 图文详情区
 .graphic-section {
   margin-top: 32rpx;
-  background: #fff;
+  background: $app-surface;
   border-top: 1rpx solid #f0f0f0;
 }
 
@@ -680,7 +670,7 @@ watch(() => props.visible, (val) => {
 .divider-text {
   font-size: 22rpx;
   font-weight: 700;
-  color: #999;
+  color: $app-text-muted;
   letter-spacing: 0.2em;
 }
 
@@ -729,7 +719,7 @@ watch(() => props.visible, (val) => {
 
 .story-block {
   padding: 80rpx 64rpx;
-  background: #fff;
+  background: $app-surface;
   text-align: center;
 }
 
@@ -744,7 +734,7 @@ watch(() => props.visible, (val) => {
 
 .story-text {
   font-size: 22rpx;
-  color: #999;
+  color: $app-text-muted;
   line-height: 2;
   max-width: 560rpx;
   margin: 0 auto;
@@ -757,7 +747,7 @@ watch(() => props.visible, (val) => {
 }
 
 .specs-table-inner {
-  background: #fff;
+  background: $app-surface;
   border: 1rpx solid #e0e0e0;
   padding: 48rpx;
 }
@@ -788,7 +778,7 @@ watch(() => props.visible, (val) => {
 }
 
 .specs-key {
-  color: #999;
+  color: $app-text-muted;
 }
 
 .specs-value {
@@ -830,7 +820,7 @@ watch(() => props.visible, (val) => {
 .recommend-image-wrap {
   width: 240rpx;
   height: 320rpx;
-  background: #fff;
+  background: $app-surface;
   overflow: hidden;
   margin-bottom: 16rpx;
 }
@@ -869,9 +859,10 @@ watch(() => props.visible, (val) => {
   bottom: 0;
   left: 0;
   right: 0;
-  background: #fff;
-  border-top: 1rpx solid #f0f0f0;
-  padding: 24rpx 32rpx calc(env(safe-area-inset-bottom) + 24rpx);
+  background: $app-surface;
+  border-top: 1rpx solid $theme-gray-100;
+  padding: 24rpx 32rpx;
+  padding-bottom: calc(var(--app-safe-bottom) + var(--app-bottom-gap));
   display: flex;
   align-items: center;
   gap: 24rpx;
