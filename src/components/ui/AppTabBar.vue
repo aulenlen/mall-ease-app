@@ -67,7 +67,8 @@ const handleSwitch = (id: string) => {
   bottom: 0;
   left: 0;
   right: 0;
-  height: 56px; /* Reduced height */
+  height: var(--app-tabbar-height);
+  box-sizing: border-box;
   @include app-glass-surface(0.95, 10px);
   border-top: 1px solid $app-border-subtle;
   display: flex;

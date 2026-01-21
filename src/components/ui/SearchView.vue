@@ -12,7 +12,7 @@
     <view class="search-header">
       <view class="search-bar">
         <AppIcon name="search" :size="16" color="#999" />
-        <input
+        <BaseInput
           class="search-input"
           v-model="query"
           placeholder="搜索商品、品类或规格..."
@@ -136,18 +136,24 @@
       <view class="filter-group">
         <text class="group-title">价格范围 (元)</text>
         <view class="price-inputs" v-if="draftFilters.price">
-          <input
+          <BaseInput
             type="number"
             placeholder="最低价"
             class="price-input"
-            v-model.number="draftFilters.price.min"
+            v-model="draftFilters.price.min"
+            input-align="center"
+            font-size="26rpx"
+            color="#1a1a1a"
           />
           <view class="price-separator">-</view>
-          <input
+          <BaseInput
             type="number"
             placeholder="最高价"
             class="price-input"
-            v-model.number="draftFilters.price.max"
+            v-model="draftFilters.price.max"
+            input-align="center"
+            font-size="26rpx"
+            color="#1a1a1a"
           />
         </view>
       </view>
@@ -250,8 +256,12 @@
 
       <template #footer>
         <view class="drawer-footer">
-          <view class="btn reset-btn" @click="resetDraftFilters">重置</view>
-          <view class="btn apply-btn" @click="applyFilters">查看结果</view>
+          <BaseButton :style="{ flex: 1 }" variant="secondary" @click="resetDraftFilters">
+            重置
+          </BaseButton>
+          <BaseButton :style="{ flex: 1 }" variant="primary" @click="applyFilters">
+            查看结果
+          </BaseButton>
         </view>
       </template>
     </BaseSheet>
@@ -1225,8 +1235,7 @@ watch(() => props.visible, async (val) => {
 
 .search-input {
   flex: 1;
-  font-size: 28rpx;
-  color: #1a1a1a;
+  min-width: 0;
 }
 
 .clear-btn {
@@ -1691,8 +1700,6 @@ watch(() => props.visible, async (val) => {
   background: $theme-surface-100;
   border-radius: 12rpx;
   padding: 0 24rpx;
-  font-size: 26rpx;
-  text-align: center;
 }
 
 .price-separator {
@@ -1708,28 +1715,6 @@ watch(() => props.visible, async (val) => {
 .drawer-footer {
   display: flex;
   gap: 24rpx;
-}
-
-.btn {
-  flex: 1;
-  height: 88rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 44rpx;
-  font-size: 28rpx;
-  font-weight: 700;
-}
-
-.reset-btn {
-  background: $theme-surface-100;
-  border: 0;
-  color: $theme-gray-800;
-}
-
-.apply-btn {
-  background: #000;
-  color: #fff;
 }
 
 // 双列网格视图

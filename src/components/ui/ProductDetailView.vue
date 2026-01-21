@@ -242,9 +242,14 @@
         <text class="action-label">Save</text>
       </view>
       <view class="bar-divider" />
-      <view class="add-cart-btn" @click="handleAddToCart">
+      <BaseButton
+        variant="primary"
+        :custom-style="{ flex: '1', height: '96rpx', borderRadius: '48rpx' }"
+        :label-style="{ fontSize: '22rpx', letterSpacing: '0.2em', textTransform: 'uppercase' }"
+        @click="handleAddToCart"
+      >
         Add to Cart - ¥{{ product.price }}
-      </view>
+      </BaseButton>
     </view>
   </view>
 </template>
@@ -889,17 +894,4 @@ watch(() => props.visible, (val) => {
   margin: 0 16rpx;
 }
 
-.add-cart-btn {
-  flex: 1;
-  height: 96rpx;
-  background: #000;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22rpx;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.2em;
-}
 </style>

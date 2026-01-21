@@ -356,7 +356,8 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    padding: 0 20px 80px 20px;
+    /* 底部留少量呼吸空间；TabBar 避让由外层 content-area 统一处理 */
+    padding: 0 20px 24px 20px;
     gap: 16px;
     
     > .product-item {

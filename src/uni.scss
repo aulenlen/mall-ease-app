@@ -107,6 +107,10 @@ page {
   /* 统一导航栏高度（不含安全区），避免不同页面手写 25/44/48 导致视觉不一致 */
   --app-header-row-height: 44px;
   --app-header-height: calc(var(--app-safe-top) + var(--app-top-gap) + var(--app-header-row-height));
+
+  /* 统一 TabBar 高度：row-height 为内容区高度，height 为总高度（含 safe-bottom） */
+  --app-tabbar-row-height: 56px;
+  --app-tabbar-height: calc(var(--app-safe-bottom) + var(--app-tabbar-row-height));
 }
 
 /* 明确声明站点为浅色方案，避免浏览器暗黑模式对控件/滚动条等做“自动改色” */

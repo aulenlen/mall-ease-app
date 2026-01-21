@@ -154,6 +154,8 @@ const handleSearchSelect = async (product: SearchProductVO) => {
   width: 100%;
   height: 100%;
   position: relative;
+  box-sizing: border-box;
+  padding-bottom: var(--app-tabbar-height);
   /* margin-top moved to inline style for conditional logic */
 }
 
