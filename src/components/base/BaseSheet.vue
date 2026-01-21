@@ -1,18 +1,27 @@
 <template>
-  <view v-if="rendered" class="base-sheet" :style="{ zIndex: String(zIndex) }">
+  <view
+    v-if="rendered"
+    class="base-sheet"
+    :class="[`is-${placement}`]"
+    :style="{ zIndex: String(zIndex) }"
+    @touchstart="handleEdgeTouchStart"
+    @touchmove="handleEdgeTouchMove"
+    @touchend="handleEdgeTouchEnd"
+  >
     <view
       class="base-sheet__mask"
-      :class="{ 'is-open': open }"
+      :class="{ 'is-open': isVisible }"
       @click="handleMaskClick"
     />
 
     <view
       class="base-sheet__panel"
-      :class="{ 'is-open': open }"
+      :class="[`is-${placement}`, { 'is-open': isVisible }]"
       :style="panelStyle"
     >
       <!-- 顶部把手：用于“提示可拖拽” + 承载下滑关闭手势（避免与内容滚动冲突） -->
       <view
+        v-if="swipeToClose && placement === 'bottom'"
         class="base-sheet__handle-area"
         @touchstart.stop="handleTouchStart"
         @touchmove.stop.prevent="handleTouchMove"
@@ -45,7 +54,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, nextTick } from 'vue'
+import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
 
 /**
  * BaseSheet（底部弹层）
@@ -63,6 +73,20 @@ const props = withDefaults(
     open: boolean
     title?: string
     maxHeightRatio?: number
+    /**
+     * 是否固定弹层高度为 maxHeightRatio 对应的高度。
+     * - true：面板高度恒定，内容在内部滚动（适合“筛选面板”这类内容会动态变化的场景，避免打开时高度闪变）
+     * - false：面板高度随内容自适应（默认）
+     */
+    fixedHeight?: boolean
+    /**
+     * 弹层出现位置：
+     * - bottom：底部上滑（默认）
+     * - right：右侧抽屉（用于“筛选面板”等场景）
+     */
+    placement?: 'bottom' | 'right'
+    /** 右侧抽屉宽度比例（0~1），仅 placement=right 生效 */
+    maxWidthRatio?: number
     zIndex?: number
     closeOnMask?: boolean
     swipeToClose?: boolean
@@ -72,6 +96,9 @@ const props = withDefaults(
   {
     title: '',
     maxHeightRatio: 0.86,
+    fixedHeight: false,
+    placement: 'bottom',
+    maxWidthRatio: 0.86,
     zIndex: 200,
     closeOnMask: true,
     swipeToClose: true,
@@ -86,34 +113,91 @@ const emit = defineEmits<{
   (e: 'close'): void
 }>()
 
+// --- State Definitions (Moved to top) ---
+
+// 控制 DOM 是否存在
 const rendered = ref(props.open)
+// 控制 CSS 动画类名 (is-open)
+const isVisible = ref(props.open)
+
+// 下滑关闭（只绑定到顶部把手区域）
+const startY = ref(0)
+const dragOffsetY = ref(0)
+const isDragging = ref(false)
+
 let closeTimer: number | undefined
 
-watch(
-  () => props.open,
-  (next) => {
-    if (next) {
-      if (closeTimer) {
-        clearTimeout(closeTimer)
-        closeTimer = undefined
-      }
-      rendered.value = true
-      emit('open')
-      return
-    }
+// 右侧抽屉：边缘右滑关闭（Edge-swipe back）
+const dragOffsetX = ref(0)
+const isEdgeSwiping = ref(false)
 
-    emit('close')
-    // 等动画结束后再卸载，避免闪烁/穿透
-    closeTimer = setTimeout(() => {
-      rendered.value = false
-      closeTimer = undefined
-    }, TRANSITION_MS) as unknown as number
-
-    // 收起时重置拖拽状态
-    isDragging.value = false
-    dragOffsetY.value = 0
+const getWindowWidthPx = () => {
+  try {
+    return Number(uni.getSystemInfoSync().windowWidth) || 375
+  } catch {
+    return 375
   }
-)
+}
+
+const getPanelWidthPx = () => {
+  const ratio = Number(props.maxWidthRatio)
+  const safeRatio = Number.isFinite(ratio) ? Math.min(1, Math.max(0.3, ratio)) : 0.86
+  return Math.round(getWindowWidthPx() * safeRatio)
+}
+
+const edgeSwipe = createEdgeSwipeClose({
+  enabled: () => props.open && props.swipeToClose && props.placement === 'right',
+  getWidthPx: () => getPanelWidthPx(),
+  onDrag: (dx) => {
+    isEdgeSwiping.value = dx > 0
+    dragOffsetX.value = dx
+  },
+  onClose: () => close()
+})
+
+// --- Computed ---
+
+const normalizedMaxHeightRatio = computed(() => {
+  const ratio = props.maxHeightRatio
+  if (!Number.isFinite(ratio)) return 0.86
+  return Math.min(1, Math.max(0.3, ratio))
+})
+
+const panelStyle = computed(() => {
+  const style: Record<string, string> = {}
+
+  if (props.placement === 'right') {
+    const ratio = Number(props.maxWidthRatio)
+    const safeRatio = Number.isFinite(ratio) ? Math.min(1, Math.max(0.3, ratio)) : 0.86
+    const width = `${Math.round(safeRatio * 1000) / 10}vw`
+    style.width = width
+    style.maxWidth = width
+    style.height = '100vh'
+    style.maxHeight = '100vh'
+  } else {
+    const maxHeight = `${Math.round(normalizedMaxHeightRatio.value * 1000) / 10}vh`
+    style.maxHeight = maxHeight
+
+    // 固定高度：让打开/加载过程中“内容变多”不会推高面板，避免出现“先半屏后全屏”的闪变。
+    if (props.fixedHeight) {
+      style.height = maxHeight
+    }
+  }
+
+  if (isDragging.value) {
+    style.transform = `translateY(${dragOffsetY.value}px)`
+    style.transition = 'none'
+  }
+
+  if (isEdgeSwiping.value) {
+    style.transform = `translateX(${dragOffsetX.value}px)`
+    style.transition = 'none'
+  }
+
+  return style
+})
+
+// --- Methods ---
 
 const close = () => {
   emit('update:open', false)
@@ -124,32 +208,23 @@ const handleMaskClick = () => {
   close()
 }
 
-const normalizedMaxHeightRatio = computed(() => {
-  const ratio = props.maxHeightRatio
-  if (!Number.isFinite(ratio)) return 0.86
-  return Math.min(1, Math.max(0.3, ratio))
-})
-
-const panelStyle = computed(() => {
-  const style: Record<string, string> = {
-    maxHeight: `${Math.round(normalizedMaxHeightRatio.value * 1000) / 10}vh`
-  }
-
-  if (isDragging.value) {
-    style.transform = `translateY(${dragOffsetY.value}px)`
-    style.transition = 'none'
-  }
-
-  return style
-})
-
-// 下滑关闭（只绑定到顶部把手区域）
-const startY = ref(0)
-const dragOffsetY = ref(0)
-const isDragging = ref(false)
+// 右侧抽屉：边缘右滑关闭（只从左侧边缘触发，尽量不影响内容滚动）
+const handleEdgeTouchStart = (e: TouchEvent) => {
+  if (props.placement !== 'right') return
+  edgeSwipe.onTouchStart(e)
+}
+const handleEdgeTouchMove = (e: TouchEvent) => {
+  if (props.placement !== 'right') return
+  edgeSwipe.onTouchMove(e)
+}
+const handleEdgeTouchEnd = () => {
+  if (props.placement !== 'right') return
+  edgeSwipe.onTouchEnd()
+}
 
 const handleTouchStart = (e: TouchEvent) => {
   if (!props.open || !props.swipeToClose) return
+  if (props.placement !== 'bottom') return
   startY.value = e.touches?.[0]?.clientY ?? 0
   dragOffsetY.value = 0
   isDragging.value = true
@@ -157,6 +232,7 @@ const handleTouchStart = (e: TouchEvent) => {
 
 const handleTouchMove = (e: TouchEvent) => {
   if (!isDragging.value) return
+  if (props.placement !== 'bottom') return
   const currentY = e.touches?.[0]?.clientY ?? 0
   const delta = currentY - startY.value
   dragOffsetY.value = Math.max(0, delta)
@@ -164,6 +240,7 @@ const handleTouchMove = (e: TouchEvent) => {
 
 const handleTouchEnd = () => {
   if (!isDragging.value) return
+  if (props.placement !== 'bottom') return
   const threshold = props.closeSwipeThreshold
   isDragging.value = false
 
@@ -176,6 +253,43 @@ const handleTouchEnd = () => {
   // 未达到阈值，回弹
   dragOffsetY.value = 0
 }
+
+// --- Watchers ---
+
+watch(
+  () => props.open,
+  async (next) => {
+    if (next) {
+      if (closeTimer) {
+        clearTimeout(closeTimer)
+        closeTimer = undefined
+      }
+      rendered.value = true
+      
+      await nextTick()
+
+      setTimeout(() => {
+        isVisible.value = true
+        emit('open')
+      }, 50)
+      
+      return
+    }
+
+    emit('close')
+    isVisible.value = false
+    isEdgeSwiping.value = false
+    dragOffsetX.value = 0
+    
+    closeTimer = setTimeout(() => {
+      rendered.value = false
+      closeTimer = undefined
+    }, TRANSITION_MS) as unknown as number
+
+    isDragging.value = false
+    dragOffsetY.value = 0
+  }
+)
 </script>
 
 <style lang="scss" scoped>
@@ -220,6 +334,20 @@ const handleTouchEnd = () => {
   &.is-open {
     transform: translateY(0);
   }
+
+  &.is-right {
+    top: 0;
+    bottom: 0;
+    left: auto;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    box-shadow: -12rpx 0 40rpx rgba(0, 0, 0, 0.08);
+    transform: translateX(100%);
+  }
+
+  &.is-right.is-open {
+    transform: translateX(0);
+  }
 }
 
 .base-sheet__handle-area {
@@ -261,7 +389,7 @@ const handleTouchEnd = () => {
 
 .base-sheet__content {
   flex: 1;
-  height: 0; // 关键：确保 scroll-view 在 flex 容器中正确滚动
+  min-height: 0; // 修复：使用 min-height: 0 替代 height: 0，防止在部分机型上高度坍塌
   padding: 32rpx;
 }
 

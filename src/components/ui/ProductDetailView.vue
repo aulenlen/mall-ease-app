@@ -3,6 +3,10 @@
     v-if="visible"
     class="product-detail-view"
     :class="{ 'is-visible': isAnimating }"
+    :style="overlayStyle"
+    @touchstart="edgeSwipe.onTouchStart"
+    @touchmove="edgeSwipe.onTouchMove"
+    @touchend="edgeSwipe.onTouchEnd"
   >
     <!-- 顶部悬浮 Header -->
     <view class="detail-header">
@@ -250,6 +254,7 @@ import { ref, computed, watch, nextTick } from 'vue'
 import AppIcon from './AppIcon.vue'
 import type { ProductDetail, RecommendProduct } from '@/api/product.types'
 import { getColorHex, isGradient } from '@/utils/color'
+import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
 
 const props = defineProps<{
   visible: boolean
@@ -261,6 +266,33 @@ const emit = defineEmits<{
   (e: 'close'): void
   (e: 'addToCart', payload: { product: ProductDetail; spec: string; size: string; qty: number }): void
 }>()
+
+// Edge-swipe back：从左侧边缘右滑关闭（更贴近原生手势后退）
+const dragOffsetX = ref(0)
+const isEdgeSwiping = ref(false)
+const getWindowWidthPx = () => {
+  try {
+    return Number(uni.getSystemInfoSync().windowWidth) || 375
+  } catch {
+    return 375
+  }
+}
+const edgeSwipe = createEdgeSwipeClose({
+  enabled: () => !!props.visible,
+  getWidthPx: () => getWindowWidthPx(),
+  onDrag: (dx) => {
+    isEdgeSwiping.value = dx > 0
+    dragOffsetX.value = dx
+  },
+  onClose: () => handleClose()
+})
+const overlayStyle = computed(() => {
+  if (!isEdgeSwiping.value) return {}
+  return {
+    transform: `translateX(${dragOffsetX.value}px)`,
+    transition: 'none'
+  }
+})
 
 // 动画状态
 const isAnimating = ref(false)
@@ -299,6 +331,9 @@ const getColorStyle = (colorHex: string) => {
 
 // 关闭
 const handleClose = () => {
+  // 关闭时重置手势状态，避免残留 transform
+  isEdgeSwiping.value = false
+  dragOffsetX.value = 0
   isAnimating.value = false
   setTimeout(() => {
     emit('close')

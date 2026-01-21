@@ -3,6 +3,10 @@
     v-if="visible"
     class="search-view"
     :class="{ 'is-visible': isAnimating }"
+    :style="overlayStyle"
+    @touchstart="edgeSwipe.onTouchStart"
+    @touchmove="edgeSwipe.onTouchMove"
+    @touchend="edgeSwipe.onTouchEnd"
   >
     <!-- 搜索头部 -->
     <view class="search-header">
@@ -116,6 +120,8 @@
     <BaseSheet
       v-model:open="isFilterOpen"
       :max-height-ratio="0.86"
+      placement="right"
+      :max-width-ratio="0.86"
       :z-index="200"
       :show-close="false"
     >
@@ -408,6 +414,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
+import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
 import AppIcon from './AppIcon.vue'
 import BaseChip from '@/components/base/BaseChip.vue'
 import BaseSheet from '@/components/base/BaseSheet.vue'
@@ -424,6 +431,34 @@ const emit = defineEmits<{
   (e: 'close'): void
   (e: 'select', product: SearchProductVO): void
 }>()
+
+// Edge-swipe back：从左侧边缘右滑关闭 SearchView（更贴近原生手势后退）
+const dragOffsetX = ref(0)
+const isEdgeSwiping = ref(false)
+const getWindowWidthPx = () => {
+  try {
+    return Number(uni.getSystemInfoSync().windowWidth) || 375
+  } catch {
+    return 375
+  }
+}
+const edgeSwipe = createEdgeSwipeClose({
+  enabled: () => !!props.visible,
+  getWidthPx: () => getWindowWidthPx(),
+  onDrag: (dx) => {
+    isEdgeSwiping.value = dx > 0
+    dragOffsetX.value = dx
+  },
+  onClose: () => handleClose()
+})
+
+const overlayStyle = computed(() => {
+  if (!isEdgeSwiping.value) return {}
+  return {
+    transform: `translateX(${dragOffsetX.value}px)`,
+    transition: 'none'
+  }
+})
 
 // 动画状态
 const isAnimating = ref(false)
@@ -1099,6 +1134,9 @@ const selectProduct = (product: SearchProductVO) => {
 
 // 关闭搜索
 const handleClose = () => {
+  // 关闭时重置手势状态，避免残留 transform
+  isEdgeSwiping.value = false
+  dragOffsetX.value = 0
   isAnimating.value = false
   setTimeout(() => {
     emit('close')
