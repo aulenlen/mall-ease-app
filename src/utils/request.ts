@@ -2,6 +2,8 @@
  * 请求工具类 - 适配 uni-app 的 HTTP 请求封装
  */
 
+import { hideLoading, toast, toastLoading } from "@/utils/feedback";
+
 // API 基础配置
 const BASE_URL = import.meta.env.VITE_BASE_API || 'http://localhost:9051'
 
@@ -59,7 +61,7 @@ export function request<T = any>(config: RequestConfig): Promise<ResponseData<T>
     const headers: Record<string, string> = { ...header }
 
     if (showLoading) {
-        uni.showLoading({ title: '加载中...', mask: true })
+        toastLoading('加载中...', true)
     }
 
     // 添加 Token
@@ -81,7 +83,7 @@ export function request<T = any>(config: RequestConfig): Promise<ResponseData<T>
             header: headers,
             success: (res: any) => {
                 if (showLoading) {
-                    uni.hideLoading()
+                    hideLoading()
                 }
 
                 const response = res.data as ResponseData<T> | undefined
@@ -96,25 +98,17 @@ export function request<T = any>(config: RequestConfig): Promise<ResponseData<T>
                         console.warn('[Request] 401 未授权:', url)
                         // 不自动跳转，让业务层决定是否需要登录
                     } else if (showError) {
-                        uni.showToast({
-                            title: response?.message || '请求失败',
-                            icon: 'none',
-                            duration: 2000
-                        })
+                        toast(response?.message || '请求失败')
                     }
                     reject(new Error(response?.message || '请求失败'))
                 }
             },
             fail: (err) => {
                 if (showLoading) {
-                    uni.hideLoading()
+                    hideLoading()
                 }
                 if (showError) {
-                    uni.showToast({
-                        title: '网络请求失败',
-                        icon: 'none',
-                        duration: 2000
-                    })
+                    toast('网络请求失败')
                 }
                 reject(err)
             }

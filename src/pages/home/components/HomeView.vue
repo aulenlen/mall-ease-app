@@ -78,6 +78,7 @@ import { getProductDetail, extractSpecOptions } from '@/api/product.api';
 import type { HomeRecommendVO, HomePageVO } from '@/api/home.types';
 import type { ProductDetail, RecommendProduct, ProductVO } from '@/api/product.types';
 import { mockRecommendProducts } from '@/api/product.mock';
+import { toast, toastSuccess } from '@/utils/feedback';
 import { getColorHex } from '@/utils/color';
 
 // View Mode State
@@ -219,7 +220,7 @@ const openProductDetail = async (preview: ProductPreview) => {
     }
   } catch (error) {
     console.error('[Home] 获取商品详情失败:', error)
-    uni.showToast({ title: '加载失败', icon: 'none' })
+    toast('加载失败')
   } finally {
     detailLoading.value = false
   }
@@ -314,10 +315,7 @@ function convertToProductDetail(vo: ProductVO): ProductDetail {
  */
 const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: string; qty: number }) => {
   console.log('[Home] 加入购物车:', payload);
-  uni.showToast({
-    title: '已加入购物车',
-    icon: 'success'
-  });
+  toastSuccess('已加入购物车');
 };
 
 // z-paging 会通过 queryList 自动触发首页数据加载

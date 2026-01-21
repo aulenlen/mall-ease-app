@@ -415,6 +415,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
 import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
+import { toast } from '@/utils/feedback'
 import AppIcon from './AppIcon.vue'
 import BaseChip from '@/components/base/BaseChip.vue'
 import BaseSheet from '@/components/base/BaseSheet.vue'
@@ -602,7 +603,7 @@ const ensureAggregatedFilters = async () => {
   } catch (error) {
     if (requestId !== filtersRequestSeq) return
     console.error('[Search] 加载筛选项失败:', error)
-    uni.showToast({ title: '筛选项加载失败', icon: 'none' })
+    toast('筛选项加载失败')
   } finally {
     if (requestId !== filtersRequestSeq) return
     isFiltersLoading.value = false
@@ -911,7 +912,7 @@ const queryList = async (pageNo: number, pageSize: number) => {
     if (currentSessionId !== searchSessionId) return
 
     console.error('[Search] 搜索失败:', error)
-    uni.showToast({ title: '加载失败，请重试', icon: 'none' })
+    toast('加载失败，请重试')
     await paging.value?.completeByError('加载失败')
   }
 }
@@ -1007,7 +1008,7 @@ const toggleDraftBrandFilter = (brandId: number) => {
     return
   }
   if (current.length >= MAX_BRAND_SELECTION) {
-    uni.showToast({ title: `最多选择${MAX_BRAND_SELECTION}个品牌`, icon: 'none' })
+    toast(`最多选择${MAX_BRAND_SELECTION}个品牌`)
     return
   }
   draftFilters.value.brandIds = [...current, brandId]

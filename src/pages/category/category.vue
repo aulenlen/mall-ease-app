@@ -159,6 +159,7 @@ import type { ProductDetail, RecommendProduct, ProductVO } from '@/api/product.t
 import { getProductDetail, extractSpecOptions, parseSkuSpecValues } from '@/api/product.api';
 import { mockRecommendProducts } from '@/api/product.mock';
 import { getColorHex } from '@/utils/color';
+import { toast, toastSuccess } from '@/utils/feedback';
 
 // --- Props & Emit ---
 const props = defineProps<{
@@ -314,7 +315,7 @@ async function fetchCategoryData() {
     categoryList.value = res.data || [];
   } catch (error) {
     console.error('[Category] 获取分类数据失败:', error);
-    uni.showToast({ title: '加载失败', icon: 'none' });
+    toast('加载失败');
   } finally {
     loading.value = false;
   }
@@ -442,7 +443,7 @@ const handleProductClick = async (product: HomeRecommendVO) => {
     }
   } catch (error) {
     console.error('[Category] 获取商品详情失败:', error);
-    uni.showToast({ title: '加载失败', icon: 'none' });
+    toast('加载失败');
   } finally {
     detailLoading.value = false;
   }
@@ -453,10 +454,7 @@ const handleProductClick = async (product: HomeRecommendVO) => {
  */
 const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: string; qty: number }) => {
   console.log('[Category] 加入购物车:', payload);
-  uni.showToast({
-    title: '已加入购物车',
-    icon: 'success'
-  });
+  toastSuccess('已加入购物车');
 };
 </script>
 
