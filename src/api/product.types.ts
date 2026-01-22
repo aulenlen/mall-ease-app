@@ -8,7 +8,7 @@
 export interface SkuBasicInfo {
     id: number              // SKU ID
     skuCode?: string        // SKU编码
-    specValues: string      // SKU规格值（JSON格式）
+    attrValues?: string     // SKU属性值（JSON格式，后端字段：attrValues）
     pic?: string            // SKU图片URL
     enableStatus: number    // 启用状态: 0-禁用, 1-启用
 }
@@ -165,6 +165,7 @@ export interface ProductDetail {
     minPrice?: number
     maxPrice?: number
     totalSale?: number
+    totalStock?: number
     serviceList?: string[]
 }
 

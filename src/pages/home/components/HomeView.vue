@@ -38,9 +38,9 @@
     <!-- 5. Collection Header -->
     <view class="collection-header">
         <text class="collection-title">Collection</text>
-        <view class="toggle-btn" @click="toggleViewMode">
-           <AppIcon :name="viewMode === 'grid' ? 'layout-grid' : 'list'" :size="20" :strokeWidth="1.5" />
-        </view>
+        <BaseIconButton size="36px" radius="9999px" @click="toggleViewMode">
+          <AppIcon :name="viewMode === 'grid' ? 'layout-grid' : 'list'" :size="20" :strokeWidth="1.5" />
+        </BaseIconButton>
     </view>
 
     <!-- 6. Product Grid -->
@@ -72,6 +72,7 @@ import FlashSaleSection from '@/components/ui/FlashSaleSection.vue';
 import EditorialCard from '@/components/ui/EditorialCard.vue';
 import ProductItem from '@/components/ui/ProductItem.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
+import BaseIconButton from '@/components/base/BaseIconButton.vue';
 import ProductDetailView from '@/components/ui/ProductDetailView.vue';
 import { getHomeData } from '@/api/home';
 import { getProductDetail, extractSpecOptions } from '@/api/product.api';
@@ -263,6 +264,7 @@ function convertToProductDetail(vo: ProductVO): ProductDetail {
   const minPrice = spuDetail?.minPrice ?? firstSkuPrice;
   const maxPrice = spuDetail?.maxPrice ?? firstSkuPrice;
   const totalSale = spuDetail?.totalSale ?? 0;
+  const totalStock = spuDetail?.totalStock;
   
   const params: Record<string, string> = {
     '品牌': brand?.name || '自营',
@@ -306,6 +308,7 @@ function convertToProductDetail(vo: ProductVO): ProductDetail {
     minPrice,
     maxPrice,
     totalSale,
+    totalStock,
     serviceList: spuDetail?.serviceList
   };
 }
@@ -344,13 +347,6 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
     color: $theme-black;
 }
 
-.toggle-btn {
-    width: 36px;
-    height: 36px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
 
 .product-grid {
     display: flex;

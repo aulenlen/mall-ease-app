@@ -19,9 +19,9 @@ export function getProductDetail(spuId: number) {
  * 规格值数组项的类型（后端返回的格式）
  */
 interface SpecValueItem {
-    specId: number | null
-    specName: string
-    value: string
+    attrId?: number | null
+    attrName?: string
+    attrValue?: string
 }
 
 /**
@@ -29,21 +29,21 @@ interface SpecValueItem {
  * 后端返回格式：[{specId, specName, value}, ...]
  * 转换为：{ specName: value, ... }
  * 
- * @param specValuesJson SKU 的 specValues 字段（JSON 字符串）
+ * @param attrValuesJson SKU 的 attrValues 字段（JSON 字符串）
  * @returns 解析后的规格对象，如 { "颜色": "黑色", "尺寸": "XL" }
  */
-export function parseSkuSpecValues(specValuesJson: string): Record<string, string> {
-    if (!specValuesJson) return {}
+export function parseSkuAttrValues(attrValuesJson?: string): Record<string, string> {
+    if (!attrValuesJson) return {}
 
     try {
-        const parsed = JSON.parse(specValuesJson)
+        const parsed = JSON.parse(attrValuesJson)
 
         // 检查是否是数组格式（后端实际返回的格式）
         if (Array.isArray(parsed)) {
             const result: Record<string, string> = {}
             for (const item of parsed as SpecValueItem[]) {
-                if (item.specName && item.value) {
-                    result[item.specName] = item.value
+                if (item.attrName && item.attrValue) {
+                    result[item.attrName] = item.attrValue
                 }
             }
             return result
@@ -56,7 +56,7 @@ export function parseSkuSpecValues(specValuesJson: string): Record<string, strin
 
         return {}
     } catch {
-        console.warn('[Product API] 解析 SKU 规格 JSON 失败:', specValuesJson)
+        console.warn('[Product API] 解析 SKU attrValues JSON 失败:', attrValuesJson)
         return {}
     }
 }
@@ -72,7 +72,7 @@ export function extractSpecOptions(skuList: SkuInfo[]) {
     for (const sku of skuList) {
         if (!sku.basic?.enableStatus) continue // 跳过禁用的 SKU
 
-        const specs = parseSkuSpecValues(sku.basic.specValues)
+        const specs = parseSkuAttrValues(sku.basic.attrValues)
         for (const [specName, specValue] of Object.entries(specs)) {
             if (!specMap.has(specName)) {
                 specMap.set(specName, new Set())
@@ -100,7 +100,7 @@ export function findMatchingSku(
     return skuList.find(sku => {
         if (!sku.basic?.enableStatus) return false
 
-        const skuSpecs = parseSkuSpecValues(sku.basic.specValues)
+        const skuSpecs = parseSkuAttrValues(sku.basic.attrValues)
         return Object.entries(selectedSpecs).every(
             ([key, value]) => skuSpecs[key] === value
         )

@@ -9,23 +9,6 @@
     @touchend="edgeSwipe.onTouchEnd"
   >
     <!-- 顶部悬浮 Header -->
-    <view class="detail-header">
-      <view class="header-btn" @click="handleClose">
-        <AppIcon name="arrow-left" :size="20" color="#000" />
-      </view>
-      <view class="header-actions">
-        <view class="header-btn">
-          <AppIcon name="share" :size="18" color="#000" />
-        </view>
-        <view class="header-btn" @click="toggleFavorite">
-          <AppIcon
-            name="heart"
-            :size="18"
-            color="#000"
-          />
-        </view>
-      </view>
-    </view>
 
     <!-- 主内容滚动区 -->
     <scroll-view class="detail-content" scroll-y :scroll-top="scrollTop">
@@ -77,6 +60,12 @@
           <text class="rating-text">{{ product.rating }} ({{ product.reviewCount }} Reviews)</text>
         </view>
 
+        <!-- 库存（后端返回的是 spuDetail.totalStock 快照值） -->
+        <view v-if="typeof product.totalStock === 'number'" class="stock-row">
+          <text class="stock-label">STOCK:</text>
+          <text class="stock-value">{{ product.totalStock }}</text>
+        </view>
+
         <text class="product-desc">{{ product.description }}</text>
 
         <view class="divider" />
@@ -110,15 +99,15 @@
               Size: <text class="spec-value">{{ product.sizes[selectedSize] }}</text>
             </text>
             <view class="size-options">
-              <view
+              <BaseChip
                 v-for="(size, idx) in product.sizes"
                 :key="idx"
-                class="size-btn"
-                :class="{ active: selectedSize === idx }"
                 @click="selectedSize = idx"
+                variant="outline"
+                :selected="selectedSize === idx"
               >
                 {{ size }}
-              </view>
+              </BaseChip>
             </view>
           </view>
         </view>
@@ -127,34 +116,51 @@
 
         <!-- 折叠信息面板 -->
         <view class="accordion-section">
-          <view class="accordion-item" @click="toggleAccordion('details')">
-            <view class="accordion-header">
-              <text class="accordion-title">Product Details</text>
-              <AppIcon
-                name="chevron-right"
-                :size="14"
-                :style="{ transform: activeAccordion === 'details' ? 'rotate(90deg)' : 'rotate(0)' }"
-              />
-            </view>
-            <view v-if="activeAccordion === 'details'" class="accordion-content">
-              <text>这里是更详细的产品参数描述。材质来源、工艺细节、保养建议等。精选全球好物，致力于提升您的生活品质。</text>
-            </view>
-          </view>
+          <!-- 用 uview-plus 的 up-collapse 承担折叠逻辑与动画，避免手写状态切换（DRY / KISS） -->
+          <up-collapse
+            :value="activeAccordion"
+            accordion
+            :border="false"
+            @open="handleAccordionOpen"
+            @close="handleAccordionClose"
+          >
+            <up-collapse-item name="details" :border="false" :is-link="false" :clickable="true" :show-right="true">
+              <template #title>
+                <view class="accordion-header">
+                  <text class="accordion-title">Product Details</text>
+                </view>
+              </template>
+              <template #right-icon>
+                <AppIcon
+                  name="chevron-right"
+                  :size="14"
+                  :style="{ transform: activeAccordion === 'details' ? 'rotate(90deg)' : 'rotate(0)' }"
+                />
+              </template>
+              <view class="accordion-content">
+                <text>这里是更详细的产品参数描述。材质来源、工艺细节、保养建议等。精选全球好物，致力于提升您的生活品质。</text>
+              </view>
+            </up-collapse-item>
 
-          <view class="accordion-item" @click="toggleAccordion('shipping')">
-            <view class="accordion-header">
-              <AppIcon name="briefcase" :size="14" />
-              <text class="accordion-title">Shipping & Returns</text>
-              <AppIcon
-                name="chevron-right"
-                :size="14"
-                :style="{ transform: activeAccordion === 'shipping' ? 'rotate(90deg)' : 'rotate(0)' }"
-              />
-            </view>
-            <view v-if="activeAccordion === 'shipping'" class="accordion-content">
-              <text>免费配送。支持 7 天无理由退换货。下单后 24 小时内发货，预计 2-3 天送达。</text>
-            </view>
-          </view>
+            <up-collapse-item name="shipping" :border="false" :is-link="false" :clickable="true" :show-right="true">
+              <template #title>
+                <view class="accordion-header">
+                  <AppIcon name="briefcase" :size="14" />
+                  <text class="accordion-title">Shipping & Returns</text>
+                </view>
+              </template>
+              <template #right-icon>
+                <AppIcon
+                  name="chevron-right"
+                  :size="14"
+                  :style="{ transform: activeAccordion === 'shipping' ? 'rotate(90deg)' : 'rotate(0)' }"
+                />
+              </template>
+              <view class="accordion-content">
+                <text>免费配送。支持 7 天无理由退换货。下单后 24 小时内发货，预计 2-3 天送达。</text>
+              </view>
+            </up-collapse-item>
+          </up-collapse>
         </view>
       </view>
 
@@ -257,6 +263,7 @@ import { ref, computed, watch, nextTick } from 'vue'
 import AppIcon from './AppIcon.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseActionBar from '@/components/base/BaseActionBar.vue'
+import BaseChip from '@/components/base/BaseChip.vue'
 import type { ProductDetail, RecommendProduct } from '@/api/product.types'
 import { getColorHex, isGradient } from '@/utils/color'
 import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
@@ -315,9 +322,21 @@ const selectedSize = ref(0)
 const selectedSpecName = computed(() => props.product.specs[selectedSpec.value]?.name || '默认')
 
 // 折叠面板
-const activeAccordion = ref<string | null>(null)
-const toggleAccordion = (key: string) => {
-  activeAccordion.value = activeAccordion.value === key ? null : key
+const activeAccordion = ref<string>('')
+
+const handleAccordionOpen = (activeNames: string | any[]) => {
+  if (Array.isArray(activeNames)) {
+    activeAccordion.value = activeNames.length ? String(activeNames[0]) : ''
+    return
+  }
+  activeAccordion.value = String(activeNames ?? '')
+}
+
+const handleAccordionClose = (activeNames: string | any[]) => {
+  // 手风琴模式：close 事件参数为被关闭项的 name
+  if (Array.isArray(activeNames)) return
+  if (String(activeAccordion.value) !== String(activeNames ?? '')) return
+  activeAccordion.value = ''
 }
 
 // 收藏
@@ -363,7 +382,7 @@ watch(() => props.visible, (val) => {
     currentSlide.value = 0
     selectedSpec.value = 0
     selectedSize.value = 0
-    activeAccordion.value = null
+    activeAccordion.value = ''
     nextTick(() => {
       isAnimating.value = true
     })
@@ -374,42 +393,6 @@ watch(() => props.visible, (val) => {
 <style lang="scss" scoped>
 .product-detail-view {
   @include app-overlay-right();
-}
-
-// 顶部 Header
-.detail-header {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  /* 同 SearchView：拆分写法，避免 calc(env + rpx) 在部分端上失效 */
-  padding-left: 32rpx;
-  padding-right: 32rpx;
-  padding-bottom: 16rpx;
-  padding-top: calc(var(--app-safe-top) + var(--app-top-gap));
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  z-index: 20;
-  pointer-events: none;
-}
-
-.header-btn {
-  width: 80rpx;
-  height: 80rpx;
-  background: rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(10px);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.05);
-  pointer-events: auto;
-}
-
-.header-actions {
-  display: flex;
-  gap: 24rpx;
 }
 
 // 内容滚动区
@@ -519,6 +502,26 @@ watch(() => props.visible, (val) => {
   text-decoration: underline;
 }
 
+.stock-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12rpx;
+  margin-top: -16rpx;
+  margin-bottom: 32rpx;
+}
+
+.stock-label {
+  font-size: 20rpx;
+  font-weight: 700;
+  color: #1a1a1a;
+  letter-spacing: 0.1em;
+}
+
+.stock-value {
+  font-size: 22rpx;
+  color: $app-text-muted;
+}
+
 .product-desc {
   font-size: 26rpx;
   color: #666;
@@ -590,38 +593,32 @@ watch(() => props.visible, (val) => {
   gap: 20rpx;
 }
 
-.size-btn {
-  padding: 16rpx 32rpx;
-  font-size: 22rpx;
-  border: 1rpx solid #e0e0e0;
-  color: #666;
-  transition: all 0.3s;
-
-  &.active {
-    background: #000;
-    color: #fff;
-    border-color: #000;
-  }
-}
-
 // 折叠面板
 .accordion-section {
   margin-top: 16rpx;
 }
 
-.accordion-item {
-  border-top: 1rpx solid #f0f0f0;
-  cursor: pointer;
+/* 覆写 up-collapse 默认的 cell/content padding，复用本项目的排版节奏 */
+.accordion-section :deep(.u-cell__body) {
+  padding: 0 !important;
+}
 
-  &:first-child {
-    border-top: none;
-  }
+.accordion-section :deep(.u-collapse-item__content__text) {
+  padding: 0 !important;
+}
+
+.accordion-section :deep(.u-collapse-item) {
+  border-top: 1rpx solid #f0f0f0;
+}
+
+.accordion-section :deep(.u-collapse-item:first-child) {
+  border-top: none;
 }
 
 .accordion-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   padding: 28rpx 0;
   gap: 16rpx;
 }

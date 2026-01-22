@@ -20,9 +20,16 @@
           confirm-type="search"
           @confirm="handleSearch"
         />
-        <view v-if="query" class="clear-btn" @click="clearKeyword">
+        <BaseIconButton
+          v-if="query"
+          size="32rpx"
+          radius="9999px"
+          bg-color="#999"
+          active-bg-color="#777"
+          @click="clearKeyword"
+        >
           <AppIcon name="x" :size="12" color="#fff" />
-        </view>
+        </BaseIconButton>
       </view>
       <text class="cancel-btn" @click="handleClose">取消</text>
     </view>
@@ -57,9 +64,15 @@
       <!-- 右侧操作 -->
       <view class="toolbar-actions">
         <!-- 视图切换 -->
-        <view class="action-btn" @click="toggleViewMode">
+        <BaseIconButton
+          size="64rpx"
+          radius="8rpx"
+          bg-color="var(--app-field-bg)"
+          active-bg-color="rgba(0, 0, 0, 0.06)"
+          @click="toggleViewMode"
+        >
           <AppIcon :name="viewMode === 'list' ? 'layout-grid' : 'list'" :size="18" color="#333" />
-        </view>
+        </BaseIconButton>
         <!-- 筛选按钮 -->
         <view class="action-btn filter-btn" @click="toggleFilterSheet" :class="{ active: isFilterOpen || hasActiveFilters }">
           <text>筛选</text>
@@ -91,7 +104,7 @@
             </template>
           </BaseChip>
 
-          <BaseChip size="sm" class="selected-chip-reset" @click="resetSearchOptions">
+          <BaseChip size="sm" @click="resetSearchOptions">
             重置筛选
           </BaseChip>
         </view>
@@ -127,9 +140,9 @@
     >
       <template #header>
         <text class="drawer-title">高级筛选</text>
-        <view class="close-btn" @click="closeFilterSheet">
+        <BaseIconButton size="64rpx" radius="9999px" @click="closeFilterSheet">
           <AppIcon name="x" :size="20" color="#333" />
-        </view>
+        </BaseIconButton>
       </template>
 
       <!-- 价格区间 -->
@@ -286,15 +299,15 @@
               <AppIcon name="trash-2" :size="14" color="#999" />
             </view>
           </view>
-          <view class="tag-list">
-            <view
+          <view class="chip-grid">
+            <BaseChip
               v-for="item in searchHistory"
               :key="item"
-              class="tag"
+              size="sm"
               @click="applySearchTerm(item)"
             >
               {{ item }}
-            </view>
+            </BaseChip>
           </view>
         </view>
 
@@ -304,16 +317,16 @@
             <AppIcon name="flame" :size="14" color="#a8a29e" />
             <text class="section-title">热门推荐</text>
           </view>
-          <view class="tag-list">
-            <view
+          <view class="chip-grid">
+            <BaseChip
               v-for="(item, idx) in hotSearches"
               :key="item"
-              class="tag"
-              :class="{ hot: idx < 3 }"
+              size="sm"
+              :selected="idx < 3"
               @click="applySearchTerm(item)"
             >
               {{ item }}
-            </view>
+            </BaseChip>
           </view>
         </view>
       </template>
@@ -431,6 +444,8 @@ import BaseInput from '@/components/base/BaseInput.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseChip from '@/components/base/BaseChip.vue'
 import BaseSheet from '@/components/base/BaseSheet.vue'
+import BaseIconButton from '@/components/base/BaseIconButton.vue'
+import BasePillButton from '@/components/base/BasePillButton.vue'
 import { searchProducts, getHotSearches } from '@/api/search'
 import type { SearchProductVO, ActiveFilters, SearchRequest, SearchFilterVO } from '@/api/search.types'
 import type { HomeRecommendVO } from '@/api/home.types'
@@ -1292,32 +1307,6 @@ watch(() => props.visible, async (val) => {
 }
 
 // 标签列表
-.tag-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16rpx;
-}
-
-.tag {
-  padding: 12rpx 24rpx;
-  font-size: 24rpx;
-  background: var(--app-field-bg);
-  border-radius: 8rpx;
-  color: #666;
-  transition: all 0.2s;
-
-  &:active {
-    background: #000;
-    color: #fff;
-  }
-
-  &.hot {
-    background: $theme-accent-100;
-    color: #1a1a1a;
-    font-weight: 700;
-  }
-}
-
 // 搜索结果
 .result-header {
   display: flex;
@@ -1545,11 +1534,6 @@ watch(() => props.visible, async (val) => {
   padding: 16rpx 32rpx;
 }
 
-:deep(.base-chip.selected-chip-reset) {
-  background: $theme-surface-100;
-  color: $theme-gray-800;
-}
-
 .selected-group-chevron {
   transition: transform 0.15s ease;
   opacity: 0.8;
@@ -1650,9 +1634,6 @@ watch(() => props.visible, async (val) => {
   font-weight: 700;
 }
 
-.close-btn {
-  padding: 8rpx;
-}
 
 .filter-group {
   margin-bottom: 48rpx;

@@ -139,7 +139,7 @@ import type { HomeRecommendVO } from '@/api/home.types';
 import { IconifyIcon } from '@/components/common';
 import ProductDetailView from '@/components/ui/ProductDetailView.vue';
 import type { ProductDetail, RecommendProduct, ProductVO } from '@/api/product.types';
-import { getProductDetail, extractSpecOptions, parseSkuSpecValues } from '@/api/product.api';
+import { getProductDetail, extractSpecOptions } from '@/api/product.api';
 import { mockRecommendProducts } from '@/api/product.mock';
 import { getColorHex } from '@/utils/color';
 import { toast, toastSuccess } from '@/utils/feedback';
@@ -336,6 +336,7 @@ function convertToProductDetail(vo: ProductVO): ProductDetail {
   const minPrice = spuDetail?.minPrice ?? firstSkuPrice;
   const maxPrice = spuDetail?.maxPrice ?? firstSkuPrice;
   const totalSale = spuDetail?.totalSale ?? 0;
+  const totalStock = spuDetail?.totalStock;
   
   // 构建参数表
   const params: Record<string, string> = {
@@ -381,6 +382,7 @@ function convertToProductDetail(vo: ProductVO): ProductDetail {
     minPrice,
     maxPrice,
     totalSale,
+    totalStock,
     serviceList: spuDetail?.serviceList
   };
 }

@@ -36,12 +36,19 @@
 
       <!-- Right: Actions -->
       <view v-if="!isSearchFocused" class="header-right">
-        <view class="icon-btn cart-btn" @click="emit('cartClick')">
+        <BaseIconButton
+          class="cart-btn"
+          size="var(--app-header-row-height)"
+          radius="9999px"
+          bg-color="transparent"
+          active-bg-color="rgba(0, 0, 0, 0.04)"
+          @click="emit('cartClick')"
+        >
           <AppIcon name="shopping-bag" :size="22" :color="iconColor" />
           <view v-if="cartCount > 0" class="badge" :class="{ 'badge-light': !isScrolled && darkMode }">
             <text class="badge-text">{{ cartCount }}</text>
           </view>
-        </view>
+        </BaseIconButton>
       </view>
     </view>
   </view>
@@ -51,6 +58,7 @@
 import { computed } from 'vue';
 import AppIcon from './AppIcon.vue';
 import BaseSearchPill from '@/components/base/BaseSearchPill.vue';
+import BaseIconButton from '@/components/base/BaseIconButton.vue';
 
 const props = defineProps({
   title: {
@@ -236,19 +244,6 @@ const handleLeftClick = () => {
 .header-right {
   display: flex;
   align-items: center;
-}
-
-.icon-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--app-header-row-height);
-  height: var(--app-header-row-height);
-  border-radius: 9999px;
-}
-
-.icon-btn:active {
-  background-color: rgba(0, 0, 0, 0.04);
 }
 
 .cart-btn {
