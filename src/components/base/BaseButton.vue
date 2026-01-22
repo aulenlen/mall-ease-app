@@ -77,7 +77,8 @@ const upPlain = computed(() => false)
 const upShape = computed(() => 'circle' as const)
 
 const upColor = computed(() => {
-  if (variant.value === 'secondary') return '#f9f9f9'
+  // secondary 使用 customStyle 自己控制底色/边框，避免 uview-plus 的 color 同步改掉 borderColor 导致描边“不明显”
+  if (variant.value === 'secondary') return ''
   if (variant.value === 'danger') return '#ef4444'
   return ''
 })
@@ -93,8 +94,11 @@ const btnCustomStyle = computed<Record<string, string>>(() => {
   }
 
   if (variant.value === 'secondary') {
-    base.borderWidth = '0'
-    base.borderColor = 'transparent'
+    // 次要按钮：用于“重置/取消”等场景，需要在白底上也有清晰轮廓
+    base.backgroundColor = '#ffffff'
+    base.borderStyle = 'solid'
+    base.borderWidth = '1px'
+    base.borderColor = '#111827'
     return { ...base, ...(props.customStyle ?? {}) }
   }
 
@@ -133,7 +137,7 @@ const handleClick = (event: any) => {
 }
 
 .base-button__label.is-secondary {
-  color: $theme-gray-800;
+  color: $theme-gray-900;
 }
 
 .base-button__label.is-danger {

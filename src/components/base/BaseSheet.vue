@@ -16,7 +16,7 @@
 
     <view
       class="base-sheet__panel"
-      :class="[`is-${placement}`, { 'is-open': isVisible }]"
+      :class="[`is-${placement}`, { 'is-open': isVisible, 'has-footer': hasFooter }]"
       :style="panelStyle"
     >
       <!-- 顶部把手：用于“提示可拖拽” + 承载下滑关闭手势（避免与内容滚动冲突） -->
@@ -54,7 +54,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch, nextTick } from 'vue'
+import { computed, ref, watch, nextTick, useSlots } from 'vue'
 import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
 
 /**
@@ -112,6 +112,9 @@ const emit = defineEmits<{
   (e: 'open'): void
   (e: 'close'): void
 }>()
+
+const slots = useSlots()
+const hasFooter = computed(() => !!slots.footer)
 
 // --- State Definitions (Moved to top) ---
 
@@ -172,8 +175,6 @@ const panelStyle = computed(() => {
     const width = `${Math.round(safeRatio * 1000) / 10}vw`
     style.width = width
     style.maxWidth = width
-    style.height = '100vh'
-    style.maxHeight = '100vh'
   } else {
     const maxHeight = `${Math.round(normalizedMaxHeightRatio.value * 1000) / 10}vh`
     style.maxHeight = maxHeight
@@ -329,7 +330,6 @@ watch(
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  padding-bottom: var(--app-safe-bottom);
 
   &.is-open {
     transform: translateY(0);
@@ -391,11 +391,16 @@ watch(
   flex: 1;
   min-height: 0; // 修复：使用 min-height: 0 替代 height: 0，防止在部分机型上高度坍塌
   padding: 32rpx;
+  padding-bottom: calc(32rpx + var(--app-safe-bottom));
+}
+
+.base-sheet__panel.has-footer .base-sheet__content {
+  padding-bottom: 32rpx;
 }
 
 .base-sheet__footer {
   padding: 24rpx 32rpx;
-  padding-bottom: calc(var(--app-safe-bottom) + var(--app-bottom-gap));
+  padding-bottom: calc(24rpx + var(--app-safe-bottom) + var(--app-bottom-gap));
   border-top: 1rpx solid $theme-gray-100;
   background: $app-surface;
 }

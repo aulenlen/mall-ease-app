@@ -256,10 +256,10 @@
 
       <template #footer>
         <view class="drawer-footer">
-          <BaseButton :style="{ flex: 1 }" variant="secondary" @click="resetDraftFilters">
+          <BaseButton :custom-style="{ flex: '1' }" variant="secondary" @click="resetDraftFilters">
             重置
           </BaseButton>
-          <BaseButton :style="{ flex: 1 }" variant="primary" @click="applyFilters">
+          <BaseButton :custom-style="{ flex: '1' }" variant="primary" @click="applyFilters">
             查看结果
           </BaseButton>
         </view>
@@ -427,6 +427,8 @@ import { ref, computed, watch, nextTick } from 'vue'
 import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
 import { toast } from '@/utils/feedback'
 import AppIcon from './AppIcon.vue'
+import BaseInput from '@/components/base/BaseInput.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
 import BaseChip from '@/components/base/BaseChip.vue'
 import BaseSheet from '@/components/base/BaseSheet.vue'
 import { searchProducts, getHotSearches } from '@/api/search'
