@@ -5,6 +5,7 @@
       :title="pageTitle"
       :cartCount="cartTotalItems"
       :showSearch="activeTab !== 'Cart' && activeTab !== 'Account'"
+      :collapsed="headerCollapsed"
       :isScrolled="isScrolled"
       :darkMode="false"
       :solid="true"
@@ -13,18 +14,18 @@
     />
 
     <!-- Main Content Area -->
-    <view class="content-area" :style="{ marginTop: 'var(--app-header-height)' }">
+    <view class="content-area" :style="{ marginTop: contentMarginTop }">
       <!-- Tab: Home -->
       <view v-if="activeTab === 'Home'" class="full-height">
          <HomeView 
-           @scroll="onScroll" 
+           @scroll="handleContentScroll" 
            ref="homeViewRef"
          />
       </view>
 
       <!-- Tab: Category -->
       <view v-if="activeTab === 'Category'" class="full-height">
-        <CategoryView />
+        <CategoryView @scroll="handleContentScroll" />
       </view>
 
       <!-- Tab: Cart -->
@@ -74,6 +75,7 @@ const homeViewRef = ref<HomeViewExpose | null>(null);
 // State
 const activeTab = ref('Home');
 const isScrolled = ref(false);
+const headerCollapsed = ref(false);
 const cartItems = ref<any[]>([]); // To be implemented
 const showSearch = ref(false);
 const homeRecommendProducts = ref<HomeRecommendVO[]>([]);
@@ -93,14 +95,76 @@ const cartTotalItems = computed(() => {
   return cartItems.value.length; // Simplified for now
 });
 
+// 仅在“可浏览列表”的 Tab 启用 Headroom（下滑收起、上滑露出）；避免在静态页误触发
+const isHeaderCollapsible = computed(() => activeTab.value === 'Home' || activeTab.value === 'Category')
+
+const contentMarginTop = computed(() => {
+  // 折叠态只保留状态栏高度（safe-top），展开态使用完整 Header 高度
+  return headerCollapsed.value && isHeaderCollapsible.value ? 'var(--app-safe-top)' : 'var(--app-header-height)'
+})
+
 // Handlers
 const handleSwitchTab = (tab: string) => {
   activeTab.value = tab;
   isScrolled.value = false; // Reset scroll state on tab switch
+  headerCollapsed.value = false;
+  lastScrollTop = 0;
 };
 
-const onScroll = (e: any) => {
-  isScrolled.value = e.detail.scrollTop > 50;
+/**
+ * Headroom（折叠顶栏）滚动判定
+ * - KISS：用“方向 + 小阈值”避免轻微抖动导致频繁闪烁
+ * - SRP：这里只产出 collapsed 状态，展示交给 AppHeader
+ */
+const COLLAPSE_MIN_SCROLL_TOP = 64
+const DELTA_THRESHOLD = 10
+let lastScrollTop = 0
+let rafPending = false
+let latestScrollTop = 0
+
+const scheduleFrame = (cb: () => void) => {
+  // 多端兜底：部分小程序环境可能没有 requestAnimationFrame
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(cb)
+  else setTimeout(cb, 16)
+}
+
+const applyScrollState = (scrollTop: number) => {
+  isScrolled.value = scrollTop > 50
+
+  if (!isHeaderCollapsible.value) {
+    headerCollapsed.value = false
+    lastScrollTop = scrollTop
+    return
+  }
+
+  if (scrollTop <= 0) {
+    headerCollapsed.value = false
+    lastScrollTop = 0
+    return
+  }
+
+  const delta = scrollTop - lastScrollTop
+
+  if (delta > DELTA_THRESHOLD && scrollTop > COLLAPSE_MIN_SCROLL_TOP) {
+    headerCollapsed.value = true
+  } else if (delta < -DELTA_THRESHOLD) {
+    headerCollapsed.value = false
+  }
+
+  lastScrollTop = scrollTop
+}
+
+const handleContentScroll = (e: any) => {
+  const scrollTop = Number(e?.detail?.scrollTop ?? 0)
+  latestScrollTop = scrollTop
+
+  // rAF 节流：滚动事件可能非常频繁，避免触发过多响应式更新
+  if (rafPending) return
+  rafPending = true
+  scheduleFrame(() => {
+    rafPending = false
+    applyScrollState(latestScrollTop)
+  })
 };
 
 const openSearch = () => {
@@ -156,6 +220,7 @@ const handleSearchSelect = async (product: SearchProductVO) => {
   position: relative;
   box-sizing: border-box;
   padding-bottom: var(--app-tabbar-height);
+  transition: margin-top $app-motion-base ease;
   /* margin-top moved to inline style for conditional logic */
 }
 

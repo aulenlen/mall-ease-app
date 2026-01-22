@@ -4,7 +4,8 @@
     :class="{
       'glass-effect': isScrolled,
       'dark-mode': !isScrolled && darkMode,
-      'solid-mode': solid
+      'solid-mode': solid,
+      'is-collapsed': collapsed
     }"
   >
     <view class="header-row" :class="{ 'is-search-focused': isSearchFocused }">
@@ -79,6 +80,14 @@ const props = defineProps({
   solid: {
     type: Boolean,
     default: false
+  },
+  /**
+   * 顶栏折叠态：下滑浏览时收起到状态栏高度，上滑露出（Headroom 模式）
+   * - 由父组件根据滚动方向控制（SRP：AppHeader 只负责展示）
+   */
+  collapsed: {
+    type: Boolean,
+    default: false
   }
 });
 
@@ -118,6 +127,7 @@ const handleLeftClick = () => {
   right: 0;
   z-index: $app-z-chrome;
   box-sizing: border-box;
+  overflow: hidden;
   /* 安全区只负责“顶端让位”，内容行高度统一用全局变量 */
   height: var(--app-header-height);
   /* 将“额外呼吸间距”均分到上下，避免视觉上上方更空、下方更挤 */
@@ -136,7 +146,12 @@ const handleLeftClick = () => {
     16px + max(var(--app-safe-left), var(--app-safe-right)) + var(--app-scroll-indicator-gutter)
   );
   background-color: transparent;
-  transition: background-color $app-motion-base ease, border-color $app-motion-base ease;
+  transition:
+    background-color $app-motion-base ease,
+    border-color $app-motion-base ease,
+    height $app-motion-base ease,
+    padding-top $app-motion-base ease,
+    padding-bottom $app-motion-base ease;
 
   &.glass-effect {
     @include app-glass-surface(0.95, 10px);
@@ -147,6 +162,13 @@ const handleLeftClick = () => {
     background-color: $app-surface;
     // border-bottom: 1px solid rgba(0,0,0,0.05); // optional border
   }
+
+  &.is-collapsed {
+    /* 折叠到状态栏高度：保留 safe-top 背景，隐藏内容行 */
+    height: var(--app-safe-top);
+    padding-top: var(--app-safe-top);
+    padding-bottom: 0;
+  }
 }
 
 .header-row {
@@ -154,6 +176,14 @@ const handleLeftClick = () => {
   display: flex;
   align-items: center;
   gap: 12px;
+  transition: transform $app-motion-base ease, opacity $app-motion-fast ease;
+  will-change: transform, opacity;
+}
+
+.app-header.is-collapsed .header-row {
+  opacity: 0;
+  transform: translateY(-8px);
+  pointer-events: none;
 }
 
 .header-row.is-search-focused {

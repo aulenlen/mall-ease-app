@@ -17,7 +17,7 @@
       </scroll-view>
 
       <!-- Right Content -->
-      <scroll-view scroll-y class="content-area" :show-scrollbar="false">
+      <scroll-view scroll-y class="content-area" :show-scrollbar="false" @scroll="handleScroll">
         <div class="content-wrapper">
           
           <!-- View 1: All Categories (Grid) -->
@@ -144,6 +144,11 @@ import { mockRecommendProducts } from '@/api/product.mock';
 import { getColorHex } from '@/utils/color';
 import { toast, toastSuccess } from '@/utils/feedback';
 
+// 作为 Tab 内嵌页面时，将滚动事件上抛，便于父级统一控制顶栏折叠（DRY）
+const emit = defineEmits<{
+  (e: 'scroll', ev: any): void
+}>()
+
 // --- State ---
 const selectedCategory = ref(0);
 const categoryList = ref<CategoryTreeVO[]>([]);
@@ -167,6 +172,10 @@ const selectedProductDetail = ref<ProductDetail>({
   reviewCount: 0
 });
 const recommendProducts = ref<RecommendProduct[]>(mockRecommendProducts);
+
+const handleScroll = (e: any) => {
+  emit('scroll', e)
+}
 
 // --- Computed ---
 /**
