@@ -103,11 +103,13 @@ page {
   --app-safe-top: env(safe-area-inset-top, 0px);
   --app-safe-bottom: constant(safe-area-inset-bottom);
   --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --app-safe-left: constant(safe-area-inset-left);
+  --app-safe-left: env(safe-area-inset-left, 0px);
+  --app-safe-right: constant(safe-area-inset-right);
+  --app-safe-right: env(safe-area-inset-right, 0px);
 
-  /*
-    H5：移动端地址栏/工具栏会让 100vh “不等于可视高度”，导致底部被吃掉。
-    这里提供一个可被 JS 覆写的视口高度变量，默认回退到 100vh。
-  */
+  --app-scroll-indicator-gutter: 0px;
+
   --app-viewport-height: 100vh;
   --app-top-gap: 6px;
   /* 底部额外呼吸间距：仅用于弹层底部按钮区等（避免误用来“躲 TabBar”） */
@@ -122,6 +124,22 @@ page {
   /* 统一 TabBar 高度：row-height 为内容区高度，height 为总高度（含 safe-bottom） */
   --app-tabbar-row-height: 56px;
   --app-tabbar-height: calc(var(--app-safe-bottom) + var(--app-tabbar-row-height));
+}
+
+/* 触摸设备：启用少量右侧留白补偿，缓解滚动指示器覆盖导致的“左右不对称”观感 */
+@media (hover: none) and (pointer: coarse) {
+  :root,
+  page {
+    --app-scroll-indicator-gutter: 24px;
+  }
+}
+
+/* 横屏：可用宽度更紧，适当降低补偿，避免控件被挤得过窄 */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) {
+  :root,
+  page {
+    --app-scroll-indicator-gutter: 12px;
+  }
 }
 
 /* 明确声明站点为浅色方案，避免浏览器暗黑模式对控件/滚动条等做“自动改色” */

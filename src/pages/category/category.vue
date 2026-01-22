@@ -1,22 +1,5 @@
 <template>
   <div class="category-page">
-    <!-- Header -->
-    <div class="header glass-effect">
-      <h1 class="header-title">DISCOVER</h1>
-      <div class="header-actions">
-        <BaseSearchPill
-          class="category-search"
-          size="sm"
-          placeholder="搜索"
-          @click="handleSearch"
-        />
-        <div class="cart-icon" @click="handleCart">
-          <AppIcon name="shopping-bag" :size="20" color="#1a1a1a" />
-          <span v-if="props.cartCount && props.cartCount > 0" class="badge">{{ props.cartCount }}</span>
-        </div>
-      </div>
-    </div>
-
     <!-- Main Content Split View -->
     <div class="main-content">
       <!-- Sidebar -->
@@ -154,24 +137,12 @@ import { getCategoryTree } from '@/api/category';
 import type { CategoryTreeVO } from '@/api/category.types';
 import type { HomeRecommendVO } from '@/api/home.types';
 import { IconifyIcon } from '@/components/common';
-import AppIcon from '@/components/ui/AppIcon.vue';
-import BaseSearchPill from '@/components/base/BaseSearchPill.vue';
 import ProductDetailView from '@/components/ui/ProductDetailView.vue';
 import type { ProductDetail, RecommendProduct, ProductVO } from '@/api/product.types';
 import { getProductDetail, extractSpecOptions, parseSkuSpecValues } from '@/api/product.api';
 import { mockRecommendProducts } from '@/api/product.mock';
 import { getColorHex } from '@/utils/color';
 import { toast, toastSuccess } from '@/utils/feedback';
-
-// --- Props & Emit ---
-const props = defineProps<{
-  cartCount?: number;
-}>();
-
-const emit = defineEmits<{
-  (e: 'cartClick'): void;
-  (e: 'searchClick'): void;
-}>();
 
 // --- State ---
 const selectedCategory = ref(0);
@@ -328,14 +299,6 @@ onMounted(() => {
   fetchCategoryData();
 });
 
-// --- Event Handlers ---
-const handleSearch = () => {
-  emit('searchClick');
-};
-const handleCart = () => {
-  emit('cartClick');
-};
-
 /**
  * 将 API 响应转换为 UI 层的 ProductDetail 结构
  * 注意：spuDetail 可能为 null（如返回3的情况）
@@ -461,72 +424,7 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
 </script>
 
 <style lang="scss" scoped>
-/* 1. Header */
-.header {
-  /* 顶部安全区：统一走全局变量，避免手写 20px 在不同机型上“过近/遮挡” */
-  height: calc(44px + var(--app-safe-top) + var(--app-top-gap));
-  padding-top: calc(var(--app-safe-top) + var(--app-top-gap));
-  
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-left: 20px;
-  padding-right: 20px;
-  z-index: $app-z-chrome;
-  @include app-glass-surface(0.95, 10px);
-  border-bottom: 1px solid rgba(243, 244, 246, 0.5);
-
-  .header-title {
-    font-family: $theme-font-serif;
-    font-weight: bold;
-    font-size: 18px;
-    letter-spacing: 0.05em;
-    font-style: italic;
-    color: $theme-black;
-  }
-
-  .header-actions {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-
-    .category-search {
-      min-width: 140px;
-    }
-
-    .cart-icon {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 36px;
-      height: 36px;
-      border-radius: 9999px;
-
-      &:active {
-        background-color: rgba(0, 0, 0, 0.04);
-      }
-
-      .badge {
-        position: absolute;
-        top: -4px;
-        right: -4px;
-        background-color: $theme-black;
-        color: white;
-        font-size: 9px;
-        width: 14px;
-        height: 14px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: bold;
-      }
-    }
-  }
-}
-
-/* 2. Layout */
+/* 1. Layout */
 .category-page {
   width: 100%;
   height: 100%; /* Take full parent height */

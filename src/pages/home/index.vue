@@ -2,7 +2,6 @@
   <view class="container">
     <!-- Header -->
     <AppHeader
-      v-if="activeTab !== 'Category'"
       :title="pageTitle"
       :cartCount="cartTotalItems"
       :showSearch="activeTab !== 'Cart' && activeTab !== 'Account'"
@@ -14,7 +13,7 @@
     />
 
     <!-- Main Content Area -->
-    <view class="content-area" :style="{ marginTop: activeTab !== 'Category' ? 'var(--app-header-height)' : '0' }">
+    <view class="content-area" :style="{ marginTop: 'var(--app-header-height)' }">
       <!-- Tab: Home -->
       <view v-if="activeTab === 'Home'" class="full-height">
          <HomeView 
@@ -25,11 +24,7 @@
 
       <!-- Tab: Category -->
       <view v-if="activeTab === 'Category'" class="full-height">
-        <CategoryView 
-          :cartCount="cartTotalItems"
-          @cartClick="handleSwitchTab('Cart')"
-          @searchClick="openSearch"
-        />
+        <CategoryView />
       </view>
 
       <!-- Tab: Cart -->
@@ -140,7 +135,12 @@ const handleSearchSelect = async (product: SearchProductVO) => {
 
 <style lang="scss" scoped>
 .container {
-  width: 100vw;
+  /*
+    H5：避免 100vw 在部分移动浏览器/地址栏动态变化场景下引发“轻微横向溢出”，
+    进而触发偶发滚动指示器/对齐感知异常。
+    这里用 100% 让容器宽度严格跟随视口布局宽度（更标准、更稳）。
+  */
+  width: 100%;
   height: var(--app-viewport-height);
   display: flex;
   flex-direction: column;

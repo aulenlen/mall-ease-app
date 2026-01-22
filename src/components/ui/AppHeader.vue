@@ -7,10 +7,10 @@
       'solid-mode': solid
     }"
   >
-    <view class="header-row">
+    <view class="header-row" :class="{ 'is-search-focused': isSearchFocused }">
       <!-- Left: Title or Back Button -->
-      <view class="header-left">
-        <view v-if="leftButton" class="back-btn" @click="$emit('back')">
+      <view v-if="!isSearchFocused" class="header-left">
+        <view v-if="leftButton" class="back-btn" @click="emit('back')">
           <slot name="left">
             <view class="back-wrapper">
               <AppIcon name="arrow-left" :size="20" :color="iconColor" />
@@ -26,15 +26,16 @@
       <!-- Middle: Search Pill (tap to open SearchView overlay) -->
       <view v-if="showSearch" class="header-search">
         <BaseSearchPill
+          class="header-search-pill"
           :tone="searchTone"
           placeholder="搜索商品、品牌"
-          @click="$emit('searchClick')"
+          @click="emit('searchClick')"
         />
       </view>
 
       <!-- Right: Actions -->
-      <view class="header-right">
-        <view class="icon-btn cart-btn" @click="$emit('cartClick')">
+      <view v-if="!isSearchFocused" class="header-right">
+        <view class="icon-btn cart-btn" @click="emit('cartClick')">
           <AppIcon name="shopping-bag" :size="22" :color="iconColor" />
           <view v-if="cartCount > 0" class="badge" :class="{ 'badge-light': !isScrolled && darkMode }">
             <text class="badge-text">{{ cartCount }}</text>
@@ -81,7 +82,14 @@ const props = defineProps({
   }
 });
 
-defineEmits(['cartClick', 'back', 'searchClick']);
+const emit = defineEmits<{
+  (e: 'cartClick'): void
+  (e: 'back'): void
+  (e: 'searchClick'): void
+}>()
+
+// 方案A：当顶部呈现“搜索优先”形态时，移除品牌标题与购物车入口，避免小屏信息拥挤（KISS / YAGNI）
+const isSearchFocused = computed(() => props.showSearch && !props.leftButton)
 
 // 计算图标颜色
 const iconColor = computed(() => {
@@ -94,6 +102,12 @@ const searchTone = computed(() => {
   if (props.isScrolled || props.solid) return 'light'
   return props.darkMode ? 'dark' : 'light'
 })
+
+const handleLeftClick = () => {
+  // 只在展示“返回”时响应点击，避免点击标题误触发
+  if (!props.leftButton) return
+  emit('back')
+}
 </script>
 
 <style lang="scss" scoped>
@@ -109,8 +123,18 @@ const searchTone = computed(() => {
   /* 将“额外呼吸间距”均分到上下，避免视觉上上方更空、下方更挤 */
   padding-top: calc(var(--app-safe-top) + (var(--app-top-gap) / 2));
   padding-bottom: calc(var(--app-top-gap) / 2);
-  padding-left: 16px;
-  padding-right: 16px;
+  /* 横向也纳入 safe-area，避免某些机型/壳浏览器右侧“看起来更贴边” */
+  padding-left: calc(16px + var(--app-safe-left));
+  padding-right: calc(16px + var(--app-safe-right) + var(--app-scroll-indicator-gutter));
+  /*
+    让左右“视觉留白”一致：对刘海/圆角导致的左右不对称，取两侧 safe-area 的最大值作为统一水平安全边距。
+    - 支持 max() 的浏览器会走下面两行（H5 Safari/Chrome 现代版本均支持）
+    - 不支持 max() 的环境会忽略下面两行，回退到上一组 left/right（保证不影响 safe-area 正确性）
+  */
+  padding-left: calc(16px + max(var(--app-safe-left), var(--app-safe-right)));
+  padding-right: calc(
+    16px + max(var(--app-safe-left), var(--app-safe-right)) + var(--app-scroll-indicator-gutter)
+  );
   background-color: transparent;
   transition: background-color $app-motion-base ease, border-color $app-motion-base ease;
 
@@ -130,6 +154,12 @@ const searchTone = computed(() => {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.header-row.is-search-focused {
+  /* 搜索优先态：额外留出一点“呼吸感”，避免右侧视觉贴边 */
+  padding-left: 8px;
+  padding-right: 8px;
 }
 
 .header-left {
@@ -167,8 +197,10 @@ const searchTone = computed(() => {
 .header-search {
   flex: 1;
   min-width: 0;
-  display: flex;
-  align-items: center;
+}
+
+.header-search-pill {
+  width: 100%;
 }
 
 .header-right {

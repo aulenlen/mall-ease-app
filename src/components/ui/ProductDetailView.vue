@@ -230,7 +230,7 @@
     </scroll-view>
 
     <!-- 底部操作栏 -->
-    <view class="bottom-bar">
+    <BaseActionBar class="bottom-bar" density="compact">
       <view class="favorite-action" @click="toggleFavorite">
         <AppIcon
           name="heart"
@@ -242,19 +242,21 @@
       <view class="bar-divider" />
       <BaseButton
         variant="primary"
-        :custom-style="{ flex: '1', height: '96rpx', borderRadius: '48rpx' }"
+        :custom-style="{ flex: '1', height: '88rpx', borderRadius: '44rpx' }"
         :label-style="{ fontSize: '22rpx', letterSpacing: '0.2em', textTransform: 'uppercase' }"
         @click="handleAddToCart"
       >
         Add to Cart - ¥{{ product.price }}
       </BaseButton>
-    </view>
+    </BaseActionBar>
   </view>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
 import AppIcon from './AppIcon.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
+import BaseActionBar from '@/components/base/BaseActionBar.vue'
 import type { ProductDetail, RecommendProduct } from '@/api/product.types'
 import { getColorHex, isGradient } from '@/utils/color'
 import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
@@ -856,13 +858,6 @@ watch(() => props.visible, (val) => {
 // 底部操作栏
 .bottom-bar {
   flex-shrink: 0;
-  background: $app-surface;
-  border-top: 1rpx solid $theme-gray-100;
-  padding: 24rpx 32rpx;
-  padding-bottom: calc(var(--app-safe-bottom) + var(--app-bottom-gap));
-  display: flex;
-  align-items: center;
-  gap: 24rpx;
   box-shadow: 0 -8rpx 32rpx rgba(0, 0, 0, 0.03);
 }
 
