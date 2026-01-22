@@ -13,6 +13,6 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 100vh;
+  min-height: var(--app-viewport-height);
 }
 </style>

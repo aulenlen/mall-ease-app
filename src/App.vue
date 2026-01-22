@@ -27,20 +27,27 @@ function updateH5SafeAreaVars() {
     const root = document.documentElement;
 
     // 只在拿到“可信值（>0）”时覆盖；否则移除，让 CSS 的 env(safe-area-*) 接管
-    const applyVar = (name: string, value: number) => {
-      if (value > 0) root.style.setProperty(name, `${value}px`);
+    const applyVarValue = (name: string, value: string | null) => {
+      if (value) root.style.setProperty(name, value);
       else root.style.removeProperty(name);
 
       // uni-app H5 的页面根节点可能会单独声明同名变量，这里同步覆盖以避免被 page 选择器反向覆盖
       document.querySelectorAll("page").forEach((el) => {
         const node = el as HTMLElement;
-        if (value > 0) node.style.setProperty(name, `${value}px`);
+        if (value) node.style.setProperty(name, value);
         else node.style.removeProperty(name);
       });
     };
+    const applyPxVar = (name: string, value: number) => {
+      applyVarValue(name, value > 0 ? `${value}px` : null);
+    };
 
-    applyVar("--app-safe-top", safeTop);
-    applyVar("--app-safe-bottom", safeBottom);
+    applyPxVar("--app-safe-top", safeTop);
+    applyPxVar("--app-safe-bottom", safeBottom);
+
+    // H5：修复 100vh 在移动端地址栏/工具栏场景下的“高度不准”
+    const viewportHeight = Math.round(Number(window.innerHeight) || 0);
+    applyVarValue("--app-viewport-height", viewportHeight > 0 ? `${viewportHeight}px` : null);
 
     const isStandalone =
       (window.matchMedia?.("(display-mode: standalone)")?.matches ?? false) ||

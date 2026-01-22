@@ -123,9 +123,9 @@
                     <p class="prod-desc">{{ product.subTitle || product.brandName || '精选好物' }}</p>
                     <div class="prod-bottom">
                       <span class="prod-price">¥{{ product.minPrice }}</span>
-                      <button class="add-btn" @click.stop>
+                      <div class="add-btn" @click.stop>
                         <span class="iconify" data-icon="ep:plus" style="font-size: 14px;"></span>
-                      </button>
+                      </div>
                     </div>
                   </div>
                 </div>

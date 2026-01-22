@@ -1,5 +1,5 @@
 <template>
-  <view class="home-banner-container" :style="{ paddingTop: safeAreaTop + 'px' }">
+  <view class="home-banner-container">
     <swiper
       class="swiper-box"
       circular
@@ -27,9 +27,9 @@
             <view class="title-box">
               <text class="main-title">静谧暖阳</text>
             </view>
-            <button class="cta-btn" hover-class="cta-btn-hover">
+            <view class="cta-btn" hover-class="cta-btn-hover">
               <text class="btn-text">EXPLORE</text>
-            </button>
+            </view>
           </view>
         </view>
       </swiper-item>
@@ -57,11 +57,6 @@ defineProps({
     default: () => []
   }
 });
-
-// 获取安全区域高度 (状态栏 + 导航栏)
-const sysInfo = uni.getSystemInfoSync();
-const statusBarHeight = sysInfo.statusBarHeight || 0;
-const safeAreaTop = statusBarHeight + 44; // 状态栏 + Header 高度
 
 const current = ref(0);
 
@@ -153,6 +148,8 @@ const onChange = (e: any) => {
 }
 
 .cta-btn {
+  /* 仅让 CTA 居中，不影响标题/Tag 的左对齐排版 */
+  align-self: center;
   background-color: $app-surface;
   color: #000;
   border-radius: 0;
@@ -161,11 +158,8 @@ const onChange = (e: any) => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  text-align: center;
   border: none;
-
-  &::after {
-    border: none;
-  }
 }
 
 .cta-btn-hover {
@@ -174,6 +168,9 @@ const onChange = (e: any) => {
 }
 
 .btn-text {
+  display: block;
+  width: 100%;
+  text-align: center;
   font-size: 11px;
   font-weight: bold;
   letter-spacing: 0.15em;

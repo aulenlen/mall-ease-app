@@ -103,6 +103,12 @@ page {
   --app-safe-top: env(safe-area-inset-top, 0px);
   --app-safe-bottom: constant(safe-area-inset-bottom);
   --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /*
+    H5：移动端地址栏/工具栏会让 100vh “不等于可视高度”，导致底部被吃掉。
+    这里提供一个可被 JS 覆写的视口高度变量，默认回退到 100vh。
+  */
+  --app-viewport-height: 100vh;
   --app-top-gap: 6px;
   /* 底部额外呼吸间距：仅用于弹层底部按钮区等（避免误用来“躲 TabBar”） */
   --app-bottom-gap: 12px;

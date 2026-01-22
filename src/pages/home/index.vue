@@ -141,7 +141,7 @@ const handleSearchSelect = async (product: SearchProductVO) => {
 <style lang="scss" scoped>
 .container {
   width: 100vw;
-  height: 100vh;
+  height: var(--app-viewport-height);
   display: flex;
   flex-direction: column;
   background-color: $app-surface;
