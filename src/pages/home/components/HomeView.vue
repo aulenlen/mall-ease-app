@@ -6,7 +6,7 @@
     @scroll="onScroll"
     :default-page-size="10"
     :auto-show-back-to-top="true"
-    back-to-top-bottom="100rpx"
+    :back-to-top-style="{ bottom: 'calc(var(--app-tabbar-height) + 12px)' }"
     class="home-view"
   >
     <!-- Top Content Slot -->

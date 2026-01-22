@@ -4,14 +4,14 @@
     <div class="header glass-effect">
       <h1 class="header-title">DISCOVER</h1>
       <div class="header-actions">
-        <div class="search-bar" @click="handleSearch">
-          <span class="icon" :class="true ? 'search-icon-sm' : ''">
-            <span class="iconify" data-icon="ep:search"></span>
-          </span>
-          <span class="search-placeholder">Search</span>
-        </div>
+        <BaseSearchPill
+          class="category-search"
+          size="sm"
+          placeholder="搜索"
+          @click="handleSearch"
+        />
         <div class="cart-icon" @click="handleCart">
-          <span class="iconify" data-icon="ep:shopping-bag"></span>
+          <AppIcon name="shopping-bag" :size="20" color="#1a1a1a" />
           <span v-if="props.cartCount && props.cartCount > 0" class="badge">{{ props.cartCount }}</span>
         </div>
       </div>
@@ -154,6 +154,8 @@ import { getCategoryTree } from '@/api/category';
 import type { CategoryTreeVO } from '@/api/category.types';
 import type { HomeRecommendVO } from '@/api/home.types';
 import { IconifyIcon } from '@/components/common';
+import AppIcon from '@/components/ui/AppIcon.vue';
+import BaseSearchPill from '@/components/base/BaseSearchPill.vue';
 import ProductDetailView from '@/components/ui/ProductDetailView.vue';
 import type { ProductDetail, RecommendProduct, ProductVO } from '@/api/product.types';
 import { getProductDetail, extractSpecOptions, parseSkuSpecValues } from '@/api/product.api';
@@ -459,9 +461,6 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
 </script>
 
 <style lang="scss" scoped>
-/* 引入 uni.scss 变量 */
-@import '@/uni.scss';
-
 /* 1. Header */
 .header {
   /* 顶部安全区：统一走全局变量，避免手写 20px 在不同机型上“过近/遮挡” */
@@ -491,34 +490,22 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
     align-items: center;
     gap: 16px;
 
-    .search-bar {
-      display: flex;
-      align-items: center;
-      background-color: $theme-gray-50;
-      padding: 6px 12px;
-      border-radius: 9999px;
-      transition: all 0.3s ease;
-      
-      .icon {
-        color: $theme-gray-400;
-        font-size: 16px;
-        display: flex;
-      }
-      // .search-icon-sm 样式已移除（无需特别调整）
-      
-      .search-placeholder {
-        font-size: 12px;
-        color: $theme-gray-400;
-        margin-left: 6px;
-        font-weight: 500;
-      }
+    .category-search {
+      min-width: 140px;
     }
 
     .cart-icon {
       position: relative;
-      color: $theme-gray-800;
-      font-size: 20px;
       display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+
+      &:active {
+        background-color: rgba(0, 0, 0, 0.04);
+      }
 
       .badge {
         position: absolute;
@@ -617,7 +604,8 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
 
 .content-wrapper {
   padding: 20px;
-  padding-bottom: 80px; /* Safe space */
+  /* 底部留呼吸空间，避免内容贴近 Home Indicator；TabBar 避让由外层统一处理 */
+  padding-bottom: calc(24px + var(--app-safe-bottom));
 }
 
 /* View 1: All Categories Grid */

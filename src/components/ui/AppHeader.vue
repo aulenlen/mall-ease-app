@@ -24,11 +24,12 @@
       </view>
 
       <!-- Middle: Search Pill (tap to open SearchView overlay) -->
-      <view v-if="showSearch" class="header-search" @click="$emit('searchClick')">
-        <view class="search-pill">
-          <AppIcon name="search" :size="18" :color="searchIconColor" />
-          <text class="search-placeholder">搜索商品、品牌</text>
-        </view>
+      <view v-if="showSearch" class="header-search">
+        <BaseSearchPill
+          :tone="searchTone"
+          placeholder="搜索商品、品牌"
+          @click="$emit('searchClick')"
+        />
       </view>
 
       <!-- Right: Actions -->
@@ -47,6 +48,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import AppIcon from './AppIcon.vue';
+import BaseSearchPill from '@/components/base/BaseSearchPill.vue';
 
 const props = defineProps({
   title: {
@@ -88,10 +90,10 @@ const iconColor = computed(() => {
 });
 
 // 搜索胶囊更像“输入提示”，颜色不要跟功能图标完全一致
-const searchIconColor = computed(() => {
-  if (props.isScrolled || props.solid) return '#9ca3af'; // gray-400
-  return props.darkMode ? 'rgba(255,255,255,0.9)' : '#9ca3af';
-});
+const searchTone = computed(() => {
+  if (props.isScrolled || props.solid) return 'light'
+  return props.darkMode ? 'dark' : 'light'
+})
 </script>
 
 <style lang="scss" scoped>
@@ -167,42 +169,6 @@ const searchIconColor = computed(() => {
   min-width: 0;
   display: flex;
   align-items: center;
-}
-
-.search-pill {
-  width: 100%;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 12px;
-  border-radius: 9999px;
-  /* 与搜索页保持一致：只用底色，不要边框 */
-  background-color: #f5f5f5;
-  transition: background-color $app-motion-fast ease, transform $app-motion-fast ease;
-}
-
-.search-pill:active {
-  background-color: $theme-gray-100;
-  transform: scale(0.99);
-}
-
-.search-placeholder {
-  font-size: 13px;
-  color: $theme-gray-500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.app-header.dark-mode:not(.glass-effect):not(.solid-mode) {
-  .search-pill {
-    background-color: rgba(255, 255, 255, 0.16);
-  }
-
-  .search-placeholder {
-    color: rgba(255, 255, 255, 0.85);
-  }
 }
 
 .header-right {

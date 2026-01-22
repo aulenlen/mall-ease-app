@@ -227,8 +227,6 @@
         </scroll-view>
       </view>
 
-      <!-- 底部占位，防止被 BottomBar 遮挡 -->
-      <view class="bottom-placeholder" />
     </scroll-view>
 
     <!-- 底部操作栏 -->
@@ -415,7 +413,9 @@ watch(() => props.visible, (val) => {
 // 内容滚动区
 .detail-content {
   flex: 1;
-  height: 100%;
+  /* scroll-view 在 flex 容器里需要“可压缩”，否则容易被底部栏遮挡 */
+  min-height: 0;
+  height: 0;
 }
 
 // 商品主图轮播
@@ -423,7 +423,7 @@ watch(() => props.visible, (val) => {
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 5;
-  background: #f5f5f5;
+  background: var(--app-field-bg);
 }
 
 .product-swiper {
@@ -747,7 +747,7 @@ watch(() => props.visible, (val) => {
 
 // 规格表格
 .specs-table {
-  background: #f5f5f5;
+  background: var(--app-field-bg);
   padding: 64rpx;
 }
 
@@ -792,7 +792,7 @@ watch(() => props.visible, (val) => {
 
 // 猜你喜欢
 .recommend-section {
-  background: #f5f5f5;
+  background: var(--app-field-bg);
   padding: 64rpx 0;
 }
 
@@ -853,17 +853,9 @@ watch(() => props.visible, (val) => {
   font-family: Georgia, serif;
 }
 
-// 底部占位
-.bottom-placeholder {
-  height: 200rpx;
-}
-
 // 底部操作栏
 .bottom-bar {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  flex-shrink: 0;
   background: $app-surface;
   border-top: 1rpx solid $theme-gray-100;
   padding: 24rpx 32rpx;
@@ -872,7 +864,6 @@ watch(() => props.visible, (val) => {
   align-items: center;
   gap: 24rpx;
   box-shadow: 0 -8rpx 32rpx rgba(0, 0, 0, 0.03);
-  z-index: 30;
 }
 
 .favorite-action {

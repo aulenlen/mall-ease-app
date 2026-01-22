@@ -1219,7 +1219,7 @@ watch(() => props.visible, async (val) => {
   padding-bottom: 24rpx;
   padding-top: calc(var(--app-safe-top) + var(--app-top-gap));
   background: $app-surface;
-  border-bottom: 1rpx solid #f5f5f5;
+  border-bottom: 1rpx solid var(--app-field-bg);
 }
 
 .search-bar {
@@ -1227,7 +1227,7 @@ watch(() => props.visible, async (val) => {
   display: flex;
   align-items: center;
   gap: 16rpx;
-  background: #f5f5f5;
+  background: var(--app-field-bg);
   border-radius: 40rpx;
   padding: 0 24rpx;
   height: 72rpx;
@@ -1299,7 +1299,7 @@ watch(() => props.visible, async (val) => {
 .tag {
   padding: 12rpx 24rpx;
   font-size: 24rpx;
-  background: #f5f5f5;
+  background: var(--app-field-bg);
   border-radius: 8rpx;
   color: #666;
   transition: all 0.2s;
@@ -1340,7 +1340,7 @@ watch(() => props.visible, async (val) => {
   transition: background 0.2s;
 
   &:active {
-    background: #f5f5f5;
+    background: var(--app-field-bg);
   }
 }
 
@@ -1355,7 +1355,7 @@ watch(() => props.visible, async (val) => {
   display: flex;
   gap: 24rpx;
   padding-bottom: 32rpx;
-  border-bottom: 1rpx solid #f5f5f5;
+  border-bottom: 1rpx solid var(--app-field-bg);
 
   &:last-child {
     border-bottom: none;
@@ -1368,7 +1368,7 @@ watch(() => props.visible, async (val) => {
   height: 200rpx;
   border-radius: 12rpx;
   overflow: hidden;
-  background: #f5f5f5;
+  background: var(--app-field-bg);
   flex-shrink: 0;
 }
 
@@ -1520,7 +1520,7 @@ watch(() => props.visible, async (val) => {
   justify-content: space-between;
   padding: 16rpx 32rpx;
   background: $app-surface;
-  border-bottom: 1rpx solid #f5f5f5;
+  border-bottom: 1rpx solid var(--app-field-bg);
   transition: all 0.3s;
 }
 
@@ -1528,7 +1528,7 @@ watch(() => props.visible, async (val) => {
 .selected-chips-bar {
   flex-shrink: 0;
   background: $app-surface;
-  border-bottom: 1rpx solid #f5f5f5;
+  border-bottom: 1rpx solid var(--app-field-bg);
 }
 
 .selected-chips-scroll {
@@ -1744,7 +1744,7 @@ watch(() => props.visible, async (val) => {
   width: 100%;
   // 使用 padding-bottom 实现正方形，兼容性更好
   padding-bottom: 100%;
-  background: #f5f5f5;
+  background: var(--app-field-bg);
   overflow: hidden;
 }
 
