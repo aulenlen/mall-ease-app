@@ -17,17 +17,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-/**
- * BasePillButton
- *
- * 适用场景：
- * - 顶部工具栏的“筛选/排序”等文字+图标按钮
- * - Banner 的 CTA（按压态需要反转颜色）
- *
- * 设计目标：
- * - 用一个 Base 组件统一胶囊按钮的尺寸、间距、按压态（DRY / KISS）
- * - 支持“激活态”（如筛选面板打开）而不再依赖各处手写 active class（SRP）
- */
+// BasePillButton（胶囊按钮）
 
 const props = withDefaults(
   defineProps<{

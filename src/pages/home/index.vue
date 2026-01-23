@@ -111,11 +111,7 @@ const handleSwitchTab = (tab: string) => {
   lastScrollTop = 0;
 };
 
-/**
- * Headroom（折叠顶栏）滚动判定
- * - KISS：用“方向 + 小阈值”避免轻微抖动导致频繁闪烁
- * - SRP：这里只产出 collapsed 状态，展示交给 AppHeader
- */
+// Headroom（折叠顶栏）滚动判定
 const COLLAPSE_MIN_SCROLL_TOP = 64
 const DELTA_THRESHOLD = 10
 let lastScrollTop = 0

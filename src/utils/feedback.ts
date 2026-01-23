@@ -1,11 +1,4 @@
-/**
- * 全局反馈（Toast / Loading / Modal）
- *
- * 设计目标：
- * - KISS：API 简单统一，业务侧只关心“提示什么”
- * - DRY：全项目集中配置默认参数，后续想换实现（例如换成 up-toast/up-modal）只改这里
- * - 多端稳：底层优先走 uni 原生 API，确保 H5/小程序/App 行为一致
- */
+// 全局反馈（Toast / Loading / Modal）
 
 export type ToastIcon = NonNullable<UniApp.ShowToastOptions["icon"]>;
 

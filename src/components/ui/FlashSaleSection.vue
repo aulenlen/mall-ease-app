@@ -23,7 +23,7 @@
     <!-- Scrollable Product List -->
     <scroll-view scroll-x class="product-scroll" :show-scrollbar="false">
       <view class="scroll-inner">
-        <view 
+        <BasePressable
           v-for="product in products" 
           :key="product.id"
           class="product-card"
@@ -45,7 +45,7 @@
               <text class="original-price">¥{{ product.originalPrice }}</text>
             </view>
           </view>
-        </view>
+        </BasePressable>
       </view>
     </scroll-view>
   </view>
@@ -55,6 +55,7 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import type { FlashProductVO } from '@/api/home.types';
 import AppIcon from './AppIcon.vue';
+import BasePressable from '@/components/base/BasePressable.vue';
 
 defineProps({
   products: {

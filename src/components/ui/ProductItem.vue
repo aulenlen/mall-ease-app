@@ -1,8 +1,5 @@
 <template>
-  <view 
-    class="product-item"
-    @click="$emit('click', product)"
-  >
+  <BasePressable class="product-item" @click="$emit('click', product)">
     <view class="img-box">
       <image 
         :src="product.pic" 
@@ -18,11 +15,12 @@
       </view>
       <text class="prod-price">¥{{ product.minPrice }}</text>
     </view>
-  </view>
+  </BasePressable>
 </template>
 
 <script setup lang="ts">
 import type { HomeRecommendVO } from '@/api/home.types';
+import BasePressable from '@/components/base/BasePressable.vue';
 
 defineProps({
   product: {

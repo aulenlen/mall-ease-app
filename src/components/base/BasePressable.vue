@@ -15,14 +15,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-/**
- * BasePressable
- *
- * 设计目标：
- * - 收口“可点击卡片/列表项”的按压反馈（缩放/透明度/可选背景）（DRY / KISS）
- * - 业务侧只关心点击逻辑，交互反馈由基座组件统一（SRP / DIP）
- * - 仅保留当前项目明确需要的最小能力（YAGNI / ISP）
- */
+// BasePressable（按压容器）
 
 const props = withDefaults(
   defineProps<{
@@ -69,7 +62,6 @@ const handleClick = (event: any) => {
 
 <style lang="scss" scoped>
 .base-pressable {
-  display: block;
   box-sizing: border-box;
   transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
 }

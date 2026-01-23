@@ -15,16 +15,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-/**
- * BaseTextButton
- *
- * 适用场景：
- * - “取消/更多/收起/清空”等轻量文字按钮
- *
- * 设计目标：
- * - 统一点击区域与按压态（DRY / KISS）
- * - 保持参数极简，只覆盖当前项目必需能力（YAGNI / ISP）
- */
+// BaseTextButton（文字按钮）
 
 const props = withDefaults(
   defineProps<{
@@ -98,4 +89,3 @@ const handleClick = (event: any) => {
   border-bottom: var(--base-text-underline-thickness) solid currentColor;
 }
 </style>
-

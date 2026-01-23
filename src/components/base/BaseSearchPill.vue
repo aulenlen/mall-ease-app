@@ -21,13 +21,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 type Tone = 'light' | 'dark'
 type Size = 'sm' | 'md'
 
-/**
- * BaseSearchPill
- *
- * 设计目标：
- * - 统一“搜索触发胶囊”的视觉与交互（DRY）
- * - 业务层只关心点击事件与文案，不关心实现细节（SRP / DIP）
- */
+// BaseSearchPill（搜索胶囊）
 
 const props = withDefaults(
   defineProps<{
@@ -50,12 +44,12 @@ const iconSize = computed(() => (props.size === 'sm' ? 16 : 18))
 
 const iconColor = computed(() => {
   if (props.tone === 'dark') return 'rgba(255,255,255,0.9)'
-  return '#9ca3af' // gray-400
+  return '#9ca3af'
 })
 
 const placeholderColor = computed(() => {
   if (props.tone === 'dark') return 'rgba(255,255,255,0.85)'
-  return '#6b7280' // gray-500
+  return '#6b7280'
 })
 </script>
 
@@ -77,7 +71,6 @@ const placeholderColor = computed(() => {
   }
 
   &.is-light {
-    /* 与搜索页保持一致：只用底色，不要边框 */
     background-color: var(--app-field-bg);
   }
 

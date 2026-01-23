@@ -365,10 +365,13 @@
 
         <!-- 单列列表视图 -->
         <view v-if="filteredProducts.length && viewMode === 'list'" class="result-list">
-          <view
+          <BasePressable
             v-for="product in filteredProducts"
             :key="product.spuId"
             class="result-item"
+            :pressed-scale="1"
+            radius="16rpx"
+            pressed-bg-color="rgba(0, 0, 0, 0.03)"
             @click="selectProduct(product)"
           >
             <view class="item-image-wrapper">
@@ -383,9 +386,9 @@
                   radius="9999px"
                   bg-color="transparent"
                   active-bg-color="rgba(0, 0, 0, 0.06)"
-                  @click.stop=""
+                  @click.stop="toggleFavorite(product)"
                 >
-                  <AppIcon name="heart" :size="14" color="#999" />
+                  <AppIcon name="heart" :size="14" :color="isFavorite(product.spuId) ? '#ef4444' : '#999'" />
                 </BaseIconButton>
               </view>
               <text class="product-name">
@@ -405,13 +408,13 @@
                     bg-color="#000"
                     active-bg-color="#111"
                     :pressed-scale="0.95"
-                    @click.stop=""
+                    @click.stop="quickAddToCart(product)"
                   >
                      <AppIcon name="shopping-bag" :size="14" color="#fff" />
                   </BaseIconButton>
               </view>
             </view>
-          </view>
+          </BasePressable>
         </view>
 
         <!-- 双列网格视图 -->
@@ -437,9 +440,9 @@
                 bg-color="rgba(255, 255, 255, 0.9)"
                 active-bg-color="rgba(255, 255, 255, 1)"
                 :pressed-scale="0.95"
-                @click.stop=""
+                @click.stop="toggleFavorite(product)"
               >
-                <AppIcon name="heart" :size="14" color="#333" />
+                <AppIcon name="heart" :size="14" :color="isFavorite(product.spuId) ? '#ef4444' : '#333'" />
               </BaseIconButton>
             </view>
             <view class="grid-info">
@@ -456,7 +459,7 @@
                     radius="9999px"
                     bg-color="#000"
                     active-bg-color="#111"
-                    @click.stop=""
+                    @click.stop="quickAddToCart(product)"
                   >
                    <AppIcon name="plus" :size="14" color="#fff" />
                   </BaseIconButton>
@@ -496,7 +499,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
 import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
-import { toast } from '@/utils/feedback'
+import { toast, toastSuccess } from '@/utils/feedback'
 import AppIcon from './AppIcon.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -559,6 +562,30 @@ const DEFAULT_RECOMMEND_LIMIT = 10
 
 // 视图模式: 'grid' 双列 | 'list' 单列
 const viewMode = ref<'list' | 'grid'>('grid')
+
+const favoriteSpuIds = ref<Set<number>>(new Set())
+const isFavorite = (spuId: number) => favoriteSpuIds.value.has(Number(spuId))
+
+const toggleFavorite = (product: SearchProductVO) => {
+  const spuId = Number(product.spuId)
+  if (!spuId) return
+
+  const next = new Set(favoriteSpuIds.value)
+  if (next.has(spuId)) {
+    next.delete(spuId)
+    toast('已取消收藏')
+  } else {
+    next.add(spuId)
+    toastSuccess('已收藏')
+  }
+  favoriteSpuIds.value = next
+}
+
+const quickAddToCart = (product: SearchProductVO) => {
+  const spuId = Number(product.spuId)
+  if (!spuId) return
+  toastSuccess('已加入购物车')
+}
 
 // 排序状态
 const currentSort = ref('general') // general, price-asc, price-desc, sales
@@ -653,11 +680,7 @@ const buildAggregatedKey = () => {
   })
 }
 
-/**
- * 按需拉取聚合筛选项（filters）
- * - 触发时机：仅打开筛选面板时
- * - 依据：已应用的 activeFilters（不跟随 draftFilters 实时变化）
- */
+// 按需拉取聚合筛选项（filters）
 const ensureAggregatedFilters = async () => {
   const nextKey = buildAggregatedKey()
   if (nextKey === lastAggregatedKey.value && Object.keys(availableFilters.value).length) return

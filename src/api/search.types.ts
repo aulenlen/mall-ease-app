@@ -171,13 +171,7 @@ export interface SearchProductVO extends ProductItemVO {
     _matchType?: 'spec' | 'param'    // 匹配类型（用于UI展示）
 }
 
-/**
- * 搜索请求参数（前端使用）
- *
- * 说明：
- * - 以 OpenAPI 的 `SpuSearchQuery` 为主，前端仅做“默认值填充/字段兼容”
- * - `brandId/sortBy/sortOrder` 为历史字段，逐步迁移到 `brandIds/sortType`
- */
+/** 搜索请求参数（前端使用） */
 export interface SearchRequest {
     keyword?: string
     categoryId?: number

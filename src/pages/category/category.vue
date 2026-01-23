@@ -94,10 +94,11 @@
             <div v-if="currentCategoryData.recommends.length > 0" class="section-block">
               <h3 class="section-subtitle"><span class="line-marker gray"></span>Trending</h3>
               <div class="product-list">
-                <div 
+                <BasePressable
                   v-for="product in currentCategoryData.recommends.slice(0, 4)" 
                   :key="product.spuId" 
                   class="product-item"
+                  :pressed-scale="0.98"
                   @click="handleProductClick(product)"
                 >
                   <div class="prod-img-box">
@@ -114,13 +115,13 @@
                         radius="9999px"
                         bg-color="#000"
                         active-bg-color="#111"
-                        @click.stop
+                        @click.stop="quickAddToCart(product)"
                       >
                         <span class="iconify" data-icon="ep:plus" style="font-size: 14px; color: #fff;"></span>
                       </BaseIconButton>
                     </div>
                   </div>
-                </div>
+                </BasePressable>
               </div>
             </div>
           </div>
@@ -154,8 +155,6 @@ import { getProductDetail, extractSpecOptions } from '@/api/product.api';
 import { mockRecommendProducts } from '@/api/product.mock';
 import { getColorHex } from '@/utils/color';
 import { toast, toastSuccess } from '@/utils/feedback';
-
-// 作为 Tab 内嵌页面时，将滚动事件上抛，便于父级统一控制顶栏折叠（DRY）
 const emit = defineEmits<{
   (e: 'scroll', ev: any): void
 }>()
@@ -436,13 +435,15 @@ const handleProductClick = async (product: HomeRecommendVO) => {
   }
 };
 
-/**
- * 处理加入购物车
- */
 const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: string; qty: number }) => {
   console.log('[Category] 加入购物车:', payload);
   toastSuccess('已加入购物车');
 };
+
+const quickAddToCart = (product: HomeRecommendVO) => {
+  if (!product?.spuId) return
+  toastSuccess('已加入购物车');
+}
 </script>
 
 <style lang="scss" scoped>

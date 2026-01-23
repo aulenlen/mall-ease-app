@@ -11,14 +11,19 @@
     <view class="header-row" :class="{ 'is-search-focused': isSearchFocused }">
       <!-- Left: Title or Back Button -->
       <view v-if="!isSearchFocused" class="header-left">
-        <view v-if="leftButton" class="back-btn" @click="emit('back')">
+        <BaseIconButton
+          v-if="leftButton"
+          class="back-btn"
+          size="var(--app-header-row-height)"
+          radius="9999px"
+          bg-color="transparent"
+          active-bg-color="rgba(0, 0, 0, 0.04)"
+          @click="emit('back')"
+        >
           <slot name="left">
-            <view class="back-wrapper">
-              <AppIcon name="arrow-left" :size="20" :color="iconColor" />
-              <text class="back-text" :style="{ color: iconColor }">BACK</text>
-            </view>
+            <AppIcon name="arrow-left" :size="22" :color="iconColor" />
           </slot>
-        </view>
+        </BaseIconButton>
         <text v-else class="page-title" :style="{ color: iconColor }">
           {{ title }}
         </text>
@@ -83,16 +88,12 @@ const props = defineProps({
   },
   darkMode: {
     type: Boolean,
-    default: true  // 首页默认深色模式（白色图标）
+    default: true
   },
   solid: {
     type: Boolean,
     default: false
   },
-  /**
-   * 顶栏折叠态：下滑浏览时收起到状态栏高度，上滑露出（Headroom 模式）
-   * - 由父组件根据滚动方向控制（SRP：AppHeader 只负责展示）
-   */
   collapsed: {
     type: Boolean,
     default: false
@@ -105,26 +106,18 @@ const emit = defineEmits<{
   (e: 'searchClick'): void
 }>()
 
-// 方案A：当顶部呈现“搜索优先”形态时，移除品牌标题与购物车入口，避免小屏信息拥挤（KISS / YAGNI）
 const isSearchFocused = computed(() => props.showSearch && !props.leftButton)
 
-// 计算图标颜色
 const iconColor = computed(() => {
   if (props.isScrolled || props.solid) return '#1a1a1a';
   return props.darkMode ? '#ffffff' : '#1a1a1a';
 });
 
-// 搜索胶囊更像“输入提示”，颜色不要跟功能图标完全一致
 const searchTone = computed(() => {
   if (props.isScrolled || props.solid) return 'light'
   return props.darkMode ? 'dark' : 'light'
 })
 
-const handleLeftClick = () => {
-  // 只在展示“返回”时响应点击，避免点击标题误触发
-  if (!props.leftButton) return
-  emit('back')
-}
 </script>
 
 <style lang="scss" scoped>
@@ -218,18 +211,6 @@ const handleLeftClick = () => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.back-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.back-text {
-  font-size: 12px;
-  font-weight: bold;
-  color: $theme-black;
 }
 
 .header-search {

@@ -27,14 +27,7 @@ import { computed } from 'vue'
 type ButtonVariant = 'primary' | 'secondary' | 'danger'
 type ButtonSize = 'sm' | 'md'
 
-/**
- * BaseButton
- *
- * 设计目标：
- * - 业务侧只依赖 Base 组件（DIP），避免直接耦合第三方 UI（up-button）
- * - 只暴露项目当前需要的最小参数集合（KISS / YAGNI / ISP）
- * - 统一高度/圆角/字重等视觉规范（DRY）
- */
+// BaseButton（按钮）
 
 const props = withDefaults(
   defineProps<{
@@ -43,9 +36,7 @@ const props = withDefaults(
     size?: ButtonSize
     disabled?: boolean
     loading?: boolean
-    /** 透传给 up-button 的 customStyle，用于在少数场景覆写高度/圆角等（避免到处复制 CSS） */
     customStyle?: Record<string, string>
-    /** 覆写文字样式：仅用于少数“CTA 强按钮”等场景，避免业务绕开 BaseButton */
     labelStyle?: Record<string, string>
   }>(),
   {

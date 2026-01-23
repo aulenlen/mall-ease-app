@@ -26,16 +26,7 @@ type InputAlign = 'left' | 'center' | 'right'
 type InputType = 'text' | 'number' | 'idcard' | 'digit' | 'password'
 type ConfirmType = 'done' | 'search' | 'send' | 'next' | 'go'
 
-/**
- * BaseInput
- *
- * 设计目标：
- * - 统一输入框实现与兼容性细节（DIP / DRY）
- * - 只暴露当前项目需要的最小参数集合（KISS / YAGNI / ISP）
- *
- * 说明：
- * - 内部使用 uview-plus 的 up-input，默认不带边框（border="none"），更贴合当前项目的“简洁胶囊/卡片”风格
- */
+// BaseInput（输入框）
 
 const props = withDefaults(
   defineProps<{

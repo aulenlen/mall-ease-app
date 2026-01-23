@@ -45,7 +45,6 @@
         <slot />
       </scroll-view>
 
-      <!-- Footer：常用于“重置/确定”等固定操作 -->
       <view v-if="$slots.footer" class="base-sheet__footer">
         <slot name="footer" />
       </view>
@@ -57,14 +56,7 @@
 import { computed, ref, watch, nextTick, useSlots } from 'vue'
 import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
 
-/**
- * BaseSheet（底部弹层）
- *
- * 设计目标：
- * - 只负责通用弹层能力：遮罩、动画、下滑关闭、内容滚动（SRP）
- * - 业务 UI（筛选内容、按钮文案等）由 slot 注入（OCP）
- * - 把“手势区域”限制在顶部把手，避免与内容滚动打架（KISS）
- */
+// BaseSheet（弹层）
 
 const TRANSITION_MS = 280
 
@@ -73,19 +65,8 @@ const props = withDefaults(
     open: boolean
     title?: string
     maxHeightRatio?: number
-    /**
-     * 是否固定弹层高度为 maxHeightRatio 对应的高度。
-     * - true：面板高度恒定，内容在内部滚动（适合“筛选面板”这类内容会动态变化的场景，避免打开时高度闪变）
-     * - false：面板高度随内容自适应（默认）
-     */
     fixedHeight?: boolean
-    /**
-     * 弹层出现位置：
-     * - bottom：底部上滑（默认）
-     * - right：右侧抽屉（用于“筛选面板”等场景）
-     */
     placement?: 'bottom' | 'right'
-    /** 右侧抽屉宽度比例（0~1），仅 placement=right 生效 */
     maxWidthRatio?: number
     zIndex?: number
     closeOnMask?: boolean
@@ -116,14 +97,9 @@ const emit = defineEmits<{
 const slots = useSlots()
 const hasFooter = computed(() => !!slots.footer)
 
-// --- State Definitions (Moved to top) ---
-
-// 控制 DOM 是否存在
 const rendered = ref(props.open)
-// 控制 CSS 动画类名 (is-open)
 const isVisible = ref(props.open)
 
-// 下滑关闭（只绑定到顶部把手区域）
 const startY = ref(0)
 const dragOffsetY = ref(0)
 const isDragging = ref(false)

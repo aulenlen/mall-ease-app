@@ -15,14 +15,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-/**
- * BaseIconButton
- *
- * 设计目标：
- * - 收口全项目“图标按钮”的点击区域/圆角/按压态（DRY / KISS）
- * - 业务侧只依赖 Base 组件（DIP），避免到处手写 .icon-btn/.action-btn/.toggle-btn
- * - 仅暴露当前项目需要的最小参数（YAGNI / ISP）
- */
+// BaseIconButton（图标按钮）
 
 const props = withDefaults(
   defineProps<{
@@ -30,7 +23,6 @@ const props = withDefaults(
     radius?: string | number
     bgColor?: string
     activeBgColor?: string
-    /** 按压时缩放比例（1 表示不缩放） */
     pressedScale?: number
     disabled?: boolean
   }>(),

@@ -183,11 +183,7 @@ type ProductPreview = {
   brandName?: string
 }
 
-/**
- * 打开商品详情（供列表点击/搜索结果复用）
- * - KISS：优先展示列表已有信息，再异步补全真实详情
- * - DRY：Home 推荐列表与搜索结果共用一套打开逻辑
- */
+// 打开商品详情（供列表点击/搜索结果复用）
 const openProductDetail = async (preview: ProductPreview) => {
   if (!preview?.spuId) return
 

@@ -121,7 +121,6 @@
 
         <!-- 折叠信息面板 -->
         <view class="accordion-section">
-          <!-- 用 uview-plus 的 up-collapse 承担折叠逻辑与动画，避免手写状态切换（DRY / KISS） -->
           <up-collapse
             :value="activeAccordion"
             accordion

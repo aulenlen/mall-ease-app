@@ -1,10 +1,11 @@
 <template>
   <view class="king-kong-area">
     <view class="grid-container">
-      <view 
+      <BasePressable
         v-for="item in categories" 
         :key="item.id"
         class="grid-item"
+        :pressed-scale="0.98"
         @click="$emit('click', item)"
       >
         <BaseIconButton
@@ -13,12 +14,12 @@
           radius="12px"
           bg-color="transparent"
           active-bg-color="rgba(0, 0, 0, 0.04)"
-          :pressed-scale="0.95"
+          :pressed-scale="1"
         >
           <IconifyIcon :icon="item.icon" :size="28" color="#1a1a1a" />
         </BaseIconButton>
         <text class="grid-text">{{ item.name }}</text>
-      </view>
+      </BasePressable>
     </view>
   </view>
 </template>
@@ -27,6 +28,7 @@
 import type { HomeCategoryVO } from '@/api/home.types';
 import { IconifyIcon } from '@/components/common';
 import BaseIconButton from '@/components/base/BaseIconButton.vue';
+import BasePressable from '@/components/base/BasePressable.vue';
 
 defineProps({
   categories: {

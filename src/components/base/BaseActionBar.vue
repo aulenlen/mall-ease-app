@@ -9,23 +9,13 @@
 </template>
 
 <script setup lang="ts">
-/**
- * BaseActionBar（底部操作条）
- *
- * 设计目标：
- * - 统一底部操作区的安全区/间距/背景/分割线（DRY）
- * - 业务只关心“放什么按钮”，不关心不同端的 safe-area 细节（SRP / DIP）
- */
+// BaseActionBar（底部操作条）
 
 withDefaults(
   defineProps<{
-    /** 是否固定在底部（部分页面在 flex 布局底部即可，不需要 fixed） */
     fixed?: boolean
-    /** 外层层级控制（少数 Overlay 场景需要提高层级） */
     zIndex?: number
-    /** 背景风格 */
     mode?: 'solid' | 'glass'
-    /** 密度：用于在不牺牲 safe-area 的前提下，微调操作条“肉眼高度” */
     density?: 'regular' | 'compact'
   }>(),
   {
