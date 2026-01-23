@@ -30,6 +30,8 @@ const props = withDefaults(
     radius?: string | number
     bgColor?: string
     activeBgColor?: string
+    /** 按压时缩放比例（1 表示不缩放） */
+    pressedScale?: number
     disabled?: boolean
   }>(),
   {
@@ -37,6 +39,7 @@ const props = withDefaults(
     radius: '9999px',
     bgColor: 'transparent',
     activeBgColor: 'rgba(0, 0, 0, 0.04)',
+    pressedScale: 1,
     disabled: false
   }
 )
@@ -52,7 +55,8 @@ const wrapperStyle = computed<Record<string, string>>(() => ({
   height: toCssSize(props.size),
   borderRadius: toCssSize(props.radius),
   '--base-icon-button-bg': props.bgColor,
-  '--base-icon-button-active-bg': props.activeBgColor
+  '--base-icon-button-active-bg': props.activeBgColor,
+  '--base-icon-button-pressed-scale': String(props.pressedScale)
 }))
 
 const handleClick = (event: any) => {
@@ -68,10 +72,12 @@ const handleClick = (event: any) => {
   justify-content: center;
   background-color: var(--base-icon-button-bg);
   cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 .base-icon-button--active {
   background-color: var(--base-icon-button-active-bg);
+  transform: scale(var(--base-icon-button-pressed-scale));
 }
 
 .is-disabled {

@@ -2,6 +2,9 @@
   <view
     class="base-search-pill"
     :class="[`is-${tone}`, `is-${size}`]"
+    hover-class="base-search-pill--pressed"
+    :hover-start-time="0"
+    :hover-stay-time="70"
     @click="emit('click')"
   >
     <AppIcon name="search" :size="iconSize" :color="iconColor" />
@@ -82,15 +85,15 @@ const placeholderColor = computed(() => {
     background-color: rgba(255, 255, 255, 0.16);
   }
 
-  &:active {
+  &.base-search-pill--pressed {
     transform: scale(0.99);
   }
 
-  &.is-light:active {
+  &.is-light.base-search-pill--pressed {
     background-color: $theme-gray-100;
   }
 
-  &.is-dark:active {
+  &.is-dark.base-search-pill--pressed {
     background-color: rgba(255, 255, 255, 0.22);
   }
 }

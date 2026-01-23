@@ -31,7 +31,15 @@
           <AppIcon name="x" :size="12" color="#fff" />
         </BaseIconButton>
       </view>
-      <text class="cancel-btn" @click="handleClose">取消</text>
+      <BaseTextButton
+        padding="0"
+        font-size="28rpx"
+        font-weight="700"
+        color="#1a1a1a"
+        @click="handleClose"
+      >
+        取消
+      </BaseTextButton>
     </view>
 
     <!-- 筛选工具栏 (新) -->
@@ -74,10 +82,17 @@
           <AppIcon :name="viewMode === 'list' ? 'layout-grid' : 'list'" :size="18" color="#333" />
         </BaseIconButton>
         <!-- 筛选按钮 -->
-        <view class="action-btn filter-btn" @click="toggleFilterSheet" :class="{ active: isFilterOpen || hasActiveFilters }">
-          <text>筛选</text>
+        <BasePillButton
+          height="64rpx"
+          radius="8rpx"
+          padding="0 16rpx"
+          bg-color="var(--app-field-bg)"
+          :active="isFilterOpen || hasActiveFilters"
+          @click="toggleFilterSheet"
+        >
+          <text class="filter-pill-label">筛选</text>
           <AppIcon name="filter" :size="14" :color="isFilterOpen || hasActiveFilters ? '#fff' : '#333'" />
-        </view>
+        </BasePillButton>
       </view>
     </view>
 
@@ -180,9 +195,11 @@
       <view class="filter-group" v-if="filterCategories.length">
         <view class="group-header">
           <text class="group-title">品类</text>
-          <view
+          <BaseTextButton
             v-if="filterCategories.length > 8"
-            class="expand-btn"
+            font-size="22rpx"
+            color="#999999"
+            padding="8rpx"
             @click="toggleGroupExpansion('category')"
           >
             <text>{{ expandedGroups['category'] ? '收起' : '更多' }}</text>
@@ -192,7 +209,7 @@
               color="#999"
               :style="{ transform: expandedGroups['category'] ? 'rotate(180deg)' : 'rotate(0)' }"
             />
-          </view>
+          </BaseTextButton>
         </view>
         <view class="chip-grid">
           <BaseChip
@@ -210,9 +227,11 @@
       <view class="filter-group" v-if="filterBrands && filterBrands.length">
         <view class="group-header">
           <text class="group-title">品牌</text>
-          <view
+          <BaseTextButton
             v-if="filterBrands.length > 8"
-            class="expand-btn"
+            font-size="22rpx"
+            color="#999999"
+            padding="8rpx"
             @click="toggleGroupExpansion('brands')"
           >
             <text>{{ expandedGroups['brands'] ? '收起' : '更多' }}</text>
@@ -222,7 +241,7 @@
               color="#999"
               :style="{ transform: expandedGroups['brands'] ? 'rotate(180deg)' : 'rotate(0)' }"
             />
-          </view>
+          </BaseTextButton>
         </view>
         <view class="chip-grid">
           <BaseChip
@@ -240,9 +259,11 @@
       <view v-for="attr in filterAttrs" :key="attr.attrId" class="filter-group">
         <view class="group-header">
           <text class="group-title">{{ attr.attrName }}</text>
-          <view
+          <BaseTextButton
             v-if="attr.values.length > 8"
-            class="expand-btn"
+            font-size="22rpx"
+            color="#999999"
+            padding="8rpx"
             @click="toggleGroupExpansion(getAttrGroupKey(attr.attrId))"
           >
             <text>{{ expandedGroups[getAttrGroupKey(attr.attrId)] ? '收起' : '更多' }}</text>
@@ -252,7 +273,7 @@
               color="#999"
               :style="{ transform: expandedGroups[getAttrGroupKey(attr.attrId)] ? 'rotate(180deg)' : 'rotate(0)' }"
             />
-          </view>
+          </BaseTextButton>
         </view>
         <view class="chip-grid">
           <BaseChip
@@ -295,9 +316,9 @@
         <view v-if="searchHistory.length" class="section">
           <view class="section-header">
             <text class="section-title">最近搜索</text>
-            <view class="section-action" @click="clearHistory">
+            <BaseIconButton size="56rpx" radius="9999px" @click="clearHistory">
               <AppIcon name="trash-2" :size="14" color="#999" />
-            </view>
+            </BaseIconButton>
           </view>
           <view class="chip-grid">
             <BaseChip
@@ -357,9 +378,15 @@
             <view class="product-info">
               <view class="info-header">
                 <text class="category-tag">{{ product.categoryName || '精选' }}</text>
-                <view class="action-icon" @click.stop="">
+                <BaseIconButton
+                  size="40rpx"
+                  radius="9999px"
+                  bg-color="transparent"
+                  active-bg-color="rgba(0, 0, 0, 0.06)"
+                  @click.stop=""
+                >
                   <AppIcon name="heart" :size="14" color="#999" />
-                </view>
+                </BaseIconButton>
               </view>
               <text class="product-name">
                 <template v-for="(part, idx) in highlightName(product.name)" :key="idx">
@@ -372,9 +399,16 @@
                     <text class="price">{{ product.minPrice }}</text>
                     <text class="original-price" v-if="product.minPrice < 500">¥{{ (product.minPrice * 1.2).toFixed(0) }}</text>
                  </view>
-                  <view class="cart-btn" @click.stop="">
+                  <BaseIconButton
+                    size="56rpx"
+                    radius="28rpx"
+                    bg-color="#000"
+                    active-bg-color="#111"
+                    :pressed-scale="0.95"
+                    @click.stop=""
+                  >
                      <AppIcon name="shopping-bag" :size="14" color="#fff" />
-                  </view>
+                  </BaseIconButton>
               </view>
             </view>
           </view>
@@ -382,10 +416,11 @@
 
         <!-- 双列网格视图 -->
         <view v-if="filteredProducts.length && viewMode === 'grid'" class="result-grid">
-          <view
+          <BasePressable
             v-for="product in filteredProducts"
             :key="product.spuId"
             class="grid-item"
+            :pressed-scale="0.98"
             @click="selectProduct(product)"
           >
             <view class="grid-image-wrapper">
@@ -395,9 +430,17 @@
               <view v-if="product._matchType === 'spec'" class="tag-badge match">规格匹配</view>
               
               <!-- 右上角收藏 -->
-              <view class="like-btn" @click.stop="">
+              <BaseIconButton
+                class="grid-like"
+                size="56rpx"
+                radius="9999px"
+                bg-color="rgba(255, 255, 255, 0.9)"
+                active-bg-color="rgba(255, 255, 255, 1)"
+                :pressed-scale="0.95"
+                @click.stop=""
+              >
                 <AppIcon name="heart" :size="14" color="#333" />
-              </view>
+              </BaseIconButton>
             </view>
             <view class="grid-info">
               <view class="brand-row">
@@ -407,12 +450,19 @@
               <text class="grid-name">{{ product.name }}</text>
               <view class="grid-bottom">
                  <text class="grid-price">¥{{ product.minPrice }}</text>
-                  <view class="add-btn" @click.stop="">
+                  <BaseIconButton
+                    class="grid-add"
+                    size="48rpx"
+                    radius="9999px"
+                    bg-color="#000"
+                    active-bg-color="#111"
+                    @click.stop=""
+                  >
                    <AppIcon name="plus" :size="14" color="#fff" />
-                  </view>
+                  </BaseIconButton>
               </view>
             </view>
-          </view>
+          </BasePressable>
         </view>
 
       </view>
@@ -426,9 +476,17 @@
           <text class="empty-hint">
             {{ isLoadFailed ? '网络异常，请稍后重试' : (query || hasActiveFilters || isSearchMode ? '试试调整筛选条件或换个关键词' : '可以尝试下拉刷新') }}
           </text>
-          <text class="clear-all-btn" @click="isLoadFailed ? retryLoad() : clearFilters()">
+          <BaseTextButton
+            class="empty-action"
+            padding="0"
+            font-size="24rpx"
+            font-weight="700"
+            color="#000"
+            underline
+            @click="isLoadFailed ? retryLoad() : clearFilters()"
+          >
             {{ isLoadFailed ? '点击重试' : (hasActiveFilters ? '清空筛选' : '刷新') }}
-          </text>
+          </BaseTextButton>
         </view>
       </template>
     </z-paging>
@@ -446,6 +504,8 @@ import BaseChip from '@/components/base/BaseChip.vue'
 import BaseSheet from '@/components/base/BaseSheet.vue'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import BasePillButton from '@/components/base/BasePillButton.vue'
+import BaseTextButton from '@/components/base/BaseTextButton.vue'
+import BasePressable from '@/components/base/BasePressable.vue'
 import { searchProducts, getHotSearches } from '@/api/search'
 import type { SearchProductVO, ActiveFilters, SearchRequest, SearchFilterVO } from '@/api/search.types'
 import type { HomeRecommendVO } from '@/api/home.types'
@@ -1255,21 +1315,7 @@ watch(() => props.visible, async (val) => {
   min-width: 0;
 }
 
-.clear-btn {
-  width: 32rpx;
-  height: 32rpx;
-  background: #999;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 
-.cancel-btn {
-  font-size: 28rpx;
-  font-weight: 700;
-  color: #1a1a1a;
-}
 
 // 内容滚动区
 .content-scroll {
@@ -1302,8 +1348,11 @@ watch(() => props.visible, async (val) => {
   color: #1a1a1a;
 }
 
-.section-action {
-  padding: 8rpx;
+
+// 筛选按钮文字（与图标保持一致的“紧凑工具栏”字号）
+.filter-pill-label {
+  font-size: 24rpx;
+  color: inherit;
 }
 
 // 标签列表
@@ -1319,20 +1368,6 @@ watch(() => props.visible, async (val) => {
 .result-count {
   font-size: 24rpx;
   color: $app-text-muted;
-}
-
-.view-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12rpx;
-  margin: -12rpx;
-  border-radius: 8rpx;
-  transition: background 0.2s;
-
-  &:active {
-    background: var(--app-field-bg);
-  }
 }
 
 .result-list {
@@ -1458,20 +1493,6 @@ watch(() => props.visible, async (val) => {
   margin-left: 8rpx;
 }
 
-.cart-btn {
-  width: 56rpx;
-  height: 56rpx;
-  background: #000;
-  border-radius: 28rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  
-  &:active {
-    transform: scale(0.95);
-  }
-}
-
 // 空状态
 .empty-state {
   display: flex;
@@ -1495,13 +1516,8 @@ watch(() => props.visible, async (val) => {
   color: #ccc;
 }
 
-.clear-all-btn {
+.empty-action {
   margin-top: 32rpx;
-  font-size: 24rpx;
-  font-weight: 700;
-  color: #000;
-  border-bottom: 2rpx solid #000;
-  padding-bottom: 4rpx;
 }
 
 // 筛选工具栏
@@ -1606,28 +1622,7 @@ watch(() => props.visible, async (val) => {
   gap: 16rpx;
 }
 
-.action-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 64rpx;
-  height: 64rpx;
-  border-radius: 8rpx;
-  background: $theme-surface-100;
-  
-  &.filter-btn {
-    width: auto;
-    padding: 0 16rpx;
-    gap: 8rpx;
-    font-size: 24rpx;
-    color: $app-text-strong;
-    
-    &.active {
-      background: #000;
-      color: #fff;
-    }
-  }
-}
+
 
 .drawer-title {
   font-size: 32rpx;
@@ -1661,14 +1656,7 @@ watch(() => props.visible, async (val) => {
   display: block;
 }
 
-.expand-btn {
-  display: flex;
-  align-items: center;
-  gap: 4rpx;
-  font-size: 22rpx;
-  color: $app-text-muted;
-  padding: 8rpx;
-}
+
 
 .price-inputs {
   display: flex;
@@ -1715,11 +1703,6 @@ watch(() => props.visible, async (val) => {
   background: $app-surface;
   border-radius: 12rpx;
   overflow: hidden;
-  transition: transform 0.2s;
-
-  &:active {
-    transform: scale(0.98);
-  }
 }
 
 .grid-image-wrapper {
@@ -1729,6 +1712,12 @@ watch(() => props.visible, async (val) => {
   padding-bottom: 100%;
   background: var(--app-field-bg);
   overflow: hidden;
+}
+
+.grid-like {
+  position: absolute;
+  top: 12rpx;
+  right: 12rpx;
 }
 
 .grid-image {
@@ -1786,6 +1775,17 @@ watch(() => props.visible, async (val) => {
 }
 
 // 颜色筛选网格
+.grid-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+
+.grid-add {
+  flex-shrink: 0;
+}
+
 .color-grid {
   display: flex;
   flex-wrap: wrap;

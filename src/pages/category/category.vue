@@ -25,10 +25,12 @@
             <h3 class="section-title italic">全部分类</h3>
             <div v-if="loading" class="loading-text">加载中...</div>
             <div v-else class="category-grid">
-              <div 
+              <BasePressable
                 v-for="(cat, idx) in categoryList" 
                 :key="cat.id" 
                 class="category-card"
+                :pressed-scale="1"
+                :pressed-opacity="0.9"
                 @click="selectedCategory = idx + 1"
               >
                 <div class="card-header">
@@ -56,7 +58,7 @@
                     </div>
                   </template>
                 </div>
-              </div>
+              </BasePressable>
             </div>
           </div>
 
@@ -106,9 +108,16 @@
                     <p class="prod-desc">{{ product.subTitle || product.brandName || '精选好物' }}</p>
                     <div class="prod-bottom">
                       <span class="prod-price">¥{{ product.minPrice }}</span>
-                      <div class="add-btn" @click.stop>
-                        <span class="iconify" data-icon="ep:plus" style="font-size: 14px;"></span>
-                      </div>
+                      <BaseIconButton
+                        class="add-btn"
+                        size="24px"
+                        radius="9999px"
+                        bg-color="#000"
+                        active-bg-color="#111"
+                        @click.stop
+                      >
+                        <span class="iconify" data-icon="ep:plus" style="font-size: 14px; color: #fff;"></span>
+                      </BaseIconButton>
                     </div>
                   </div>
                 </div>
@@ -137,6 +146,8 @@ import { getCategoryTree } from '@/api/category';
 import type { CategoryTreeVO } from '@/api/category.types';
 import type { HomeRecommendVO } from '@/api/home.types';
 import { IconifyIcon } from '@/components/common';
+import BaseIconButton from '@/components/base/BaseIconButton.vue';
+import BasePressable from '@/components/base/BasePressable.vue';
 import ProductDetailView from '@/components/ui/ProductDetailView.vue';
 import type { ProductDetail, RecommendProduct, ProductVO } from '@/api/product.types';
 import { getProductDetail, extractSpecOptions } from '@/api/product.api';
@@ -543,10 +554,6 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
       background-color: $theme-gray-50;
       padding: 12px;
       transition: all 0.3s;
-      
-      &:active {
-        opacity: 0.9;
-      }
 
       .card-header {
         margin-bottom: 8px;
@@ -785,23 +792,7 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
             color: $theme-black;
           }
           
-          .add-btn {
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            background-color: transparent;
-            border: 1px solid $theme-gray-200;
-            color: $theme-black;
-            padding: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            
-            &:active {
-              background-color: $theme-black;
-              color: white;
-            }
-          }
+
         }
       }
     }

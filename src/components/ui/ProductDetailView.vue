@@ -78,18 +78,23 @@
               Color: <text class="spec-value">{{ selectedSpecName }}</text>
             </text>
             <view class="color-options">
-              <view
+              <BaseIconButton
                 v-for="(spec, idx) in product.specs"
                 :key="idx"
                 class="color-btn"
                 :class="{ active: selectedSpec === idx }"
+                size="64rpx"
+                radius="9999px"
+                bg-color="transparent"
+                active-bg-color="transparent"
+                :pressed-scale="0.95"
                 @click="selectedSpec = idx"
               >
                 <view
                   class="color-inner"
                   :style="getColorStyle(spec.colorHex)"
                 />
-              </view>
+              </BaseIconButton>
             </view>
           </view>
 
@@ -237,14 +242,14 @@
 
     <!-- 底部操作栏 -->
     <BaseActionBar class="bottom-bar" density="compact">
-      <view class="favorite-action" @click="toggleFavorite">
+      <BaseTextButton class="favorite-action" @click="toggleFavorite">
         <AppIcon
           name="heart"
           :size="20"
           color="#000"
         />
         <text class="action-label">Save</text>
-      </view>
+      </BaseTextButton>
       <view class="bar-divider" />
       <BaseButton
         variant="primary"
@@ -264,6 +269,8 @@ import AppIcon from './AppIcon.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseActionBar from '@/components/base/BaseActionBar.vue'
 import BaseChip from '@/components/base/BaseChip.vue'
+import BaseIconButton from '@/components/base/BaseIconButton.vue'
+import BaseTextButton from '@/components/base/BaseTextButton.vue'
 import type { ProductDetail, RecommendProduct } from '@/api/product.types'
 import { getColorHex, isGradient } from '@/utils/color'
 import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
@@ -567,14 +574,7 @@ watch(() => props.visible, (val) => {
 }
 
 .color-btn {
-  width: 64rpx;
-  height: 64rpx;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.3s;
-
+  transition: box-shadow 0.15s ease;
   &.active {
     box-shadow: 0 0 0 4rpx #fff, 0 0 0 6rpx #000;
   }

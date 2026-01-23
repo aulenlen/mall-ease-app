@@ -6,7 +6,7 @@
     </view>
     
     <view class="content-box group">
-        <view class="card" @click="$emit('click', editorial)">
+        <BasePressable class="card" :pressed-scale="1" @click="$emit('click', editorial)">
             <!-- Image Area -->
             <view class="img-container">
                 <image 
@@ -25,7 +25,7 @@
                     <text class="read-text">Read Story</text>
                 </view>
             </view>
-        </view>
+        </BasePressable>
     </view>
   </view>
 </template>
@@ -33,6 +33,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { HomeEditorialVO } from '@/api/home.types';
+import BasePressable from '@/components/base/BasePressable.vue';
 
 const props = defineProps<{
   editorial?: HomeEditorialVO
@@ -106,7 +107,7 @@ const displayTitle = computed(() => {
 }
 
 /* Hover effect usually not applicable on touch, but good for structure */
-.card:active .card-img {
+.card.base-pressable--pressed .card-img {
     transform: scale(1.05);
 }
 

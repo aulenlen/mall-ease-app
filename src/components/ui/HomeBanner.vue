@@ -27,9 +27,18 @@
             <view class="title-box">
               <text class="main-title">静谧暖阳</text>
             </view>
-            <view class="cta-btn" hover-class="cta-btn-hover">
+            <BasePillButton
+              class="banner-cta"
+              height="auto"
+              padding="12px 24px"
+              radius="0"
+              bg-color="#ffffff"
+              active-bg-color="#000000"
+              color="#000000"
+              active-color="#ffffff"
+            >
               <text class="btn-text">EXPLORE</text>
-            </view>
+            </BasePillButton>
           </view>
         </view>
       </swiper-item>
@@ -50,6 +59,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import type { HomeBannerVO } from '@/api/home.types';
+import BasePillButton from '@/components/base/BasePillButton.vue';
 
 defineProps({
   banners: {
@@ -147,24 +157,10 @@ const onChange = (e: any) => {
   letter-spacing: 0.05em;
 }
 
-.cta-btn {
+.banner-cta {
   /* 仅让 CTA 居中，不影响标题/Tag 的左对齐排版 */
   align-self: center;
-  background-color: $app-surface;
-  color: #000;
-  border-radius: 0;
-  padding: 12px 24px;
   line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  border: none;
-}
-
-.cta-btn-hover {
-  background-color: $theme-black;
-  color: #fff;
 }
 
 .btn-text {

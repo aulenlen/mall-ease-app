@@ -7,9 +7,16 @@
         class="grid-item"
         @click="$emit('click', item)"
       >
-        <view class="icon-box">
-           <IconifyIcon :icon="item.icon" :size="28" color="#1a1a1a" />
-        </view>
+        <BaseIconButton
+          class="icon-box"
+          size="48px"
+          radius="12px"
+          bg-color="transparent"
+          active-bg-color="rgba(0, 0, 0, 0.04)"
+          :pressed-scale="0.95"
+        >
+          <IconifyIcon :icon="item.icon" :size="28" color="#1a1a1a" />
+        </BaseIconButton>
         <text class="grid-text">{{ item.name }}</text>
       </view>
     </view>
@@ -19,6 +26,7 @@
 <script setup lang="ts">
 import type { HomeCategoryVO } from '@/api/home.types';
 import { IconifyIcon } from '@/components/common';
+import BaseIconButton from '@/components/base/BaseIconButton.vue';
 
 defineProps({
   categories: {
@@ -50,17 +58,7 @@ defineEmits(['click']);
 }
 
 .icon-box {
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   margin-bottom: 8px;
-  transition: transform 0.2s ease;
-  
-  &:active {
-    transform: scale(0.95);
-  }
 }
 
 .grid-text {
