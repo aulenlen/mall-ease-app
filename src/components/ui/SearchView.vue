@@ -398,9 +398,9 @@
               </text>
               <view class="product-bottom">
                  <view class="price-row">
-                    <text class="currency">¥</text>
+                    <text class="currency">￥</text>
                     <text class="price">{{ product.minPrice }}</text>
-                    <text class="original-price" v-if="product.minPrice < 500">¥{{ (product.minPrice * 1.2).toFixed(0) }}</text>
+                    <text class="original-price" v-if="product.minPrice < 500">￥{{ (product.minPrice * 1.2).toFixed(0) }}</text>
                  </view>
                   <BaseIconButton
                     size="56rpx"
@@ -452,7 +452,7 @@
               </view>
               <text class="grid-name">{{ product.name }}</text>
               <view class="grid-bottom">
-                 <text class="grid-price">¥{{ product.minPrice }}</text>
+                 <text class="grid-price">￥{{ product.minPrice }}</text>
                   <BaseIconButton
                     class="grid-add"
                     size="48rpx"
@@ -500,6 +500,7 @@
 import { ref, computed, watch, nextTick } from 'vue'
 import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
 import { toast, toastSuccess } from '@/utils/feedback'
+import { useCartStore } from '@/stores/cart'
 import AppIcon from './AppIcon.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -510,6 +511,7 @@ import BasePillButton from '@/components/base/BasePillButton.vue'
 import BaseTextButton from '@/components/base/BaseTextButton.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import { searchProducts, getHotSearches } from '@/api/search'
+import { convertHomeRecommendToSearchProduct } from '@/api/search.mapper'
 import type { SearchProductVO, ActiveFilters, SearchRequest, SearchFilterVO } from '@/api/search.types'
 import type { HomeRecommendVO } from '@/api/home.types'
 
@@ -563,6 +565,8 @@ const DEFAULT_RECOMMEND_LIMIT = 10
 // 视图模式: 'grid' 双列 | 'list' 单列
 const viewMode = ref<'list' | 'grid'>('grid')
 
+const cart = useCartStore()
+
 const favoriteSpuIds = ref<Set<number>>(new Set())
 const isFavorite = (spuId: number) => favoriteSpuIds.value.has(Number(spuId))
 
@@ -584,6 +588,7 @@ const toggleFavorite = (product: SearchProductVO) => {
 const quickAddToCart = (product: SearchProductVO) => {
   const spuId = Number(product.spuId)
   if (!spuId) return
+  cart.addFromProductCard(product, 1)
   toastSuccess('已加入购物车')
 }
 
@@ -906,7 +911,7 @@ const selectedGroups = computed<SelectedGroup[]>(() => {
       items: [
         {
           key: 'price',
-          label: `¥${min}-¥${maxLabel}`,
+          label: `￥${min}-￥${maxLabel}`,
           onRemove: () => { void removeActivePrice() }
         }
       ]
@@ -956,21 +961,6 @@ watch(
   }
 )
 
-const mapRecommendToSearchProduct = (item: HomeRecommendVO): SearchProductVO => ({
-  spuId: item.spuId,
-  name: item.name,
-  subTitle: item.subTitle,
-  pic: item.pic,
-  categoryId: item.categoryId ?? 0,
-  categoryPath: item.categoryPath,
-  categoryName: '精选',
-  brandName: item.brandName,
-  minPrice: item.minPrice,
-  maxPrice: item.maxPrice,
-  sale: item.sale,
-  isNew: item.isNew
-})
-
 // 分页查询（z-paging 驱动）
 const queryList = async (pageNo: number, pageSize: number) => {
   const currentSessionId = searchSessionId
@@ -986,7 +976,7 @@ const queryList = async (pageNo: number, pageSize: number) => {
 
       // 方案2：复用父组件传入的首页推荐数据，避免搜索页再请求 /home/index
       const recommendList = (props.homeRecommendProducts ?? []).slice(0, DEFAULT_RECOMMEND_LIMIT)
-      const list = recommendList.map(mapRecommendToSearchProduct)
+      const list = recommendList.map(convertHomeRecommendToSearchProduct)
 
       totalProducts.value = list.length
       availableFilters.value = {}
@@ -1506,7 +1496,7 @@ watch(() => props.visible, async (val) => {
 .price {
   font-size: 32rpx;
   font-weight: 700;
-  font-family: Georgia, serif;
+  @include app-price-text;
 }
 
 .original-price {
@@ -1793,7 +1783,7 @@ watch(() => props.visible, async (val) => {
   font-size: 28rpx;
   font-weight: 700;
   color: #1a1a1a;
-  font-family: Georgia, serif;
+  @include app-price-text;
   margin-top: 4rpx;
 }
 

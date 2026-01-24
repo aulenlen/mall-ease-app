@@ -108,7 +108,7 @@
                     <h4 class="prod-title">{{ product.name }}</h4>
                     <p class="prod-desc">{{ product.subTitle || product.brandName || '精选好物' }}</p>
                     <div class="prod-bottom">
-                      <span class="prod-price">¥{{ product.minPrice }}</span>
+                      <span class="prod-price">￥{{ product.minPrice }}</span>
                       <BaseIconButton
                         class="add-btn"
                         size="24px"
@@ -145,16 +145,18 @@
 import { ref, computed, onMounted } from 'vue';
 import { getCategoryTree } from '@/api/category';
 import type { CategoryTreeVO } from '@/api/category.types';
+import { buildSidebarCategories, convertToCategoryDetailViewData, type CategoryDetailViewData } from '@/api/category.mapper';
 import type { HomeRecommendVO } from '@/api/home.types';
 import { IconifyIcon } from '@/components/common';
 import BaseIconButton from '@/components/base/BaseIconButton.vue';
 import BasePressable from '@/components/base/BasePressable.vue';
 import ProductDetailView from '@/components/ui/ProductDetailView.vue';
-import type { ProductDetail, RecommendProduct, ProductVO } from '@/api/product.types';
-import { getProductDetail, extractSpecOptions } from '@/api/product.api';
+import type { ProductDetail, RecommendProduct } from '@/api/product.types';
+import { getProductDetail } from '@/api/product.api';
+import { convertToProductDetail, createProductDetailPreview } from '@/api/product.mapper';
 import { mockRecommendProducts } from '@/api/product.mock';
-import { getColorHex } from '@/utils/color';
 import { toast, toastSuccess } from '@/utils/feedback';
+import { useCartStore } from '@/stores/cart';
 const emit = defineEmits<{
   (e: 'scroll', ev: any): void
 }>()
@@ -163,6 +165,7 @@ const emit = defineEmits<{
 const selectedCategory = ref(0);
 const categoryList = ref<CategoryTreeVO[]>([]);
 const loading = ref(true);
+const cart = useCartStore();
 
 // 商品详情状态
 const showProductDetail = ref(false);
@@ -188,215 +191,34 @@ const handleScroll = (e: any) => {
 }
 
 // --- Computed ---
-/**
- * 侧边栏分类列表
- * 第一项为"全部分类"，后续为一级分类
- */
-const sidebarItems = computed(() => {
-  const allCategory = { id: 'all', name: '全部分类' };
-  return [allCategory, ...categoryList.value.map(c => ({ id: c.id, name: c.name }))];
-});
+const sidebarItems = computed(() => buildSidebarCategories(categoryList.value))
 
-/**
- * 当前选中分类的详情数据
- * 用于右侧内容区展示
- */
-const currentCategoryData = computed(() => {
-  if (selectedCategory.value === 0 || categoryList.value.length === 0) {
-    return null;
-  }
-  const category = categoryList.value[selectedCategory.value - 1];
-  if (!category) return null;
+const currentCategoryData = computed<CategoryDetailViewData | null>(() => {
+  if (selectedCategory.value === 0) return null
 
-  return {
-    id: category.id,
-    name: category.name,
-    enName: category.name.toUpperCase(), // 使用分类名作为英文名
-    banner: category.image || getDefaultBanner(category),
-    season: 'NEW SEASON', // 默认标签
-    subs: (category.children || []).map(child => ({
-      id: child.id,
-      name: child.name,
-      // 图片数据：按 categoryId 匹配商品图 > image > icon
-      ...getChildCategoryImageData(child, category.recommends || [])
-    })),
-    recommends: category.recommends || []
-  };
-});
+  const cat = categoryList.value[selectedCategory.value - 1]
+  if (!cat) return null
 
-// --- Helper Functions ---
-/**
- * 判断字符串是否为图片 URL
- */
-function isImageUrl(str: string): boolean {
-  return str.startsWith('http://') || str.startsWith('https://') || str.startsWith('//');
-}
+  return convertToCategoryDetailViewData(cat)
+})
 
-/**
- * 获取子分类图片数据（具体分类视图）
- * 优先级：
- * 1. 按 categoryId 匹配的商品图
- * 2. 子分类的 image 字段
- * 3. 子分类的 icon（URL 或图标名）
- */
-function getChildCategoryImageData(
-  child: CategoryTreeVO, 
-  parentRecommends: import('@/api/home.types').HomeRecommendVO[]
-): { img?: string; iconName?: string } {
-  // 1. 按 categoryId 匹配商品图
-  const matchedProduct = parentRecommends.find(p => p.categoryId === child.id);
-  if (matchedProduct && matchedProduct.pic) {
-    return { img: matchedProduct.pic };
-  }
-  
-  // 2. 使用子分类的 image 字段
-  if (child.image) {
-    return { img: child.image };
-  }
-  
-  // 3. 使用 icon 字段
-  if (child.icon) {
-    if (isImageUrl(child.icon)) {
-      return { img: child.icon };
-    }
-    return { iconName: child.icon };
-  }
-  
-  // 4. 最终备用：占位图
-  return { img: 'https://via.placeholder.com/200' };
-}
-
-/**
- * 获取分类预览图片（全部分类视图）
- * 优先级：商品图 > image > icon URL
- * 返回图片URL或空字符串（空字符串表示应使用图标）
- */
-function getPreviewImage(category: CategoryTreeVO): string {
-  // 1. 优先使用推荐商品图
-  if (category.recommends && category.recommends.length > 0 && category.recommends[0].pic) {
-    return category.recommends[0].pic;
-  }
-  // 2. 使用 image 字段
-  if (category.image) {
-    return category.image;
-  }
-  // 3. 如果 icon 是 URL，返回它
-  if (category.icon && isImageUrl(category.icon)) {
-    return category.icon;
-  }
-  // 4. 返回空字符串，让模板显示图标或占位图
-  return '';
-}
-
-/**
- * 获取默认 Banner 图
- * 如果分类没有 image，使用第一个推荐商品图
- */
-function getDefaultBanner(category: CategoryTreeVO): string {
-  if (category.recommends && category.recommends.length > 0) {
-    return category.recommends[0].pic;
-  }
-  return 'https://via.placeholder.com/600x300';
-}
-
-// --- API ---
-async function fetchCategoryData() {
+const fetchCategoryData = async () => {
   try {
-    loading.value = true;
-    const res = await getCategoryTree();
-    categoryList.value = res.data || [];
+    loading.value = true
+    const res = await getCategoryTree()
+    categoryList.value = res.data || []
+    if (selectedCategory.value > categoryList.value.length) selectedCategory.value = 0
   } catch (error) {
-    console.error('[Category] 获取分类数据失败:', error);
-    toast('加载失败');
+    console.error('[Category] 获取分类数据失败:', error)
+    toast('加载失败')
   } finally {
-    loading.value = false;
+    loading.value = false
   }
 }
 
-// --- Lifecycle ---
 onMounted(() => {
-  fetchCategoryData();
-});
-
-/**
- * 将 API 响应转换为 UI 层的 ProductDetail 结构
- * 注意：spuDetail 可能为 null（如返回3的情况）
- */
-function convertToProductDetail(vo: ProductVO): ProductDetail {
-  const { spuBasic, spuDetail, brand, category, skuList } = vo;
-  
-  // 提取规格选项
-  const specOptions = extractSpecOptions(skuList || []);
-  
-  // 找出颜色规格和尺码规格
-  const colorSpec = specOptions.find(s => s.name.includes('颜色') || s.name.includes('材质') || s.name.includes('Color'));
-  const sizeSpec = specOptions.find(s => s.name.includes('尺码') || s.name.includes('尺寸') || s.name.includes('规格') || s.name.includes('Size'));
-  
-  // 转换颜色规格为色块
-  const specs = (colorSpec?.values || ['默认']).map(name => ({
-    name,
-    colorHex: getColorHex(name)
-  }));
-  
-  // 尺码列表
-  const sizes = sizeSpec?.values || ['均码'];
-  
-  // 从 SKU 列表获取价格（当 spuDetail 为 null 时的备用方案）
-  const firstSkuPrice = skuList?.[0]?.price?.price || 0;
-  const minPrice = spuDetail?.minPrice ?? firstSkuPrice;
-  const maxPrice = spuDetail?.maxPrice ?? firstSkuPrice;
-  const totalSale = spuDetail?.totalSale ?? 0;
-  const totalStock = spuDetail?.totalStock;
-  
-  // 构建参数表
-  const params: Record<string, string> = {
-    '品牌': brand?.name || '自营',
-    '单位': spuBasic?.unit || '件',
-    '重量': spuBasic?.weight ? `${spuBasic.weight}g` : '-',
-    '总销量': totalSale ? `${totalSale}+` : '-'
-  };
-  
-  // 生成图文详情（如果后端没返回，使用默认样式）
-  const detailSections = [
-    {
-      type: 'header' as const,
-      img: spuBasic?.albumPicList?.[1] || spuBasic?.pic || '',
-      title: 'DESIGN PHILOSOPHY',
-      text: spuDetail?.detailTitle || 'Designed for the modern lifestyle.'
-    },
-    {
-      type: 'feature' as const,
-      img: spuBasic?.albumPicList?.[2] || spuBasic?.pic || '',
-      title: 'MATERIAL & CRAFTSMANSHIP',
-      text: spuDetail?.detailDesc || 'Premium quality materials and meticulous craftsmanship.'
-    }
-  ];
-  
-  return {
-    id: spuBasic?.id || 0,
-    name: spuBasic?.name || '',
-    price: minPrice,
-    originalPrice: skuList?.[0]?.price?.originalPrice,
-    images: spuBasic?.albumPicList?.length ? spuBasic.albumPicList : [spuBasic?.pic || ''],
-    description: spuBasic?.description || spuBasic?.subTitle || '精选好物',
-    categoryName: category?.name || '精选',
-    specs,
-    sizes,
-    params,
-    detailSections,
-    rating: 4.9,
-    reviewCount: totalSale,
-    skuList,
-    brandName: brand?.name,
-    subTitle: spuBasic?.subTitle,
-    minPrice,
-    maxPrice,
-    totalSale,
-    totalStock,
-    serviceList: spuDetail?.serviceList
-  };
-}
-
+  fetchCategoryData()
+})
 /**
  * 处理商品点击，调用真实 API 获取详情
  */
@@ -405,21 +227,15 @@ const handleProductClick = async (product: HomeRecommendVO) => {
     detailLoading.value = true;
     showProductDetail.value = true;
     
-    // 先显示基本信息，让用户感知加载中
-    selectedProductDetail.value = {
-      id: product.spuId,
+    selectedProductDetail.value = createProductDetailPreview({
+      spuId: product.spuId,
       name: product.name,
-      price: product.minPrice,
-      images: [product.pic],
-      description: product.subTitle || '加载中...',
+      minPrice: product.minPrice,
+      pic: product.pic,
+      subTitle: product.subTitle,
       categoryName: currentCategoryData.value?.name || '精选',
-      specs: [],
-      sizes: [],
-      params: {},
-      detailSections: [],
-      rating: 4.9,
-      reviewCount: 0
-    };
+      brandName: product.brandName
+    })
     
     // 调用真实 API
     const res = await getProductDetail(product.spuId);
@@ -436,12 +252,13 @@ const handleProductClick = async (product: HomeRecommendVO) => {
 };
 
 const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: string; qty: number }) => {
-  console.log('[Category] 加入购物车:', payload);
+  cart.addFromProductDetail(payload);
   toastSuccess('已加入购物车');
 };
 
 const quickAddToCart = (product: HomeRecommendVO) => {
   if (!product?.spuId) return
+  cart.addFromProductCard(product, 1)
   toastSuccess('已加入购物车');
 }
 </script>
@@ -787,7 +604,7 @@ const quickAddToCart = (product: HomeRecommendVO) => {
           margin-top: 8px;
           
           .prod-price {
-            font-family: $theme-font-serif;
+            @include app-price-text;
             font-weight: bold;
             font-size: 14px;
             color: $theme-black;

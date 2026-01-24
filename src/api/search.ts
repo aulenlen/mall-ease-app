@@ -4,8 +4,8 @@
  */
 import { post } from '@/utils/request'
 import { buildApiPath } from './api-config'
+import { convertToApiQuery } from './search.mapper'
 import type {
-    SpuSearchQuery,
     ProductSearchResultVO,
     SearchRequest,
     SearchProductVO
@@ -14,52 +14,6 @@ import { mockSearchProducts, mockHotSearches } from './search.mock'
 
 // 是否使用 Mock 数据（开发时可切换）
 const USE_MOCK = false
-
-/**
- * 将前端简化参数转换为后端 API 参数
- */
-function convertToApiQuery(params: SearchRequest): SpuSearchQuery {
-    const query: SpuSearchQuery = {
-        pageNum: params.pageNum || 1,
-        pageSize: params.pageSize || 20,
-        keyword: params.keyword,
-        categoryId: params.categoryId,
-        categoryPath: params.categoryPath,
-        minPrice: params.minPrice,
-        maxPrice: params.maxPrice,
-        attrValues: params.attrValues,
-        // 默认需要聚合筛选数据（方案B会在首屏/筛选变化时开启，翻页可关闭）
-        needAggregation: params.needAggregation ?? true
-    }
-
-    // 品牌ID：优先使用 brandIds，其次兼容 brandId
-    if (params.brandIds?.length) {
-        query.brandIds = params.brandIds
-    } else if (params.brandId) {
-        query.brandIds = [params.brandId]
-    }
-
-    // 排序类型：优先使用 sortType，其次兼容 sortBy/sortOrder
-    if (typeof params.sortType === 'number') {
-        query.sortType = params.sortType
-    } else if (params.sortBy) {
-        switch (params.sortBy) {
-            case 'sale':
-                query.sortType = 1 // 销量
-                break
-            case 'price':
-                query.sortType = params.sortOrder === 'desc' ? 3 : 2 // 价格降序/升序
-                break
-            case 'new':
-                query.sortType = 4 // 新品
-                break
-            default:
-                query.sortType = 0 // 综合
-        }
-    }
-
-    return query
-}
 
 /**
  * 搜索商品（真实 API）

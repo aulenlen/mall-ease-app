@@ -75,12 +75,13 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseIconButton from '@/components/base/BaseIconButton.vue';
 import ProductDetailView from '@/components/ui/ProductDetailView.vue';
 import { getHomeData } from '@/api/home';
-import { getProductDetail, extractSpecOptions } from '@/api/product.api';
+import { getProductDetail } from '@/api/product.api';
+import { convertToProductDetail, createProductDetailPreview, type ProductPreview } from '@/api/product.mapper';
 import type { HomeRecommendVO, HomePageVO } from '@/api/home.types';
-import type { ProductDetail, RecommendProduct, ProductVO } from '@/api/product.types';
+import type { ProductDetail, RecommendProduct } from '@/api/product.types';
 import { mockRecommendProducts } from '@/api/product.mock';
 import { toast, toastSuccess } from '@/utils/feedback';
-import { getColorHex } from '@/utils/color';
+import { useCartStore } from '@/stores/cart';
 
 // View Mode State
 const viewMode = ref<'grid' | 'list'>('grid');
@@ -129,6 +130,7 @@ const selectedProductDetail = ref<ProductDetail>({
   reviewCount: 0
 });
 const recommendProducts = ref<RecommendProduct[]>(mockRecommendProducts);
+const cart = useCartStore();
 
 // 加载首页数据
 const loadHomeData = async () => {
@@ -173,16 +175,6 @@ const queryList = async (pageNo: number, pageSize: number) => {
   (paging.value as any).complete([]);
 };
 
-type ProductPreview = {
-  spuId: number
-  name?: string
-  minPrice?: number
-  pic?: string
-  subTitle?: string
-  categoryName?: string
-  brandName?: string
-}
-
 // 打开商品详情（供列表点击/搜索结果复用）
 const openProductDetail = async (preview: ProductPreview) => {
   if (!preview?.spuId) return
@@ -191,24 +183,7 @@ const openProductDetail = async (preview: ProductPreview) => {
     detailLoading.value = true
     showProductDetail.value = true
 
-    // 先显示基本信息（提升首帧体验）
-    selectedProductDetail.value = {
-      id: preview.spuId,
-      name: preview.name || '',
-      price: preview.minPrice ?? 0,
-      images: preview.pic ? [preview.pic] : [],
-      description: preview.subTitle || '加载中...',
-      categoryName: preview.categoryName || '精选',
-      specs: [],
-      sizes: [],
-      params: {},
-      detailSections: [],
-      rating: 4.9,
-      reviewCount: 0,
-      brandName: preview.brandName,
-      subTitle: preview.subTitle,
-      minPrice: preview.minPrice
-    }
+    selectedProductDetail.value = createProductDetailPreview(preview)
 
     // 调用真实 API
     const res = await getProductDetail(preview.spuId)
@@ -240,80 +215,10 @@ const getHomeRecommendProducts = () => dataList.value
 defineExpose({ openProductDetail, getHomeRecommendProducts })
 
 /**
- * 将 API 响应转换为 UI 层的 ProductDetail 结构
- */
-function convertToProductDetail(vo: ProductVO): ProductDetail {
-  const { spuBasic, spuDetail, brand, category, skuList } = vo;
-  
-  const specOptions = extractSpecOptions(skuList || []);
-  const colorSpec = specOptions.find(s => s.name.includes('颜色') || s.name.includes('材质') || s.name.includes('Color'));
-  const sizeSpec = specOptions.find(s => s.name.includes('尺码') || s.name.includes('尺寸') || s.name.includes('规格') || s.name.includes('Size'));
-  
-  const specs = (colorSpec?.values || ['默认']).map(name => ({
-    name,
-    colorHex: getColorHex(name)
-  }));
-  
-  const sizes = sizeSpec?.values || ['均码'];
-  
-  const firstSkuPrice = skuList?.[0]?.price?.price || 0;
-  const minPrice = spuDetail?.minPrice ?? firstSkuPrice;
-  const maxPrice = spuDetail?.maxPrice ?? firstSkuPrice;
-  const totalSale = spuDetail?.totalSale ?? 0;
-  const totalStock = spuDetail?.totalStock;
-  
-  const params: Record<string, string> = {
-    '品牌': brand?.name || '自营',
-    '单位': spuBasic?.unit || '件',
-    '重量': spuBasic?.weight ? `${spuBasic.weight}g` : '-',
-    '总销量': totalSale ? `${totalSale}+` : '-'
-  };
-  
-  const detailSections = [
-    {
-      type: 'header' as const,
-      img: spuBasic?.albumPicList?.[1] || spuBasic?.pic || '',
-      title: 'DESIGN PHILOSOPHY',
-      text: spuDetail?.detailTitle || 'Designed for the modern lifestyle.'
-    },
-    {
-      type: 'feature' as const,
-      img: spuBasic?.albumPicList?.[2] || spuBasic?.pic || '',
-      title: 'MATERIAL & CRAFTSMANSHIP',
-      text: spuDetail?.detailDesc || 'Premium quality materials and meticulous craftsmanship.'
-    }
-  ];
-  
-  return {
-    id: spuBasic?.id || 0,
-    name: spuBasic?.name || '',
-    price: minPrice,
-    originalPrice: skuList?.[0]?.price?.originalPrice,
-    images: spuBasic?.albumPicList?.length ? spuBasic.albumPicList : [spuBasic?.pic || ''],
-    description: spuBasic?.description || spuBasic?.subTitle || '精选好物',
-    categoryName: category?.name || '精选',
-    specs,
-    sizes,
-    params,
-    detailSections,
-    rating: 4.9,
-    reviewCount: totalSale,
-    skuList,
-    brandName: brand?.name,
-    subTitle: spuBasic?.subTitle,
-    minPrice,
-    maxPrice,
-    totalSale,
-    totalStock,
-    serviceList: spuDetail?.serviceList
-  };
-}
-
-/**
  * 处理加入购物车
  */
 const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: string; qty: number }) => {
-  console.log('[Home] 加入购物车:', payload);
+  cart.addFromProductDetail(payload);
   toastSuccess('已加入购物车');
 };
 

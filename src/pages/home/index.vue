@@ -29,8 +29,8 @@
       </view>
 
       <!-- Tab: Cart -->
-      <view v-if="activeTab === 'Cart'" class="full-height flex items-center justify-center">
-        <text class="font-serif text-lg">My Bag</text>
+      <view v-if="activeTab === 'Cart'" class="full-height">
+        <CartView />
       </view>
 
       <!-- Tab: Account -->
@@ -61,8 +61,10 @@ import { ref, computed, nextTick } from 'vue';
 import AppHeader from '@/components/ui/AppHeader.vue';
 import AppTabBar from '@/components/ui/AppTabBar.vue';
 import HomeView from './components/HomeView.vue';
+import CartView from './components/CartView.vue';
 import CategoryView from '@/pages/category/category.vue';
 import SearchView from '@/components/ui/SearchView.vue';
+import { useCartStore } from '@/stores/cart';
 import type { SearchProductVO } from '@/api/search.types';
 import type { HomeRecommendVO } from '@/api/home.types';
 
@@ -76,7 +78,7 @@ const homeViewRef = ref<HomeViewExpose | null>(null);
 const activeTab = ref('Home');
 const isScrolled = ref(false);
 const headerCollapsed = ref(false);
-const cartItems = ref<any[]>([]); // To be implemented
+const cart = useCartStore();
 const showSearch = ref(false);
 const homeRecommendProducts = ref<HomeRecommendVO[]>([]);
 
@@ -91,9 +93,7 @@ const pageTitle = computed(() => {
   return titles[activeTab.value] || 'MALL-EASE';
 });
 
-const cartTotalItems = computed(() => {
-  return cartItems.value.length; // Simplified for now
-});
+const cartTotalItems = cart.totalItems;
 
 // 仅在“可浏览列表”的 Tab 启用 Headroom（下滑收起、上滑露出）；避免在静态页误触发
 const isHeaderCollapsible = computed(() => activeTab.value === 'Home' || activeTab.value === 'Category')

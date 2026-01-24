@@ -13,7 +13,7 @@
         <text class="prod-name">{{ product.name }}</text>
         <text class="category-label">{{ product.brandName || '精选' }}</text>
       </view>
-      <text class="prod-price">¥{{ product.minPrice }}</text>
+      <text class="prod-price">￥{{ product.minPrice }}</text>
     </view>
   </BasePressable>
 </template>
@@ -87,7 +87,7 @@ defineEmits(['click'])
 }
 
 .prod-price {
-  font-family: $theme-font-serif;
+  @include app-price-text;
   font-size: 14px;
   font-weight: 500;
   color: $theme-black;

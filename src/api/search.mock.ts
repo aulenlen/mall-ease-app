@@ -557,9 +557,9 @@ export const mockSearchProducts: SearchProductVO[] = [
 export const mockFilterOptions = {
     categories: ['女装', '男装', '家居', '数码', '美妆', '箱包', '配饰', '鞋履'],
     priceRanges: [
-        { label: '¥0-300', min: 0, max: 300 },
-        { label: '¥300-800', min: 300, max: 800 },
-        { label: '¥800+', min: 800, max: 99999 }
+        { label: '￥0-300', min: 0, max: 300 },
+        { label: '￥300-800', min: 300, max: 800 },
+        { label: '￥800+', min: 800, max: 99999 }
     ],
     colors: [
         { label: '黑色', value: '#000000' },

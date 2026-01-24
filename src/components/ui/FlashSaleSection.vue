@@ -41,8 +41,8 @@
           <view class="info-box">
             <text class="product-name">{{ product.spuName }}</text>
             <view class="price-row">
-              <text class="flash-price">¥{{ product.flashPrice }}</text>
-              <text class="original-price">¥{{ product.originalPrice }}</text>
+              <text class="flash-price">￥{{ product.flashPrice }}</text>
+              <text class="original-price">￥{{ product.originalPrice }}</text>
             </view>
           </view>
         </BasePressable>
@@ -230,7 +230,7 @@ onUnmounted(() => {
 }
 
 .flash-price {
-  font-family: $theme-font-serif;
+  @include app-price-text;
   font-size: 16px;
   font-weight: bold;
   color: $theme-black;

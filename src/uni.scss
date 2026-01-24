@@ -96,6 +96,13 @@ $app-motion-base: 0.3s;
   }
 }
 
+@mixin app-price-text {
+  font-family: $theme-font-serif;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
 /* --- Safe Area（全局统一）---*/
 :root,
 page {

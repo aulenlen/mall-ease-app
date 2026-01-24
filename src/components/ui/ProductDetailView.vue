@@ -43,7 +43,7 @@
             <text class="category-tag">{{ product.categoryName }}</text>
             <text class="product-name">{{ product.name }}</text>
           </view>
-          <text class="product-price">¥{{ product.price }}</text>
+          <text class="product-price">￥{{ product.price }}</text>
         </view>
 
         <!-- 评分 -->
@@ -231,7 +231,7 @@
                 <image class="recommend-image" :src="item.image" mode="aspectFill" />
               </view>
               <text class="recommend-name">{{ item.name }}</text>
-              <text class="recommend-price">¥{{ item.price }}</text>
+              <text class="recommend-price">￥{{ item.price }}</text>
             </view>
           </view>
         </scroll-view>
@@ -256,7 +256,7 @@
         :label-style="{ fontSize: '22rpx', letterSpacing: '0.2em', textTransform: 'uppercase' }"
         @click="handleAddToCart"
       >
-        Add to Cart - ¥{{ product.price }}
+        Add to Cart - ￥{{ product.price }}
       </BaseButton>
     </BaseActionBar>
   </view>
@@ -485,8 +485,7 @@ watch(() => props.visible, (val) => {
 .product-price {
   font-size: 36rpx;
   font-weight: 700;
-  font-style: italic;
-  font-family: Georgia, serif;
+  @include app-price-text;
   color: #000;
 }
 
@@ -848,7 +847,7 @@ watch(() => props.visible, (val) => {
 .recommend-price {
   font-size: 20rpx;
   color: #666;
-  font-family: Georgia, serif;
+  @include app-price-text;
 }
 
 // 底部操作栏
