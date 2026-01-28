@@ -16,7 +16,8 @@ import { mockSearchProducts, mockHotSearches } from './search.mock'
 const USE_MOCK = false
 
 /**
- * 搜索商品（真实 API）
+ * 搜索商品
+ * POST /search/portal/product
  * @param params 搜索参数
  */
 export async function searchProducts(params: SearchRequest): Promise<{ data: ProductSearchResultVO }> {
@@ -26,7 +27,7 @@ export async function searchProducts(params: SearchRequest): Promise<{ data: Pro
 
     const apiQuery = convertToApiQuery(params)
     const response = await post<ProductSearchResultVO>(
-        buildApiPath('APP', '/product/search'),
+        buildApiPath('SEARCH', '/portal/product'),
         apiQuery
     )
 

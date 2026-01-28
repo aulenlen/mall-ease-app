@@ -20,7 +20,11 @@ export const API_SERVICES = {
     // 营销活动服务
     MARKETING: '/mall-ease-marketing/marketing',
     // 认证服务
-    AUTH: '/mall-ease-auth/auth'
+    AUTH: '/mall-ease-auth/auth',
+    // 搜索服务
+    SEARCH: '/mall-ease-search/search',
+    // 交易服务（购物车/订单）
+    TRADE: '/mall-ease-trade/trade'
 } as const
 
 export type ServiceType = keyof typeof API_SERVICES

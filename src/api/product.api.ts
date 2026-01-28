@@ -1,6 +1,6 @@
 /**
  * 商品详情 API
- * 对接后端 /app/product 接口
+ * 对接后端 /product/spu/portal 接口
  */
 import { get } from '@/utils/request'
 import { buildApiPath } from './api-config'
@@ -8,11 +8,11 @@ import type { ProductVO, SkuInfo } from './product.types'
 
 /**
  * 获取商品详情
- * GET /app/product/{spuId}
+ * GET /product/spu/portal/{spuId}
  * @param spuId SPU ID
  */
 export function getProductDetail(spuId: number) {
-    return get<ProductVO>(buildApiPath('APP', `/product/${spuId}`))
+    return get<ProductVO>(buildApiPath('PMS', `/spu/portal/${spuId}`))
 }
 
 /**

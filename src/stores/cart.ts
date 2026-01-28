@@ -1,8 +1,11 @@
-import { computed, reactive } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import type { ProductDetail } from '@/api/product.types'
 import { extractSpecOptions, findMatchingSku } from '@/api/product.api'
+import * as cartApi from '@/api/cart.api'
+import type { CartItemVO } from '@/api/cart.types'
 
 export interface CartItem {
+  id?: number
   key: string
   spuId: number
   skuId?: number
@@ -61,6 +64,7 @@ const safeLoad = (): CartItem[] => {
       const size = String(it?.size ?? '').trim()
 
       items.push({
+        id: it?.id ? Number(it.id) : undefined,
         key: String(it?.key ?? buildKey(spuId, spec, size, skuId)),
         spuId,
         skuId,
@@ -88,12 +92,58 @@ const safeSave = (items: CartItem[]) => {
 }
 
 const state = reactive({
-  items: safeLoad() as CartItem[]
+  items: safeLoad() as CartItem[],
+  syncing: false
 })
+
+const loading = ref(false)
 
 const persist = () => safeSave(state.items)
 
-const addItem = (input: AddCartItemInput) => {
+const getUserId = (): number | null => {
+  return uni.getStorageSync('userId') || null
+}
+
+const convertServerItem = (item: CartItemVO): CartItem => {
+  const spec = item.skuAttrs?.split(';')[0]?.split(':')[1] || ''
+  const size = item.skuAttrs?.split(';')[1]?.split(':')[1] || ''
+  return {
+    id: item.id,
+    key: buildKey(item.spuId, spec, size, item.skuId),
+    spuId: item.spuId,
+    skuId: item.skuId,
+    name: item.spuName,
+    pic: item.skuPic,
+    price: item.currentPrice || item.price,
+    spec,
+    size,
+    qty: item.quantity,
+    selected: item.checked === 1
+  }
+}
+
+/**
+ * 从后端同步购物车
+ */
+const syncFromServer = async () => {
+  const userId = getUserId()
+  if (!userId) return
+
+  state.syncing = true
+  try {
+    const res = await cartApi.getCartList(userId)
+    if (res.data?.items) {
+      state.items = res.data.items.map(convertServerItem)
+      persist()
+    }
+  } catch {
+    // 静默失败，保留本地数据
+  } finally {
+    state.syncing = false
+  }
+}
+
+const addItem = async (input: AddCartItemInput) => {
   const spuId = Number(input.spuId)
   if (!spuId) return
 
@@ -103,6 +153,7 @@ const addItem = (input: AddCartItemInput) => {
   const size = String(input.size ?? '').trim()
   const key = buildKey(spuId, spec, size, skuId)
 
+  // 本地更新
   const existing = state.items.find((i) => i.key === key)
   if (existing) {
     existing.qty = clampQty(existing.qty + qty)
@@ -121,8 +172,13 @@ const addItem = (input: AddCartItemInput) => {
       selected: true
     })
   }
-
   persist()
+
+  // 后端同步
+  const userId = getUserId()
+  if (userId && skuId) {
+    cartApi.addToCart({ userId, skuId, quantity: qty }).catch(() => {})
+  }
 }
 
 const addFromProductDetail = (payload: { product: ProductDetail; spec: string; size: string; qty: number }) => {
@@ -185,49 +241,78 @@ const addFromProductCard = (product: ProductCardLike, qty: number = 1) => {
   })
 }
 
-const removeItem = (key: string) => {
+const removeItem = async (key: string) => {
   const idx = state.items.findIndex((i) => i.key === key)
   if (idx < 0) return
+
+  const item = state.items[idx]
   state.items.splice(idx, 1)
   persist()
+
+  // 后端同步
+  if (item.id) {
+    cartApi.deleteCartItem(item.id).catch(() => {})
+  }
 }
 
-const setQty = (key: string, qty: number) => {
+const setQty = async (key: string, qty: number) => {
   const item = state.items.find((i) => i.key === key)
   if (!item) return
+
   item.qty = clampQty(qty)
   persist()
+
+  // 后端同步
+  if (item.id && item.skuId) {
+    cartApi.updateCartQuantity({ id: item.id, skuId: item.skuId, quantity: item.qty }).catch(() => {})
+  }
 }
 
 const incQty = (key: string) => {
   const item = state.items.find((i) => i.key === key)
   if (!item) return
-  item.qty = clampQty(item.qty + 1)
-  persist()
+  setQty(key, item.qty + 1)
 }
 
 const decQty = (key: string) => {
   const item = state.items.find((i) => i.key === key)
   if (!item) return
-  item.qty = clampQty(item.qty - 1)
-  persist()
+  setQty(key, item.qty - 1)
 }
 
-const toggleSelected = (key: string) => {
+const toggleSelected = async (key: string) => {
   const item = state.items.find((i) => i.key === key)
   if (!item) return
+
   item.selected = !item.selected
   persist()
+
+  // 后端同步
+  if (item.id) {
+    cartApi.updateCartChecked({ ids: [item.id], checked: item.selected ? 1 : 0 }).catch(() => {})
+  }
 }
 
-const setAllSelected = (selected: boolean) => {
+const setAllSelected = async (selected: boolean) => {
   for (const item of state.items) item.selected = selected
   persist()
+
+  // 后端同步
+  const userId = getUserId()
+  if (userId) {
+    cartApi.updateCartCheckedAll(userId, selected ? 1 : 0).catch(() => {})
+  }
 }
 
-const clear = () => {
+const clear = async () => {
   state.items.splice(0, state.items.length)
   persist()
+
+  // 后端同步
+  const userId = getUserId()
+  if (userId) {
+    cartApi.clearCart(userId).catch(() => {})
+  }
 }
 
 const items = computed(() => state.items)
@@ -236,6 +321,7 @@ const selectedItems = computed(() => state.items.filter((i) => i.selected))
 const selectedCount = computed(() => selectedItems.value.reduce((sum, i) => sum + (Number(i.qty) || 0), 0))
 const selectedTotal = computed(() => selectedItems.value.reduce((sum, i) => sum + i.price * i.qty, 0))
 const allSelected = computed(() => state.items.length > 0 && state.items.every((i) => i.selected))
+const syncing = computed(() => state.syncing)
 
 export function useCartStore() {
   return {
@@ -245,6 +331,9 @@ export function useCartStore() {
     selectedCount,
     selectedTotal,
     allSelected,
+    syncing,
+    loading: computed(() => loading.value),
+    syncFromServer,
     addItem,
     addFromProductCard,
     addFromProductDetail,
