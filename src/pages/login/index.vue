@@ -1,18 +1,402 @@
 <template>
-  <view class="login-container">
-    <text>Login Page Placeholder</text>
+  <view class="login-page">
+    <view class="login-container">
+      <view class="custom-nav">
+        <BaseIconButton
+          size="72rpx"
+          radius="9999px"
+          bg-color="transparent"
+          active-bg-color="rgba(0, 0, 0, 0.06)"
+          :pressed-scale="0.96"
+          @click="handleBack"
+        >
+          <AppIcon name="arrow-left" :size="18" color="#111827" />
+        </BaseIconButton>
+      </view>
+
+      <view class="content">
+        <view class="brand">
+          <text class="brand-title font-serif">EASE</text>
+          <text class="brand-subtitle">MINIMALIST LIFESTYLE</text>
+        </view>
+
+        <view class="tabs">
+          <BasePressable class="tab" :class="{ active: mode === 'sms' }" radius="0" @click="mode = 'sms'">
+            <text class="tab-text">验证码登录</text>
+          </BasePressable>
+          <BasePressable class="tab" :class="{ active: mode === 'password' }" radius="0" @click="mode = 'password'">
+            <text class="tab-text">密码登录</text>
+          </BasePressable>
+        </view>
+
+        <view class="form">
+          <template v-if="mode === 'sms'">
+            <view class="field">
+              <BaseInput
+                class="field-input"
+                v-model="mobile"
+                type="number"
+                :maxlength="11"
+                placeholder="请输入手机号"
+                :customStyle="inputCustomStyle"
+              />
+            </view>
+            <view class="field field--row">
+              <BaseInput
+                class="field-input"
+                v-model="code"
+                type="number"
+                :maxlength="6"
+                placeholder="请输入验证码"
+                :customStyle="inputCustomStyle"
+              />
+              <BasePressable class="code-btn" :disabled="countdown > 0" :pressed-scale="0.98" @click="sendCode">
+                <text class="code-btn-text" :class="{ disabled: countdown > 0 }">
+                  {{ countdown > 0 ? `${countdown}s` : '发送验证码' }}
+                </text>
+              </BasePressable>
+            </view>
+          </template>
+
+          <template v-else>
+            <view class="field">
+              <BaseInput
+                class="field-input"
+                v-model="account"
+                placeholder="请输入账号/手机号"
+                :customStyle="inputCustomStyle"
+              />
+            </view>
+            <view class="field field--row">
+              <BaseInput
+                class="field-input"
+                v-model="password"
+                :type="showPassword ? 'text' : 'password'"
+                placeholder="请输入密码"
+                :customStyle="inputCustomStyle"
+              />
+              <BasePressable class="code-btn" :pressed-scale="0.98" @click="showPassword = !showPassword">
+                <text class="code-btn-text">{{ showPassword ? '隐藏' : '显示' }}</text>
+              </BasePressable>
+            </view>
+          </template>
+
+          <BaseButton
+            class="submit"
+            :loading="submitting"
+            :custom-style="{ borderRadius: '4rpx', height: '88rpx' }"
+            :label-style="{ letterSpacing: '0.22em', textTransform: 'uppercase' }"
+            @click="submit"
+          >
+            登录
+          </BaseButton>
+
+          <text class="hint">登录后将返回原页面</text>
+
+          <view class="footer">
+            <text class="footer-text">还没有账号？</text>
+            <BasePressable class="footer-link" :pressed-scale="0.98" @click="goToRegister">
+              <text class="footer-link-text">立即注册</text>
+            </BasePressable>
+          </view>
+        </view>
+      </view>
+    </view>
   </view>
 </template>
 
 <script setup lang="ts">
-// Login logic to be implemented
+import { computed, onUnmounted, ref } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
+import BaseIconButton from '@/components/base/BaseIconButton.vue'
+import BaseInput from '@/components/base/BaseInput.vue'
+import BasePressable from '@/components/base/BasePressable.vue'
+import { toast, toastSuccess } from '@/utils/feedback'
+import { useUserStore } from '@/stores/user'
+
+const user = useUserStore()
+
+const redirect = ref('/pages/home/index')
+
+onLoad((query) => {
+  const raw = String((query as any)?.redirect ?? '').trim()
+  if (!raw) return
+  try {
+    redirect.value = decodeURIComponent(raw)
+  } catch {
+    redirect.value = raw
+  }
+})
+
+const mode = ref<'sms' | 'password'>('sms')
+const mobile = ref('')
+const code = ref('')
+const account = ref('')
+const password = ref('')
+const showPassword = ref(false)
+const submitting = ref(false)
+
+const isDev = Boolean(import.meta.env.DEV)
+
+const inputCustomStyle = computed<Record<string, string>>(() => ({
+  backgroundColor: 'transparent',
+  padding: '0',
+  fontSize: '28rpx',
+  height: '56rpx'
+}))
+
+const countdown = ref(0)
+let timer: number | null = null
+
+const startCountdown = (seconds: number) => {
+  countdown.value = Math.max(0, Math.floor(seconds))
+  if (timer) {
+    clearInterval(timer)
+    timer = null
+  }
+
+  timer = setInterval(() => {
+    countdown.value = Math.max(0, countdown.value - 1)
+    if (countdown.value <= 0 && timer) {
+      clearInterval(timer)
+      timer = null
+    }
+  }, 1000) as unknown as number
+}
+
+const sendCode = () => {
+  if (countdown.value > 0) return
+  toastSuccess('验证码已发送')
+  startCountdown(60)
+}
+
+const submit = async () => {
+  if (submitting.value) return
+
+  // 表单验证
+  if (mode.value === 'password') {
+    if (!account.value.trim()) {
+      toast('请输入账号')
+      return
+    }
+    if (!password.value) {
+      toast('请输入密码')
+      return
+    }
+  } else {
+    if (!mobile.value.trim()) {
+      toast('请输入手机号')
+      return
+    }
+    if (!code.value.trim()) {
+      toast('请输入验证码')
+      return
+    }
+  }
+
+  submitting.value = true
+  try {
+    const result = await user.login({
+      username: mode.value === 'password' ? account.value.trim() : mobile.value.trim(),
+      password: mode.value === 'password' ? password.value : code.value.trim()
+    })
+
+    if (result.success) {
+      toastSuccess('登录成功')
+      const target = String(redirect.value || '/pages/home/index').trim() || '/pages/home/index'
+      uni.reLaunch({ url: target })
+    } else {
+      toast(result.message || '登录失败')
+    }
+  } catch (err: any) {
+    toast(err?.message || '登录失败')
+  } finally {
+    submitting.value = false
+  }
+}
+
+const handleBack = () => {
+  try {
+    const pages = getCurrentPages?.() as any[]
+    if (Array.isArray(pages) && pages.length > 1) {
+      uni.navigateBack()
+      return
+    }
+  } catch {
+    // ignore
+  }
+  uni.reLaunch({ url: '/pages/home/index' })
+}
+
+const goToRegister = () => {
+  const qs = redirect.value ? `?redirect=${encodeURIComponent(redirect.value)}` : ''
+  uni.redirectTo({ url: `/pages/register/index${qs}` })
+}
+
+onUnmounted(() => {
+  if (timer) {
+    clearInterval(timer)
+    timer = null
+  }
+})
 </script>
 
-<style scoped>
+<style scoped lang="scss">
+.login-page {
+  height: var(--app-viewport-height);
+  background: $app-surface;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 .login-container {
+  height: var(--app-viewport-height);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.custom-nav {
+  padding-top: var(--app-safe-top);
+  padding-left: 24rpx;
+  padding-right: 24rpx;
+  height: calc(var(--app-safe-top) + 88rpx);
+  display: flex;
+  align-items: center;
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  padding: 0 32rpx;
+  padding-bottom: calc(var(--app-safe-bottom) + 40rpx);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 56rpx 0 64rpx;
+}
+
+.brand-title {
+  font-size: 76rpx;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #111827;
+}
+
+.brand-subtitle {
+  margin-top: 10rpx;
+  font-size: 18rpx;
+  letter-spacing: 0.28em;
+  color: #9ca3af;
+  text-transform: uppercase;
+}
+
+.tabs {
+  display: flex;
+  justify-content: center;
+  gap: 48rpx;
+  margin-bottom: 56rpx;
+}
+
+.tab {
+  padding: 16rpx 0;
+  position: relative;
+}
+
+.tab-text {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #9ca3af;
+}
+
+.tab.active .tab-text {
+  color: #111827;
+  font-weight: 700;
+}
+
+.tab.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4rpx;
+  background: #111827;
+  border-radius: 2rpx;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 28rpx;
+}
+
+.field {
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #e5e7eb;
+}
+
+.field--row {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+}
+
+.field-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.code-btn {
+  flex-shrink: 0;
+}
+
+.code-btn-text {
+  font-size: 22rpx;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #111827;
+}
+
+.code-btn-text.disabled {
+  color: #9ca3af;
+}
+
+.submit {
+  margin-top: 20rpx;
+}
+
+.hint {
+  margin-top: 18rpx;
+  display: block;
+  text-align: center;
+  font-size: 20rpx;
+  color: $app-text-muted;
+}
+
+.footer {
+  margin-top: 32rpx;
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: var(--app-viewport-height);
+  gap: 8rpx;
+}
+
+.footer-text {
+  font-size: 24rpx;
+  color: #9ca3af;
+}
+
+.footer-link-text {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #111827;
 }
 </style>
