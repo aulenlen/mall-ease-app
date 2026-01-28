@@ -58,6 +58,7 @@
 
 <script setup lang="ts">
 import { ref, computed, nextTick } from 'vue';
+import { onLoad } from '@dcloudio/uni-app';
 import AppHeader from '@/components/ui/AppHeader.vue';
 import AppTabBar from '@/components/ui/AppTabBar.vue';
 import HomeView from './components/HomeView.vue';
@@ -65,6 +66,8 @@ import CartView from './components/CartView.vue';
 import CategoryView from '@/pages/category/category.vue';
 import SearchView from '@/components/ui/SearchView.vue';
 import { useCartStore } from '@/stores/cart';
+import { useUserStore } from '@/stores/user';
+import { buildUrl, checkLogin } from '@/utils/auth';
 import type { SearchProductVO } from '@/api/search.types';
 import type { HomeRecommendVO } from '@/api/home.types';
 
@@ -79,6 +82,7 @@ const activeTab = ref('Home');
 const isScrolled = ref(false);
 const headerCollapsed = ref(false);
 const cart = useCartStore();
+const user = useUserStore();
 const showSearch = ref(false);
 const homeRecommendProducts = ref<HomeRecommendVO[]>([]);
 
@@ -105,11 +109,30 @@ const contentMarginTop = computed(() => {
 
 // Handlers
 const handleSwitchTab = (tab: string) => {
+  if (tab === 'Account' && !user.isLoggedIn.value) {
+    const redirectUrl = buildUrl('/pages/home/index', { tab: 'Account' })
+    if (!checkLogin({ redirectUrl })) return
+  }
   activeTab.value = tab;
   isScrolled.value = false; // Reset scroll state on tab switch
   headerCollapsed.value = false;
   lastScrollTop = 0;
 };
+
+onLoad((query) => {
+  const tab = String((query as any)?.tab ?? '').trim()
+  if (!tab) return
+
+  const allowed = new Set(['Home', 'Category', 'Cart', 'Account'])
+  if (!allowed.has(tab)) return
+
+  if (tab === 'Account' && !user.isLoggedIn.value) {
+    const redirectUrl = buildUrl('/pages/home/index', { tab: 'Account' })
+    if (!checkLogin({ redirectUrl, silent: true })) return
+  }
+
+  activeTab.value = tab
+})
 
 // Headroom（折叠顶栏）滚动判定
 const COLLAPSE_MIN_SCROLL_TOP = 64

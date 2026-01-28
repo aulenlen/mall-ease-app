@@ -500,6 +500,7 @@
 import { ref, computed, watch, nextTick } from 'vue'
 import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
 import { toast, toastSuccess } from '@/utils/feedback'
+import { checkLogin } from '@/utils/auth'
 import { useCartStore } from '@/stores/cart'
 import AppIcon from './AppIcon.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
@@ -571,6 +572,7 @@ const favoriteSpuIds = ref<Set<number>>(new Set())
 const isFavorite = (spuId: number) => favoriteSpuIds.value.has(Number(spuId))
 
 const toggleFavorite = (product: SearchProductVO) => {
+  if (!checkLogin()) return
   const spuId = Number(product.spuId)
   if (!spuId) return
 

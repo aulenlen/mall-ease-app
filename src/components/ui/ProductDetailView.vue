@@ -273,6 +273,7 @@ import BaseTextButton from '@/components/base/BaseTextButton.vue'
 import type { ProductDetail, RecommendProduct } from '@/api/product.types'
 import { getColorHex, isGradient } from '@/utils/color'
 import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
+import { checkLogin } from '@/utils/auth'
 
 const props = defineProps<{
   visible: boolean
@@ -348,6 +349,7 @@ const handleAccordionClose = (activeNames: string | any[]) => {
 // 收藏
 const isFavorite = ref(false)
 const toggleFavorite = () => {
+  if (!checkLogin()) return
   isFavorite.value = !isFavorite.value
 }
 

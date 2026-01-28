@@ -110,6 +110,7 @@ import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { toast } from '@/utils/feedback'
+import { buildUrl, checkLogin } from '@/utils/auth'
 
 const cart = useCartStore()
 
@@ -134,6 +135,8 @@ const toggleAll = () => {
 }
 
 const handleCheckout = () => {
+  const redirectUrl = buildUrl('/pages/home/index', { tab: 'Cart' })
+  if (!checkLogin({ redirectUrl })) return
   toast('结算流程暂未接入')
 }
 </script>
