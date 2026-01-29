@@ -24,6 +24,7 @@ CLAUDE.md
 .claude/
 docs
 GEMINI.md
+.gemini-clipboard/
 .serena/
 AGENTS.md
 conductor
