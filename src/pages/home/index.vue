@@ -1,6 +1,6 @@
 <template>
-  <view class="container">
-    <!-- Header -->
+  <BasePageScaffold :topOffset="contentMarginTop" :animate-offset="false" bottomOffset="var(--app-tabbar-height)">
+    <template #header>
     <AppHeader
       :title="pageTitle"
       :cartCount="cartTotalItems"
@@ -12,13 +12,13 @@
       @cartClick="handleSwitchTab('Cart')"
       @searchClick="openSearch"
     />
+    </template>
 
-    <!-- Main Content Area -->
-    <view class="content-area" :style="{ marginTop: contentMarginTop }">
       <!-- Tab: Home -->
       <view v-if="activeTab === 'Home'" class="full-height">
          <HomeView 
            @scroll="handleContentScroll" 
+           :topOffset="contentMarginTop"
            ref="homeViewRef"
          />
       </view>
@@ -34,18 +34,20 @@
       </view>
 
       <!-- Tab: Account -->
-      <view v-if="activeTab === 'Account'" class="full-height flex items-center justify-center">
-        <text class="font-serif text-lg">My Profile</text>
+      <view v-if="activeTab === 'Account'" class="full-height">
+        <AccountView />
       </view>
-    </view>
 
+    <template #footer>
     <!-- TabBar -->
     <AppTabBar 
       :current="activeTab" 
       :cartCount="cartTotalItems"
       @change="handleSwitchTab"
     />
+    </template>
 
+    <template #overlay>
     <!-- 搜索页面 Overlay -->
     <SearchView
       :visible="showSearch"
@@ -53,7 +55,26 @@
       @close="showSearch = false"
       @select="handleSearchSelect"
     />
-  </view>
+    <!-- 登录/注册 Overlay（iOS 主屏幕 WebApp 下避免跳转到独立登录页触发 Safari UI） -->
+    <BaseOverlay v-if="authOverlay.visible.value" :zIndex="UI_Z_INDEX.AuthOverlay">
+      <LoginPage
+        v-if="authOverlay.mode.value === 'login'"
+        embed
+        :redirect="authOverlay.redirect.value"
+        @close="authOverlay.close"
+        @toRegister="authOverlay.openRegister(authOverlay.redirect.value)"
+        @success="handleAuthSuccess"
+      />
+      <RegisterPage
+        v-else
+        embed
+        :redirect="authOverlay.redirect.value"
+        @toLogin="authOverlay.openLogin(authOverlay.redirect.value)"
+        @success="handleAuthSuccess"
+      />
+    </BaseOverlay>
+    </template>
+  </BasePageScaffold>
 </template>
 
 <script setup lang="ts">
@@ -61,12 +82,19 @@ import { ref, computed, nextTick } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import AppHeader from '@/components/ui/AppHeader.vue';
 import AppTabBar from '@/components/ui/AppTabBar.vue';
+import BasePageScaffold from '@/components/base/BasePageScaffold.vue'
 import HomeView from './components/HomeView.vue';
 import CartView from './components/CartView.vue';
+import AccountView from './components/AccountView.vue';
 import CategoryView from '@/pages/category/category.vue';
 import SearchView from '@/components/ui/SearchView.vue';
+import LoginPage from '@/pages/login/index.vue'
+import RegisterPage from '@/pages/register/index.vue'
+import BaseOverlay from '@/components/base/BaseOverlay.vue'
+import { UI_Z_INDEX } from '@/utils/ui'
 import { useCartStore } from '@/stores/cart';
 import { useUserStore } from '@/stores/user';
+import { useAuthOverlayStore } from '@/stores/authOverlay'
 import { buildUrl, checkLogin } from '@/utils/auth';
 import type { SearchProductVO } from '@/api/search.types';
 import type { HomeRecommendVO } from '@/api/home.types';
@@ -83,6 +111,7 @@ const isScrolled = ref(false);
 const headerCollapsed = ref(false);
 const cart = useCartStore();
 const user = useUserStore();
+const authOverlay = useAuthOverlayStore()
 const showSearch = ref(false);
 const homeRecommendProducts = ref<HomeRecommendVO[]>([]);
 
@@ -214,44 +243,17 @@ const handleSearchSelect = async (product: SearchProductVO) => {
     brandName: product.brandName
   })
 };
+
+const handleAuthSuccess = (target: string) => {
+  authOverlay.close()
+  uni.reLaunch({ url: target })
+}
 </script>
 
 <style lang="scss" scoped>
-.container {
-  /*
-    H5：避免 100vw 在部分移动浏览器/地址栏动态变化场景下引发“轻微横向溢出”，
-    进而触发偶发滚动指示器/对齐感知异常。
-    这里用 100% 让容器宽度严格跟随视口布局宽度（更标准、更稳）。
-  */
-  width: 100%;
-  height: var(--app-viewport-height);
-  display: flex;
-  flex-direction: column;
-  background-color: $app-surface;
-  position: relative;
-  overflow: hidden;
-}
-
-.content-area {
-  flex: 1;
-  width: 100%;
-  height: 100%;
-  position: relative;
-  box-sizing: border-box;
-  padding-bottom: var(--app-tabbar-height);
-  transition: margin-top $app-motion-base ease;
-  /* margin-top moved to inline style for conditional logic */
-}
-
 .full-height {
   width: 100%;
   height: 100%;
 }
-
-.scroll-view {
-  width: 100%;
-  height: 100%;
-}
-
 </style>
 

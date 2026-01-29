@@ -92,11 +92,24 @@ onHide(() => {
 @import "uview-plus/index.scss";
 
 /* Global Base Styles */
+html,
 page {
   background-color: $theme-white;
   color: $theme-black;
   font-family: $theme-font-sans;
   font-size: 14px;
+  overscroll-behavior: none;
+  -webkit-overflow-scrolling: auto;
+}
+
+html.is-standalone,
+html.is-standalone page {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
 }
 
 /* Typography Utils */

@@ -112,7 +112,7 @@
                       <BaseIconButton
                         class="add-btn"
                         size="24px"
-                        radius="9999px"
+                        radius="var(--app-radius-pill)"
                         bg-color="#000"
                         active-bg-color="#111"
                         @click.stop="quickAddToCart(product)"
@@ -425,18 +425,18 @@ const quickAddToCart = (product: HomeRecommendVO) => {
 /* View 2: Single Category */
 .single-category-view {
   /* Banner */
-  .category-banner {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 2/1;
-    background-color: $theme-gray-900;
-    margin-bottom: 32px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-    
-    .banner-img {
+    .category-banner {
+      position: relative;
       width: 100%;
-      height: 100%;
-      opacity: 0.8;
+      aspect-ratio: 2/1;
+      background-color: $theme-gray-900;
+      margin-bottom: 32px;
+      box-shadow: var(--app-shadow-banner);
+      
+      .banner-img {
+        width: 100%;
+        height: 100%;
+        opacity: 0.8;
       /* filter: grayscale(20%); UniApp might not support complex filters on image directly on all platforms, usually ok on H5 */
     }
     

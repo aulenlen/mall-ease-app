@@ -1,7 +1,9 @@
 <template>
-  <z-paging 
+  <BasePagingView 
     ref="paging" 
     v-model="dataList" 
+    :topOffset="resolvedTopOffset"
+    :top-offset-animated="false"
     @query="queryList"
     @scroll="onScroll"
     :default-page-size="10"
@@ -9,10 +11,6 @@
     :back-to-top-style="{ bottom: 'calc(var(--app-tabbar-height) + 12px)' }"
     class="home-view"
   >
-    <!-- Top Content Slot -->
-    <template #top>
-       <!-- Spacer for transparent header -->
-    </template>
 
     <!-- Custom Refresher (Optional, using default for now) -->
     
@@ -38,7 +36,7 @@
     <!-- 5. Collection Header -->
     <view class="collection-header">
         <text class="collection-title">Collection</text>
-        <BaseIconButton size="36px" radius="9999px" @click="toggleViewMode">
+        <BaseIconButton size="36px" radius="var(--app-radius-pill)" @click="toggleViewMode">
           <AppIcon :name="viewMode === 'grid' ? 'layout-grid' : 'list'" :size="20" :strokeWidth="1.5" />
         </BaseIconButton>
     </view>
@@ -52,7 +50,7 @@
         @click="onProductClick(item)" 
       />
     </view>
-  </z-paging>
+  </BasePagingView>
 
   <!-- 商品详情 Overlay -->
   <ProductDetailView
@@ -82,6 +80,13 @@ import type { ProductDetail, RecommendProduct } from '@/api/product.types';
 import { mockRecommendProducts } from '@/api/product.mock';
 import { toast, toastSuccess } from '@/utils/feedback';
 import { useCartStore } from '@/stores/cart';
+import BasePagingView from '@/components/base/BasePagingView.vue'
+
+const props = defineProps<{
+  topOffset?: string
+}>()
+
+const resolvedTopOffset = computed(() => props.topOffset ?? 'var(--app-header-height)')
 
 // View Mode State
 const viewMode = ref<'grid' | 'list'>('grid');
