@@ -1,19 +1,21 @@
 <template>
-  <view
+  <BasePressable
     class="base-icon-button"
-    :class="{ 'is-disabled': disabled }"
+    :disabled="disabled"
+    :radius="radius"
+    :pressed-scale="pressedScale"
+    :pressed-bg-color="activeBgColor"
     :style="wrapperStyle"
-    hover-class="base-icon-button--active"
-    :hover-start-time="0"
-    :hover-stay-time="70"
-    @click="handleClick"
+    @click="emit('click', $event)"
   >
     <slot />
-  </view>
+  </BasePressable>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import BasePressable from '@/components/base/BasePressable.vue'
+import { toCssSize } from '@/utils/css'
 
 // BaseIconButton（图标按钮）
 
@@ -28,9 +30,9 @@ const props = withDefaults(
   }>(),
   {
     size: '64rpx',
-    radius: '9999px',
+    radius: 'var(--app-radius-pill)',
     bgColor: 'transparent',
-    activeBgColor: 'rgba(0, 0, 0, 0.04)',
+    activeBgColor: 'var(--app-press-bg)',
     pressedScale: 1,
     disabled: false
   }
@@ -40,21 +42,11 @@ const emit = defineEmits<{
   (e: 'click', event: any): void
 }>()
 
-const toCssSize = (value: string | number) => (typeof value === 'number' ? `${value}px` : value)
-
 const wrapperStyle = computed<Record<string, string>>(() => ({
   width: toCssSize(props.size),
   height: toCssSize(props.size),
-  borderRadius: toCssSize(props.radius),
-  '--base-icon-button-bg': props.bgColor,
-  '--base-icon-button-active-bg': props.activeBgColor,
-  '--base-icon-button-pressed-scale': String(props.pressedScale)
+  '--base-icon-button-bg': props.bgColor
 }))
-
-const handleClick = (event: any) => {
-  if (props.disabled) return
-  emit('click', event)
-}
 </script>
 
 <style lang="scss" scoped>
@@ -64,12 +56,6 @@ const handleClick = (event: any) => {
   justify-content: center;
   background-color: var(--base-icon-button-bg);
   cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.15s ease;
-}
-
-.base-icon-button--active {
-  background-color: var(--base-icon-button-active-bg);
-  transform: scale(var(--base-icon-button-pressed-scale));
 }
 
 .is-disabled {

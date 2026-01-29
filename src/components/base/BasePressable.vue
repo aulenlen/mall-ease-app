@@ -3,7 +3,7 @@
     class="base-pressable"
     :class="{ 'is-disabled': disabled }"
     :style="wrapperStyle"
-    hover-class="base-pressable--pressed"
+    :hover-class="hoverClass"
     :hover-start-time="0"
     :hover-stay-time="70"
     @click="handleClick"
@@ -14,6 +14,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { toCssSize } from '@/utils/css'
 
 // BasePressable（按压容器）
 
@@ -38,7 +39,7 @@ const emit = defineEmits<{
   (e: 'click', event: any): void
 }>()
 
-const toCssSize = (value: string | number) => (typeof value === 'number' ? `${value}px` : value)
+const hoverClass = computed(() => (props.disabled ? '' : 'base-pressable--pressed'))
 
 const wrapperStyle = computed<Record<string, string>>(() => {
   const style: Record<string, string> = {
@@ -63,10 +64,10 @@ const handleClick = (event: any) => {
 <style lang="scss" scoped>
 .base-pressable {
   box-sizing: border-box;
-  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
+  transition: transform $app-motion-fast ease, opacity $app-motion-fast ease, background-color $app-motion-fast ease;
 }
 
-.base-pressable--pressed {
+.base-pressable.base-pressable--pressed {
   transform: scale(var(--base-pressable-pressed-scale));
   opacity: var(--base-pressable-pressed-opacity);
   background-color: var(--base-pressable-pressed-bg);

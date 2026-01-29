@@ -10,6 +10,7 @@
 
 <script setup lang="ts">
 import { computed, toRefs } from 'vue'
+import { UI_Z_INDEX } from '@/utils/ui'
 
 // BaseActionBar（底部操作条）
 const props = withDefaults(
@@ -25,7 +26,7 @@ const props = withDefaults(
     fixed: false,
     fixedBottom: '0px',
     safeBottom: true,
-    zIndex: 100,
+    zIndex: UI_Z_INDEX.Overlay,
     mode: 'solid',
     density: 'regular'
   }

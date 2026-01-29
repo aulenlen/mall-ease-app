@@ -1,19 +1,21 @@
 <template>
-  <view
+  <BasePressable
     class="base-text-button"
-    :class="{ 'is-disabled': disabled, 'is-underline': underline }"
+    :class="{ 'is-underline': underline }"
     :style="wrapperStyle"
-    hover-class="base-text-button--pressed"
-    :hover-start-time="0"
-    :hover-stay-time="70"
-    @click="handleClick"
+    :disabled="disabled"
+    :pressed-scale="1"
+    :pressed-opacity="pressedOpacity"
+    @click="emit('click', $event)"
   >
     <slot />
-  </view>
+  </BasePressable>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import BasePressable from '@/components/base/BasePressable.vue'
+import { toCssSize } from '@/utils/css'
 
 // BaseTextButton（文字按钮）
 
@@ -48,23 +50,15 @@ const emit = defineEmits<{
   (e: 'click', event: any): void
 }>()
 
-const toCssSize = (value: string | number) => (typeof value === 'number' ? `${value}px` : value)
-
 const wrapperStyle = computed<Record<string, string>>(() => ({
   padding: props.padding,
   gap: toCssSize(props.gap),
   fontSize: toCssSize(props.fontSize),
   fontWeight: String(props.fontWeight),
   color: props.color,
-  '--base-text-pressed-opacity': String(props.pressedOpacity),
   '--base-text-underline-thickness': props.underlineThickness,
   '--base-text-underline-padding': props.underlinePaddingBottom
 }))
-
-const handleClick = (event: any) => {
-  if (props.disabled) return
-  emit('click', event)
-}
 </script>
 
 <style lang="scss" scoped>
@@ -74,14 +68,6 @@ const handleClick = (event: any) => {
   justify-content: center;
   box-sizing: border-box;
   line-height: 1;
-}
-
-.base-text-button--pressed {
-  opacity: var(--base-text-pressed-opacity);
-}
-
-.is-disabled {
-  opacity: 0.5;
 }
 
 .is-underline {

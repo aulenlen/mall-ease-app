@@ -105,6 +105,7 @@ const btnCustomStyle = computed<Record<string, string>>(() => {
 })
 
 const handleClick = (event: any) => {
+  if (props.disabled || props.loading) return
   emit('click', event)
 }
 </script>

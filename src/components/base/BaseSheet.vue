@@ -55,6 +55,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, nextTick, useSlots } from 'vue'
 import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
+import { UI_Z_INDEX } from '@/utils/ui'
 
 // BaseSheet（弹层）
 
@@ -80,7 +81,7 @@ const props = withDefaults(
     fixedHeight: false,
     placement: 'bottom',
     maxWidthRatio: 0.86,
-    zIndex: 200,
+    zIndex: UI_Z_INDEX.Sheet,
     closeOnMask: true,
     swipeToClose: true,
     showClose: true,
@@ -298,9 +299,9 @@ watch(
   right: 0;
   bottom: 0;
   background: $app-surface;
-  border-top-left-radius: 24rpx;
-  border-top-right-radius: 24rpx;
-  box-shadow: 0 -12rpx 40rpx rgba(0, 0, 0, 0.08);
+  border-top-left-radius: var(--app-radius-lg);
+  border-top-right-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-sheet);
   transform: translateY(100%);
   transition: transform 0.28s ease;
   overflow: hidden;
@@ -317,7 +318,7 @@ watch(
     left: auto;
     border-top-left-radius: 0;
     border-top-right-radius: 0;
-    box-shadow: -12rpx 0 40rpx rgba(0, 0, 0, 0.08);
+    box-shadow: var(--app-shadow-sheet-right);
     transform: translateX(100%);
   }
 
@@ -336,7 +337,7 @@ watch(
 .base-sheet__handle {
   width: 72rpx;
   height: 8rpx;
-  border-radius: 999rpx;
+  border-radius: var(--app-radius-pill);
   background: $theme-gray-300;
 }
 

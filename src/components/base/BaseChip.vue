@@ -87,7 +87,7 @@ const padding = computed(() => {
 })
 
 const borderRadius = computed(() => {
-  return variant.value === 'outline' ? '12rpx' : '999rpx'
+  return variant.value === 'outline' ? 'var(--app-radius-sm)' : 'var(--app-radius-pill)'
 })
 
 const handleClick = () => {

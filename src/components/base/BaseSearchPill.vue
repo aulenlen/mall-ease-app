@@ -1,22 +1,22 @@
 <template>
-  <view
+  <BasePressable
     class="base-search-pill"
     :class="[`is-${tone}`, `is-${size}`]"
-    hover-class="base-search-pill--pressed"
-    :hover-start-time="0"
-    :hover-stay-time="70"
+    :pressed-scale="0.99"
+    :pressed-opacity="1"
     @click="emit('click')"
   >
     <AppIcon name="search" :size="iconSize" :color="iconColor" />
     <text class="base-search-pill__placeholder" :style="{ color: placeholderColor }">
       {{ placeholder }}
     </text>
-  </view>
+  </BasePressable>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import BasePressable from '@/components/base/BasePressable.vue'
 
 type Tone = 'light' | 'dark'
 type Size = 'sm' | 'md'
@@ -59,7 +59,7 @@ const placeholderColor = computed(() => {
   align-items: center;
   gap: 8px;
   padding: 0 12px;
-  border-radius: 9999px;
+  border-radius: var(--app-radius-pill);
   transition: background-color $app-motion-fast ease, transform $app-motion-fast ease;
 
   &.is-md {
@@ -78,15 +78,11 @@ const placeholderColor = computed(() => {
     background-color: rgba(255, 255, 255, 0.16);
   }
 
-  &.base-search-pill--pressed {
-    transform: scale(0.99);
-  }
-
-  &.is-light.base-search-pill--pressed {
+  &.is-light.base-pressable--pressed {
     background-color: $theme-gray-100;
   }
 
-  &.is-dark.base-search-pill--pressed {
+  &.is-dark.base-pressable--pressed {
     background-color: rgba(255, 255, 255, 0.22);
   }
 }
