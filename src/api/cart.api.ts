@@ -37,40 +37,40 @@ export function getCartCount(userId: number) {
 
 /**
  * 更新购物车数量
- * PUT /trade/cart/quantity
+ * PUT /trade/cart/portal/quantity
  */
 export function updateCartQuantity(data: CartItemCmd) {
-    return put<number>(buildApiPath('TRADE', '/cart/quantity'), data)
+    return put<number>(buildApiPath('TRADE', '/cart/portal/quantity'), data)
 }
 
 /**
  * 批量更新选中状态
- * PUT /trade/cart/checked
+ * PUT /trade/cart/portal/checked
  */
 export function updateCartChecked(data: CartCheckedCmd) {
-    return put<number>(buildApiPath('TRADE', '/cart/checked'), data)
+    return put<number>(buildApiPath('TRADE', '/cart/portal/checked'), data)
 }
 
 /**
  * 全选/取消全选
- * PUT /trade/cart/checked/all?userId={}&checked={}
+ * PUT /trade/cart/portal/checked/all?userId={}&checked={}
  */
 export function updateCartCheckedAll(userId: number, checked: number) {
-    return put<number>(`${buildApiPath('TRADE', '/cart/checked/all')}?userId=${userId}&checked=${checked}`)
+    return put<number>(`${buildApiPath('TRADE', '/cart/portal/checked/all')}?userId=${userId}&checked=${checked}`)
 }
 
 /**
  * 删除购物车项
- * DELETE /trade/cart/{id}
+ * DELETE /trade/cart/portal/{id}
  */
 export function deleteCartItem(id: number) {
-    return del<number>(buildApiPath('TRADE', `/cart/${id}`))
+    return del<number>(buildApiPath('TRADE', `/cart/portal/${id}`))
 }
 
 /**
  * 清空购物车
- * DELETE /trade/cart/clear
+ * DELETE /trade/cart/portal/clear
  */
 export function clearCart(userId: number) {
-    return del<number>(buildApiPath('TRADE', '/cart/clear'), { userId })
+    return del<number>(buildApiPath('TRADE', '/cart/portal/clear'), { userId })
 }

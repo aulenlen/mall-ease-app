@@ -1,17 +1,31 @@
 <template>
   <view class="cart-view">
-    <scroll-view scroll-y class="cart-scroll" :show-scrollbar="false">
+    <BasePagingView
+      ref="paging"
+      topOffset="calc(var(--app-header-height) + 24rpx)"
+      :top-offset-animated="false"
+      :refresher-enabled="true"
+      :loading-more-enabled="false"
+      :auto="false"
+      :hide-empty-view="true"
+      @onRefresh="onRefresh"
+      class="cart-paging"
+    >
+
       <view v-if="cart.items.value.length === 0" class="empty">
         <text class="empty-title">My Bag</text>
         <text class="empty-desc">购物车是空的，去挑点喜欢的吧。</text>
       </view>
 
       <view v-else class="cart-list">
-        <view
+        <BaseCard
           v-for="item in cart.items.value"
           :key="item.key"
           class="cart-item"
           :class="{ 'is-unselected': !item.selected }"
+          padding="24rpx"
+          border="var(--app-border-card)"
+          shadow="var(--app-shadow-md)"
         >
           <BasePressable class="check-wrap" :pressed-scale="0.98" @click="cart.toggleSelected(item.key)">
             <view class="check" :class="{ checked: item.selected }">
@@ -53,18 +67,18 @@
           </view>
 
           <BaseIconButton
-            class="remove"
-            size="32px"
-            radius="9999px"
-            bg-color="transparent"
-            active-bg-color="rgba(0, 0, 0, 0.06)"
-            @click="cart.removeItem(item.key)"
-          >
+          class="remove"
+          size="32px"
+          radius="var(--app-radius-pill)"
+          bg-color="transparent"
+          active-bg-color="var(--app-press-bg-strong)"
+          @click="cart.removeItem(item.key)"
+        >
             <AppIcon name="x" :size="16" color="#9ca3af" />
           </BaseIconButton>
-        </view>
+        </BaseCard>
       </view>
-    </scroll-view>
+    </BasePagingView>
 
     <BaseActionBar
       v-if="cart.items.value.length > 0"
@@ -101,18 +115,36 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import type { CartItem } from '@/stores/cart'
 import { useCartStore } from '@/stores/cart'
+import { useUserStore } from '@/stores/user'
 import BaseActionBar from '@/components/base/BaseActionBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import BaseCard from '@/components/base/BaseCard.vue'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
+import BasePagingView from '@/components/base/BasePagingView.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { toast } from '@/utils/feedback'
 import { buildUrl, checkLogin } from '@/utils/auth'
 
 const cart = useCartStore()
+const user = useUserStore()
+const paging = ref<any>(null)
+
+onMounted(() => {
+  if (user.isLoggedIn.value) {
+    cart.syncFromServer()
+  }
+})
+
+const onRefresh = async () => {
+  if (user.isLoggedIn.value) {
+    await cart.syncFromServer()
+  }
+  paging.value?.complete()
+}
 
 const formatPrice = (value: number) => {
   const n = Number(value || 0)
@@ -149,12 +181,12 @@ const handleCheckout = () => {
   position: relative;
 }
 
-.cart-scroll {
+.cart-paging {
   height: 100%;
   width: 100%;
   box-sizing: border-box;
-  padding: 24rpx 32rpx;
-  padding-bottom: 240rpx;
+  padding: 0 32rpx;
+  padding-bottom: calc(240rpx + var(--app-tabbar-height));
 }
 
 .empty {
@@ -186,11 +218,6 @@ const handleCheckout = () => {
   display: flex;
   align-items: flex-start;
   gap: 20rpx;
-  padding: 24rpx;
-  border-radius: 16rpx;
-  background: $app-surface;
-  border: 1rpx solid rgba(0, 0, 0, 0.04);
-  box-shadow: 0 10rpx 30rpx rgba(0, 0, 0, 0.04);
 }
 
 .cart-item.is-unselected {
@@ -204,7 +231,7 @@ const handleCheckout = () => {
 .check {
   width: 36rpx;
   height: 36rpx;
-  border-radius: 8rpx;
+  border-radius: var(--app-radius-xs);
   border: 1rpx solid $theme-gray-300;
   display: flex;
   align-items: center;
@@ -222,7 +249,7 @@ const handleCheckout = () => {
   height: 168rpx;
   background: $theme-gray-100;
   overflow: hidden;
-  border-radius: 12rpx;
+  border-radius: var(--app-radius-sm);
   flex-shrink: 0;
 }
 
@@ -280,7 +307,7 @@ const handleCheckout = () => {
   align-items: center;
   height: 56rpx;
   border: 1rpx solid $theme-gray-200;
-  border-radius: 12rpx;
+  border-radius: var(--app-radius-sm);
   overflow: hidden;
   background: $app-surface;
   flex-shrink: 0;
@@ -307,7 +334,7 @@ const handleCheckout = () => {
 }
 
 .cart-footer {
-  box-shadow: 0 -16rpx 48rpx rgba(0, 0, 0, 0.06);
+  box-shadow: var(--app-shadow-actionbar);
 }
 
 .select-all {

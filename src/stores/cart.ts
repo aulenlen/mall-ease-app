@@ -101,12 +101,40 @@ const loading = ref(false)
 const persist = () => safeSave(state.items)
 
 const getUserId = (): number | null => {
-  return uni.getStorageSync('userId') || null
+  const userInfo = uni.getStorageSync('userInfo')
+  return userInfo?.id || null
+}
+
+const parseSkuAttrs = (skuAttrs?: string): { spec: string; size: string } => {
+  if (!skuAttrs) return { spec: '', size: '' }
+
+  try {
+    const parsed = JSON.parse(skuAttrs)
+    if (Array.isArray(parsed)) {
+      let spec = ''
+      let size = ''
+      for (const item of parsed) {
+        const name = item.attrName || ''
+        const value = item.attrValue || ''
+        if (name.includes('颜色') || name.includes('材质') || name.toLowerCase().includes('color')) {
+          spec = value
+        } else if (name.includes('尺寸') || name.includes('尺码') || name.includes('规格') || name.toLowerCase().includes('size')) {
+          size = value
+        }
+      }
+      return { spec, size }
+    }
+  } catch {
+
+  }
+
+  const spec = skuAttrs.split(';')[0]?.split(':')[1] || ''
+  const size = skuAttrs.split(';')[1]?.split(':')[1] || ''
+  return { spec, size }
 }
 
 const convertServerItem = (item: CartItemVO): CartItem => {
-  const spec = item.skuAttrs?.split(';')[0]?.split(':')[1] || ''
-  const size = item.skuAttrs?.split(';')[1]?.split(':')[1] || ''
+  const { spec, size } = parseSkuAttrs(item.skuAttrs)
   return {
     id: item.id,
     key: buildKey(item.spuId, spec, size, item.skuId),
@@ -154,12 +182,12 @@ const addItem = async (input: AddCartItemInput) => {
   const key = buildKey(spuId, spec, size, skuId)
 
   // 本地更新
-  const existing = state.items.find((i) => i.key === key)
-  if (existing) {
-    existing.qty = clampQty(existing.qty + qty)
-    existing.selected = true
+  let item = state.items.find((i) => i.key === key)
+  if (item) {
+    item.qty = clampQty(item.qty + qty)
+    item.selected = true
   } else {
-    state.items.unshift({
+    item = {
       key,
       spuId,
       skuId,
@@ -170,14 +198,23 @@ const addItem = async (input: AddCartItemInput) => {
       size,
       qty,
       selected: true
-    })
+    }
+    state.items.unshift(item)
   }
   persist()
 
   // 后端同步
   const userId = getUserId()
   if (userId && skuId) {
-    cartApi.addToCart({ userId, skuId, quantity: qty }).catch(() => {})
+    try {
+      const res = await cartApi.addToCart({ userId, skuId, quantity: qty })
+      if (res.data && !item.id) {
+        item.id = res.data
+        persist()
+      }
+    } catch {
+      // 静默失败
+    }
   }
 }
 
