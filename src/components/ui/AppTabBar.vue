@@ -37,6 +37,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
+import { UI_Z_INDEX } from '@/utils/ui'
 
 interface TabItem {
   id: string
@@ -70,7 +71,7 @@ const tabs: TabItem[] = [
 
 const activeColor = '#000000'
 const inactiveColor = '#d1d5db'
-const zIndex = 99
+const zIndex = UI_Z_INDEX.Chrome
 
 const tabbarCustomStyle = computed<Record<string, string>>(() => ({
   height: 'var(--app-tabbar-height)',

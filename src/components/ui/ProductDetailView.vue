@@ -84,7 +84,7 @@
                 class="color-btn"
                 :class="{ active: selectedSpec === idx }"
                 size="64rpx"
-                radius="9999px"
+                radius="var(--app-radius-pill)"
                 bg-color="transparent"
                 active-bg-color="transparent"
                 :pressed-scale="0.95"
@@ -855,7 +855,7 @@ watch(() => props.visible, (val) => {
 // 底部操作栏
 .bottom-bar {
   flex-shrink: 0;
-  box-shadow: 0 -8rpx 32rpx rgba(0, 0, 0, 0.03);
+  box-shadow: var(--app-shadow-bottom-bar);
 }
 
 .favorite-action {

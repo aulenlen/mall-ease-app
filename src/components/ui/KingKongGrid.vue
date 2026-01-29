@@ -13,7 +13,7 @@
           size="48px"
           radius="12px"
           bg-color="transparent"
-          active-bg-color="rgba(0, 0, 0, 0.04)"
+          active-bg-color="var(--app-press-bg)"
           :pressed-scale="1"
         >
           <IconifyIcon :icon="item.icon" :size="28" color="#1a1a1a" />

@@ -15,9 +15,9 @@
           v-if="leftButton"
           class="back-btn"
           size="var(--app-header-row-height)"
-          radius="9999px"
+          radius="var(--app-radius-pill)"
           bg-color="transparent"
-          active-bg-color="rgba(0, 0, 0, 0.04)"
+          active-bg-color="var(--app-press-bg)"
           @click="emit('back')"
         >
           <slot name="left">
@@ -38,15 +38,17 @@
           @click="emit('searchClick')"
         />
       </view>
+      
+      <view v-else class="header-spacer" />
 
       <!-- Right: Actions -->
       <view v-if="!isSearchFocused" class="header-right">
         <BaseIconButton
           class="cart-btn"
           size="var(--app-header-row-height)"
-          radius="9999px"
+          radius="var(--app-radius-pill)"
           bg-color="transparent"
-          active-bg-color="rgba(0, 0, 0, 0.04)"
+          active-bg-color="var(--app-press-bg)"
           @click="emit('cartClick')"
         >
           <AppIcon name="shopping-bag" :size="22" :color="iconColor" />
@@ -134,18 +136,16 @@ const searchTone = computed(() => {
   /* 将“额外呼吸间距”均分到上下，避免视觉上上方更空、下方更挤 */
   padding-top: calc(var(--app-safe-top) + (var(--app-top-gap) / 2));
   padding-bottom: calc(var(--app-top-gap) / 2);
-  /* 横向也纳入 safe-area，避免某些机型/壳浏览器右侧“看起来更贴边” */
+  /* 横向也纳入 safe-area，避免某些机型/壳浏览器右侧"看起来更贴边" */
   padding-left: calc(16px + var(--app-safe-left));
-  padding-right: calc(16px + var(--app-safe-right) + var(--app-scroll-indicator-gutter));
+  padding-right: calc(16px + var(--app-safe-right));
   /*
-    让左右“视觉留白”一致：对刘海/圆角导致的左右不对称，取两侧 safe-area 的最大值作为统一水平安全边距。
+    让左右"视觉留白"一致：对刘海/圆角导致的左右不对称，取两侧 safe-area 的最大值作为统一水平安全边距。
     - 支持 max() 的浏览器会走下面两行（H5 Safari/Chrome 现代版本均支持）
     - 不支持 max() 的环境会忽略下面两行，回退到上一组 left/right（保证不影响 safe-area 正确性）
   */
   padding-left: calc(16px + max(var(--app-safe-left), var(--app-safe-right)));
-  padding-right: calc(
-    16px + max(var(--app-safe-left), var(--app-safe-right)) + var(--app-scroll-indicator-gutter)
-  );
+  padding-right: calc(16px + max(var(--app-safe-left), var(--app-safe-right)));
   background-color: transparent;
   transition:
     background-color $app-motion-base ease,
@@ -216,6 +216,10 @@ const searchTone = computed(() => {
 .header-search {
   flex: 1;
   min-width: 0;
+}
+
+.header-spacer {
+  flex: 1;
 }
 
 .header-search-pill {
