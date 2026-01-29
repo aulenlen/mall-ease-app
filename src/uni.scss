@@ -125,6 +125,37 @@ page {
   /* 统一输入/胶囊底色（搜索栏、筛选输入等），避免散落硬编码 */
   --app-field-bg: #f5f5f5;
 
+  /* Surface */
+  --app-surface: #ffffff;
+
+  /* Border */
+  --app-border-card: 1rpx solid rgba(0, 0, 0, 0.04);
+
+  /* Radius */
+  --app-radius-hairline: 2rpx;
+  --app-radius-xxs: 4rpx;
+  --app-radius-xs: 8rpx;
+  --app-radius-sm: 12rpx;
+  --app-radius-md: 16rpx;
+  --app-radius-lg: 24rpx;
+  --app-radius-pill: 9999px;
+
+  /* Shadow */
+  --app-shadow-xs: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
+  --app-shadow-sm: 0 4rpx 12rpx rgba(0, 0, 0, 0.04);
+  --app-shadow-md: 0 10rpx 30rpx rgba(0, 0, 0, 0.04);
+  --app-shadow-lg: 0 20rpx 60rpx rgba(0, 0, 0, 0.2);
+  --app-shadow-banner: 0 4px 12px rgba(0, 0, 0, 0.1);
+  --app-shadow-bottom-bar: 0 -8rpx 32rpx rgba(0, 0, 0, 0.03);
+  --app-shadow-actionbar: 0 -16rpx 48rpx rgba(0, 0, 0, 0.06);
+  --app-shadow-sheet: 0 -12rpx 40rpx rgba(0, 0, 0, 0.08);
+  --app-shadow-sheet-right: -12rpx 0 40rpx rgba(0, 0, 0, 0.08);
+
+  /* Pressed */
+  --app-press-bg-soft: rgba(0, 0, 0, 0.03);
+  --app-press-bg: rgba(0, 0, 0, 0.04);
+  --app-press-bg-strong: rgba(0, 0, 0, 0.06);
+
   --app-header-row-height: 44px;
   --app-header-height: calc(var(--app-safe-top) + var(--app-top-gap) + var(--app-header-row-height));
 
