@@ -4,9 +4,9 @@
       <view class="custom-nav">
         <BaseIconButton
           size="72rpx"
-          radius="9999px"
+          radius="var(--app-radius-pill)"
           bg-color="transparent"
-          active-bg-color="rgba(0, 0, 0, 0.06)"
+          active-bg-color="var(--app-press-bg-strong)"
           :pressed-scale="0.96"
           @click="handleBack"
         >
@@ -99,7 +99,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -109,11 +109,29 @@ import BasePressable from '@/components/base/BasePressable.vue'
 import { toast, toastSuccess } from '@/utils/feedback'
 import { useUserStore } from '@/stores/user'
 
+const props = withDefaults(
+  defineProps<{
+    embed?: boolean
+    redirect?: string
+  }>(),
+  {
+    embed: false,
+    redirect: undefined
+  }
+)
+
+const emit = defineEmits<{
+  close: []
+  toLogin: []
+  success: [target: string]
+}>()
+
 const user = useUserStore()
 
 const redirect = ref('/pages/home/index')
 
 onLoad((query) => {
+  if (props.redirect) return
   const raw = String((query as any)?.redirect ?? '').trim()
   if (!raw) return
   try {
@@ -122,6 +140,16 @@ onLoad((query) => {
     redirect.value = raw
   }
 })
+
+watch(
+  () => props.redirect,
+  (value) => {
+    if (typeof value !== 'string') return
+    const v = value.trim()
+    if (v) redirect.value = v
+  },
+  { immediate: true }
+)
 
 const username = ref('')
 const phone = ref('')
@@ -185,7 +213,8 @@ const submit = async () => {
     if (result.success) {
       toastSuccess('注册成功')
       const target = String(redirect.value || '/pages/home/index').trim() || '/pages/home/index'
-      uni.reLaunch({ url: target })
+      if (props.embed) emit('success', target)
+      else uni.reLaunch({ url: target })
     } else {
       toast(result.message || '注册失败')
     }
@@ -197,11 +226,19 @@ const submit = async () => {
 }
 
 const goToLogin = () => {
+  if (props.embed) {
+    emit('toLogin')
+    return
+  }
   const qs = redirect.value ? `?redirect=${encodeURIComponent(redirect.value)}` : ''
   uni.redirectTo({ url: `/pages/login/index${qs}` })
 }
 
 const handleBack = () => {
+  if (props.embed) {
+    emit('toLogin')
+    return
+  }
   try {
     const pages = getCurrentPages?.() as any[]
     if (Array.isArray(pages) && pages.length > 1) {
