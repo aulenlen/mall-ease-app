@@ -5,8 +5,8 @@
 
 // 微服务 Gateway 路由前缀
 export const API_SERVICES = {
-    // App 聚合层（BFF）
-    APP: '/mall-ease-app/app',
+    // BFF 聚合层
+    APP: '/mall-ease-bff/bff',
     // 用户服务
     UMS: '/mall-ease-user/user',
     // 商品服务
