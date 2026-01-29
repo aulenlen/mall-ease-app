@@ -1,11 +1,4 @@
 /**
- * 搜索功能类型定义
- * 基于后端 OpenAPI 规范定义
- */
-
-// ==================== 后端 API 类型定义 ====================
-
-/**
  * 商品搜索查询对象（请求参数）
  */
 export interface SpuSearchQuery {
@@ -40,13 +33,15 @@ export interface SpuSearchQuery {
 }
 
 /**
- * 商品列表项
+ * 商品列表项（对应后端 SpuItemVO）
  */
 export interface ProductItemVO {
     /** 商品ID */
     spuId: number
     /** 商品名称 */
     name: string
+    /** 商品名称（高亮） */
+    highlightName?: string | null
     /** 副标题 */
     subTitle?: string
     /** 商品主图 */
@@ -57,8 +52,6 @@ export interface ProductItemVO {
     brandName?: string
     /** 分类ID */
     categoryId: number
-    /** 分类路径 */
-    categoryPath?: string
     /** 分类名称 */
     categoryName?: string
     /** 最低价格 */
@@ -71,6 +64,8 @@ export interface ProductItemVO {
     inStock?: boolean
     /** 是否新品 */
     isNew?: boolean
+    /** 搜索得分 */
+    score?: number | null
 }
 
 /**
@@ -85,61 +80,66 @@ export interface PageProductItemVO {
 }
 
 /**
- * 筛选项
+ * 品牌聚合项（对应后端 BrandAggVO）
  */
-export interface FilterItem {
-    /** ID */
-    id: number
-    /** 名称 */
-    name: string
-    /** 商品数量 */
+export interface BrandAggVO {
+    brandId: number
+    brandName: string
+    logo?: string
     count: number
 }
 
 /**
- * 属性值
+ * 分类聚合项（对应后端 CategoryAggVO）
  */
-export interface AttrValue {
-    /** 属性值 */
+export interface CategoryAggVO {
+    categoryId: number
+    categoryName: string
+    count: number
+}
+
+/**
+ * 属性值聚合项（对应后端 AttrValueAggVO）
+ */
+export interface AttrValueAggVO {
     value: string
-    /** 商品数量 */
     count: number
 }
 
 /**
- * 属性筛选项
+ * 属性聚合项（对应后端 AttrAggVO）
  */
-export interface AttrFilterItem {
-    /** 属性ID */
+export interface AttrAggVO {
     attrId: number
-    /** 属性名称 */
     attrName: string
-    /** 属性值列表 */
-    values: AttrValue[]
+    values: AttrValueAggVO[]
 }
 
 /**
- * 价格区间
+ * 价格区间聚合项（对应后端 PriceRangeVO）
  */
-export interface PriceRange {
-    /** 最低价格 */
-    min: number
-    /** 最高价格 */
-    max: number
+export interface PriceRangeVO {
+    /** 区间标识，如 '0-300' */
+    key: string
+    /** 显示标签，如 '¥0-300' */
+    label: string
+    from: number
+    to: number
+    count: number | null
 }
 
 /**
- * 搜索聚合筛选项
+ * 筛选面板（对应后端 SearchFilterVO）
  */
 export interface SearchFilterVO {
-    /** 品牌筛选项 */
-    brands?: FilterItem[]
-    /** 分类筛选项 */
-    categories?: FilterItem[]
-    /** 属性筛选项 */
-    attrs?: AttrFilterItem[]
-    /** 价格区间 */
-    priceRange?: PriceRange
+    /** 品牌聚合 */
+    brands?: BrandAggVO[]
+    /** 分类聚合 */
+    categories?: CategoryAggVO[]
+    /** 属性聚合 */
+    attrs?: AttrAggVO[]
+    /** 价格区间聚合 */
+    priceRanges?: PriceRangeVO[]
 }
 
 /**
@@ -159,7 +159,7 @@ export interface SearchResponse {
     data: ProductSearchResultVO
 }
 
-// ==================== 前端扩展类型 ====================
+// 前端扩展类型
 
 /**
  * 搜索商品 VO（兼容 Mock 数据结构）

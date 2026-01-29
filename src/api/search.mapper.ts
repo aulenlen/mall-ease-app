@@ -8,7 +8,6 @@ export function convertHomeRecommendToSearchProduct(item: HomeRecommendVO): Sear
     subTitle: item.subTitle,
     pic: item.pic,
     categoryId: item.categoryId ?? 0,
-    categoryPath: item.categoryPath,
     categoryName: '精选',
     brandName: item.brandName,
     minPrice: item.minPrice,

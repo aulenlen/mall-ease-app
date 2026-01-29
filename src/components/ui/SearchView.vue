@@ -23,7 +23,7 @@
         <BaseIconButton
           v-if="query"
           size="32rpx"
-          radius="9999px"
+          radius="var(--app-radius-pill)"
           bg-color="#999"
           active-bg-color="#777"
           @click="clearKeyword"
@@ -74,9 +74,9 @@
         <!-- 视图切换 -->
         <BaseIconButton
           size="64rpx"
-          radius="8rpx"
+          radius="var(--app-radius-xs)"
           bg-color="var(--app-field-bg)"
-          active-bg-color="rgba(0, 0, 0, 0.06)"
+          active-bg-color="var(--app-press-bg-strong)"
           @click="toggleViewMode"
         >
           <AppIcon :name="viewMode === 'list' ? 'layout-grid' : 'list'" :size="18" color="#333" />
@@ -84,7 +84,7 @@
         <!-- 筛选按钮 -->
         <BasePillButton
           height="64rpx"
-          radius="8rpx"
+          radius="var(--app-radius-xs)"
           padding="0 16rpx"
           bg-color="var(--app-field-bg)"
           :active="isFilterOpen || hasActiveFilters"
@@ -150,12 +150,12 @@
       :max-height-ratio="0.86"
       placement="right"
       :max-width-ratio="0.86"
-      :z-index="200"
+      :z-index="UI_Z_INDEX.Sheet"
       :show-close="false"
     >
       <template #header>
         <text class="drawer-title">高级筛选</text>
-        <BaseIconButton size="64rpx" radius="9999px" @click="closeFilterSheet">
+        <BaseIconButton size="64rpx" radius="var(--app-radius-pill)" @click="closeFilterSheet">
           <AppIcon name="x" :size="20" color="#333" />
         </BaseIconButton>
       </template>
@@ -214,11 +214,11 @@
         <view class="chip-grid">
           <BaseChip
             v-for="cat in getVisibleItems(filterCategories, 'category')"
-            :key="cat.id"
-            :selected="draftFilters.categoryId === cat.id"
-            @click="toggleDraftCategoryFilter(cat.id)"
+            :key="cat.categoryId"
+            :selected="draftFilters.categoryId === cat.categoryId"
+            @click="toggleDraftCategoryFilter(cat.categoryId)"
           >
-            {{ cat.name }}
+            {{ cat.categoryName }}
           </BaseChip>
         </view>
       </view>
@@ -246,11 +246,11 @@
         <view class="chip-grid">
           <BaseChip
             v-for="brand in getVisibleItems(filterBrands, 'brands')"
-            :key="brand.id"
-            :selected="draftFilters.brandIds?.includes(brand.id)"
-            @click="toggleDraftBrandFilter(brand.id)"
+            :key="brand.brandId"
+            :selected="draftFilters.brandIds?.includes(brand.brandId)"
+            @click="toggleDraftBrandFilter(brand.brandId)"
           >
-            {{ brand.name }}
+            {{ brand.brandName }}
           </BaseChip>
         </view>
       </view>
@@ -301,7 +301,7 @@
     </BaseSheet>
 
     <!-- 内容区域 -->
-    <z-paging
+    <BasePagingView
       ref="paging"
       v-model="allProducts"
       :fixed="false"
@@ -316,7 +316,7 @@
         <view v-if="searchHistory.length" class="section">
           <view class="section-header">
             <text class="section-title">最近搜索</text>
-            <BaseIconButton size="56rpx" radius="9999px" @click="clearHistory">
+            <BaseIconButton size="56rpx" radius="var(--app-radius-pill)" @click="clearHistory">
               <AppIcon name="trash-2" :size="14" color="#999" />
             </BaseIconButton>
           </view>
@@ -370,8 +370,8 @@
             :key="product.spuId"
             class="result-item"
             :pressed-scale="1"
-            radius="16rpx"
-            pressed-bg-color="rgba(0, 0, 0, 0.03)"
+            radius="var(--app-radius-md)"
+            pressed-bg-color="var(--app-press-bg-soft)"
             @click="selectProduct(product)"
           >
             <view class="item-image-wrapper">
@@ -383,9 +383,9 @@
                 <text class="category-tag">{{ product.categoryName || '精选' }}</text>
                 <BaseIconButton
                   size="40rpx"
-                  radius="9999px"
+                  radius="var(--app-radius-pill)"
                   bg-color="transparent"
-                  active-bg-color="rgba(0, 0, 0, 0.06)"
+                  active-bg-color="var(--app-press-bg-strong)"
                   @click.stop="toggleFavorite(product)"
                 >
                   <AppIcon name="heart" :size="14" :color="isFavorite(product.spuId) ? '#ef4444' : '#999'" />
@@ -404,7 +404,7 @@
                  </view>
                   <BaseIconButton
                     size="56rpx"
-                    radius="28rpx"
+                    radius="var(--app-radius-pill)"
                     bg-color="#000"
                     active-bg-color="#111"
                     :pressed-scale="0.95"
@@ -436,7 +436,7 @@
               <BaseIconButton
                 class="grid-like"
                 size="56rpx"
-                radius="9999px"
+                radius="var(--app-radius-pill)"
                 bg-color="rgba(255, 255, 255, 0.9)"
                 active-bg-color="rgba(255, 255, 255, 1)"
                 :pressed-scale="0.95"
@@ -456,7 +456,7 @@
                   <BaseIconButton
                     class="grid-add"
                     size="48rpx"
-                    radius="9999px"
+                    radius="var(--app-radius-pill)"
                     bg-color="#000"
                     active-bg-color="#111"
                     @click.stop="quickAddToCart(product)"
@@ -492,7 +492,7 @@
           </BaseTextButton>
         </view>
       </template>
-    </z-paging>
+    </BasePagingView>
   </view>
 </template>
 
@@ -501,11 +501,13 @@ import { ref, computed, watch, nextTick } from 'vue'
 import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
 import { toast, toastSuccess } from '@/utils/feedback'
 import { checkLogin } from '@/utils/auth'
+import { UI_Z_INDEX } from '@/utils/ui'
 import { useCartStore } from '@/stores/cart'
 import AppIcon from './AppIcon.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseChip from '@/components/base/BaseChip.vue'
+import BasePagingView from '@/components/base/BasePagingView.vue'
 import BaseSheet from '@/components/base/BaseSheet.vue'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import BasePillButton from '@/components/base/BasePillButton.vue'
@@ -650,10 +652,10 @@ const mergeFiltersIntoLabelCache = (filters?: SearchFilterVO) => {
   if (!filters) return
 
   for (const item of filters.categories ?? []) {
-    if (item?.id != null && item?.name) labelCache.value.categories[String(item.id)] = item.name
+    if (item?.categoryId != null && item?.categoryName) labelCache.value.categories[String(item.categoryId)] = item.categoryName
   }
   for (const item of filters.brands ?? []) {
-    if (item?.id != null && item?.name) labelCache.value.brands[String(item.id)] = item.name
+    if (item?.brandId != null && item?.brandName) labelCache.value.brands[String(item.brandId)] = item.brandName
   }
   for (const item of filters.attrs ?? []) {
     if (item?.attrId != null && item?.attrName) labelCache.value.attrs[String(item.attrId)] = item.attrName
@@ -777,7 +779,7 @@ const getSortLabel = (sort: string) => {
 const getCategoryLabel = (categoryId: number) => {
   return (
     labelCache.value.categories[String(categoryId)] ||
-    filterCategories.value.find(item => item.id === categoryId)?.name ||
+    filterCategories.value.find(item => item.categoryId === categoryId)?.categoryName ||
     String(categoryId)
   )
 }
@@ -785,7 +787,7 @@ const getCategoryLabel = (categoryId: number) => {
 const getBrandLabel = (brandId: number) => {
   return (
     labelCache.value.brands[String(brandId)] ||
-    filterBrands.value.find(item => item.id === brandId)?.name ||
+    filterBrands.value.find(item => item.brandId === brandId)?.brandName ||
     String(brandId)
   )
 }
@@ -1320,7 +1322,7 @@ watch(() => props.visible, async (val) => {
   align-items: center;
   gap: 16rpx;
   background: var(--app-field-bg);
-  border-radius: 40rpx;
+  border-radius: var(--app-radius-pill);
   padding: 0 24rpx;
   height: 72rpx;
 }
@@ -1407,7 +1409,7 @@ watch(() => props.visible, async (val) => {
   position: relative;
   width: 200rpx;
   height: 200rpx;
-  border-radius: 12rpx;
+  border-radius: var(--app-radius-sm);
   overflow: hidden;
   background: var(--app-field-bg);
   flex-shrink: 0;
@@ -1426,7 +1428,7 @@ watch(() => props.visible, async (val) => {
   padding: 4rpx 12rpx;
   background: #000;
   color: #fff;
-  border-radius: 4rpx;
+  border-radius: var(--app-radius-xxs);
   
   &.hot {
     background: #000;
@@ -1684,7 +1686,7 @@ watch(() => props.visible, async (val) => {
   flex: 1;
   height: 80rpx;
   background: $theme-surface-100;
-  border-radius: 12rpx;
+  border-radius: var(--app-radius-sm);
   padding: 0 24rpx;
 }
 
@@ -1716,7 +1718,7 @@ watch(() => props.visible, async (val) => {
   // 固定两列，每列略小于50%留出间距
   width: 48%;
   background: $app-surface;
-  border-radius: 12rpx;
+  border-radius: var(--app-radius-sm);
   overflow: hidden;
 }
 
@@ -1751,7 +1753,7 @@ watch(() => props.visible, async (val) => {
   padding: 4rpx 12rpx;
   background: rgba(0, 0, 0, 0.6);
   color: #fff;
-  border-radius: 4rpx;
+  border-radius: var(--app-radius-xxs);
   backdrop-filter: blur(4px);
 }
 
@@ -1820,7 +1822,7 @@ watch(() => props.visible, async (val) => {
     border-radius: 50%;
     border: 1rpx solid #e5e5e5;
     position: relative;
-    box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.05);
+    box-shadow: var(--app-shadow-xs);
   }
   
   .color-label {
@@ -1869,7 +1871,7 @@ watch(() => props.visible, async (val) => {
   .skeleton-text {
     height: 24rpx;
     background: #f0f0f0;
-    border-radius: 4rpx;
+    border-radius: var(--app-radius-xxs);
     margin-bottom: 12rpx;
     position: relative;
     overflow: hidden;
