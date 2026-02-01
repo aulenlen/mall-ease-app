@@ -5,6 +5,7 @@ import { getCurrentMember } from '@/api/user.api'
 import type { LoginCmd, MemberRegisterCmd } from '@/api/auth.types'
 import type { MemberVO } from '@/api/user.types'
 import { useCartStore } from '@/stores/cart'
+import { onAuthExpired } from '@/utils/authEvents'
 
 interface UserState {
   token: string | null
@@ -21,6 +22,17 @@ const loading = ref(false)
 const isLoggedIn = computed(() => !!state.token)
 const userId = computed(() => state.userInfo?.id ?? null)
 const nickname = computed(() => state.userInfo?.nickname || state.userInfo?.username || null)
+
+const clearSession = () => {
+  removeToken()
+  state.token = null
+  state.userInfo = null
+  uni.removeStorageSync('userInfo')
+}
+
+onAuthExpired(() => {
+  clearSession()
+})
 
 /**
  * 设置用户信息
@@ -105,10 +117,7 @@ const logout = async () => {
       await apiLogout().catch(() => {})
     }
   } finally {
-    removeToken()
-    state.token = null
-    state.userInfo = null
-    uni.removeStorageSync('userInfo')
+    clearSession()
   }
 }
 

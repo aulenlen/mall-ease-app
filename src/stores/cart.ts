@@ -352,6 +352,13 @@ const clear = async () => {
   }
 }
 
+const removeSelected = async () => {
+  const keys = state.items.filter((i) => i.selected).map((i) => i.key)
+  for (const key of keys) {
+    await removeItem(key)
+  }
+}
+
 const items = computed(() => state.items)
 const totalItems = computed(() => state.items.reduce((sum, i) => sum + (Number(i.qty) || 0), 0))
 const selectedItems = computed(() => state.items.filter((i) => i.selected))
@@ -380,6 +387,7 @@ export function useCartStore() {
     decQty,
     toggleSelected,
     setAllSelected,
+    removeSelected,
     clear
   }
 }

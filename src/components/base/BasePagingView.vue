@@ -2,7 +2,7 @@
   <z-paging
     ref="pagingRef"
     v-model="list"
-    v-bind="attrs"
+    v-bind="mergedAttrs"
   >
     <template v-if="shouldRenderTopSlot" #top>
       <BaseTopSpacer v-if="hasTopSpacer" :height="normalizedTopOffset" :animated="topOffsetAnimated" />
@@ -23,10 +23,12 @@ const props = withDefaults(
   defineProps<{
     topOffset?: string
     topOffsetAnimated?: boolean
+    hideEmptyView?: boolean
   }>(),
   {
     topOffset: '0px',
-    topOffsetAnimated: true
+    topOffsetAnimated: true,
+    hideEmptyView: false
   }
 )
 
@@ -34,6 +36,20 @@ const attrs = useAttrs()
 const slots = useSlots()
 
 const list = defineModel<any[]>({ default: () => [] })
+
+const mergedAttrs = computed<Record<string, any>>(() => {
+  const base: Record<string, any> = { ...(attrs as any) }
+
+  if (!props.hideEmptyView) return base
+
+  const existing = base.emptyViewSuperStyle ?? base['empty-view-super-style']
+  const existingStyle = existing && typeof existing === 'object' ? existing : {}
+
+  base.emptyViewSuperStyle = { ...existingStyle, display: 'none' }
+  delete base['empty-view-super-style']
+
+  return base
+})
 
 const normalizedTopOffset = computed(() => String(props.topOffset || '').trim() || '0px')
 

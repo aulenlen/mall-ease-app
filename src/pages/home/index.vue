@@ -30,7 +30,7 @@
 
       <!-- Tab: Cart -->
       <view v-if="activeTab === 'Cart'" class="full-height">
-        <CartView />
+        <CartView @checkout="openCheckout" />
       </view>
 
       <!-- Tab: Account -->
@@ -55,6 +55,10 @@
       @close="showSearch = false"
       @select="handleSearchSelect"
     />
+    <!-- 结算页 Overlay（iOS 主屏幕 WebApp 下避免跳转独立页面触发 Safari UI） -->
+    <BaseOverlay v-if="showCheckout" :zIndex="UI_Z_INDEX.Sheet">
+      <CheckoutView embed @close="showCheckout = false" @success="handleCheckoutSuccess" />
+    </BaseOverlay>
     <!-- 登录/注册 Overlay（iOS 主屏幕 WebApp 下避免跳转到独立登录页触发 Safari UI） -->
     <BaseOverlay v-if="authOverlay.visible.value" :zIndex="UI_Z_INDEX.AuthOverlay">
       <LoginPage
@@ -91,6 +95,7 @@ import SearchView from '@/components/ui/SearchView.vue';
 import LoginPage from '@/pages/login/index.vue'
 import RegisterPage from '@/pages/register/index.vue'
 import BaseOverlay from '@/components/base/BaseOverlay.vue'
+import CheckoutView from '@/pages/order/components/CheckoutView.vue'
 import { UI_Z_INDEX } from '@/utils/ui'
 import { useCartStore } from '@/stores/cart';
 import { useUserStore } from '@/stores/user';
@@ -113,6 +118,7 @@ const cart = useCartStore();
 const user = useUserStore();
 const authOverlay = useAuthOverlayStore()
 const showSearch = ref(false);
+const showCheckout = ref(false)
 const homeRecommendProducts = ref<HomeRecommendVO[]>([]);
 
 // Computed
@@ -150,17 +156,23 @@ const handleSwitchTab = (tab: string) => {
 
 onLoad((query) => {
   const tab = String((query as any)?.tab ?? '').trim()
-  if (!tab) return
+  const overlay = String((query as any)?.overlay ?? '').trim()
 
   const allowed = new Set(['Home', 'Category', 'Cart', 'Account'])
-  if (!allowed.has(tab)) return
-
-  if (tab === 'Account' && !user.isLoggedIn.value) {
-    const redirectUrl = buildUrl('/pages/home/index', { tab: 'Account' })
-    if (!checkLogin({ redirectUrl, silent: true })) return
+  if (tab && allowed.has(tab)) {
+    if (tab === 'Account' && !user.isLoggedIn.value) {
+      const redirectUrl = buildUrl('/pages/home/index', { tab: 'Account' })
+      if (!checkLogin({ redirectUrl, silent: true })) return
+    }
+    activeTab.value = tab
   }
 
-  activeTab.value = tab
+  if (overlay === 'checkout') {
+    handleSwitchTab('Cart')
+    const redirectUrl = buildUrl('/pages/home/index', { tab: 'Cart', overlay: 'checkout' })
+    if (!checkLogin({ redirectUrl, silent: true })) return
+    showCheckout.value = true
+  }
 })
 
 // Headroom（折叠顶栏）滚动判定
@@ -220,6 +232,15 @@ const openSearch = () => {
   const recommend = homeViewRef.value?.getHomeRecommendProducts?.() ?? []
   homeRecommendProducts.value = recommend
   showSearch.value = true
+}
+
+const openCheckout = () => {
+  showCheckout.value = true
+}
+
+const handleCheckoutSuccess = () => {
+  showCheckout.value = false
+  handleSwitchTab('Account')
 }
 
 // 搜索结果选择处理

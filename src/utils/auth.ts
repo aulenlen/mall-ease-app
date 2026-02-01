@@ -5,7 +5,7 @@ import { useAuthOverlayStore } from '@/stores/authOverlay'
 const LOGIN_PATH = '/pages/login/index'
 const HOME_PATH = '/pages/home/index'
 
-function isIOSStandaloneWebApp() {
+export function isIOSStandaloneWebApp() {
   try {
     if (typeof window === 'undefined' || typeof navigator === 'undefined') return false
 

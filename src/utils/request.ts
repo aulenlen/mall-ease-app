@@ -3,6 +3,7 @@
  */
 
 import { hideLoading, toast, toastLoading } from "@/utils/feedback";
+import { emitAuthExpired } from '@/utils/authEvents'
 
 // API 基础配置
 const BASE_URL = import.meta.env.VITE_BASE_API || 'http://localhost:9051'
@@ -52,6 +53,23 @@ interface ResponseData<T = any> {
     data: T
 }
 
+let lastAuthExpiredAt = 0
+const handleAuthExpired = (payload: { url: string; message?: string; hadToken: boolean; showToast: boolean }) => {
+    const now = Date.now()
+    if (now - lastAuthExpiredAt < 800) return
+    lastAuthExpiredAt = now
+
+    removeToken()
+    try {
+        uni.removeStorageSync('userInfo')
+    } catch {
+        // ignore
+    }
+
+    emitAuthExpired({ url: payload.url, message: payload.message })
+    if (payload.showToast) toast(payload.hadToken ? '登录已过期，请重新登录' : '请先登录')
+}
+
 /**
  * 统一请求方法
  */
@@ -65,9 +83,9 @@ export function request<T = any>(config: RequestConfig): Promise<ResponseData<T>
     }
 
     // 添加 Token
-    const token = getToken()
-    if (token && !headers['Authorization']) {
-        headers['Authorization'] = `Bearer ${token}`
+    const authToken = getToken()
+    if (authToken && !headers['Authorization']) {
+        headers['Authorization'] = `Bearer ${authToken}`
     }
 
     // 设置默认 Content-Type
@@ -87,17 +105,19 @@ export function request<T = any>(config: RequestConfig): Promise<ResponseData<T>
                 }
 
                 const response = res.data as ResponseData<T> | undefined
+                const statusCode = Number(res?.statusCode ?? 0)
                 const successCodes = [200, 0]
+
+                if (statusCode === 401 || response?.code === 401) {
+                    handleAuthExpired({ url, message: response?.message, hadToken: !!authToken, showToast: showError })
+                    reject(new Error(response?.message || '未登录或登录已过期'))
+                    return
+                }
 
                 if (response && successCodes.includes(response.code)) {
                     resolve(response)
                 } else {
-                    // 401: 未授权 - 静默处理，不自动跳转登录
-                    // 只有订单相关操作才需要登录，由具体业务页面处理
-                    if (response?.code === 401) {
-                        console.warn('[Request] 401 未授权:', url)
-                        // 不自动跳转，让业务层决定是否需要登录
-                    } else if (showError) {
+                    if (showError) {
                         toast(response?.message || '请求失败')
                     }
                     reject(new Error(response?.message || '请求失败'))

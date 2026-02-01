@@ -1,18 +1,7 @@
 <template>
   <view class="login-page">
     <view class="login-container">
-      <view class="custom-nav">
-        <BaseIconButton
-          size="72rpx"
-          radius="var(--app-radius-pill)"
-          bg-color="transparent"
-          active-bg-color="var(--app-press-bg-strong)"
-          :pressed-scale="0.96"
-          @click="handleBack"
-        >
-          <AppIcon name="arrow-left" :size="18" color="#111827" />
-        </BaseIconButton>
-      </view>
+      <BaseNavBar :border="false" @back="handleBack" />
 
       <view class="content">
         <view class="brand">
@@ -108,10 +97,9 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
-import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
+import BaseNavBar from '@/components/base/BaseNavBar.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import { toast, toastSuccess } from '@/utils/feedback'
 import { useUserStore } from '@/stores/user'
@@ -293,15 +281,6 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-}
-
-.custom-nav {
-  padding-top: var(--app-safe-top);
-  padding-left: 24rpx;
-  padding-right: 24rpx;
-  height: calc(var(--app-safe-top) + 88rpx);
-  display: flex;
-  align-items: center;
 }
 
 .content {

@@ -126,12 +126,15 @@ import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import BasePagingView from '@/components/base/BasePagingView.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { toast } from '@/utils/feedback'
-import { buildUrl, checkLogin } from '@/utils/auth'
+import { buildUrl, checkLogin, isIOSStandaloneWebApp } from '@/utils/auth'
 
 const cart = useCartStore()
 const user = useUserStore()
 const paging = ref<any>(null)
+
+const emit = defineEmits<{
+  (e: 'checkout'): void
+}>()
 
 onMounted(() => {
   if (user.isLoggedIn.value) {
@@ -167,9 +170,18 @@ const toggleAll = () => {
 }
 
 const handleCheckout = () => {
-  const redirectUrl = buildUrl('/pages/home/index', { tab: 'Cart' })
+  const isStandalone = isIOSStandaloneWebApp()
+  const redirectUrl = isStandalone
+    ? buildUrl('/pages/home/index', { tab: 'Cart', overlay: 'checkout' })
+    : buildUrl('/pages/order/checkout')
   if (!checkLogin({ redirectUrl })) return
-  toast('结算流程暂未接入')
+
+  if (isStandalone) {
+    emit('checkout')
+    return
+  }
+
+  uni.navigateTo({ url: '/pages/order/checkout' })
 }
 </script>
 
