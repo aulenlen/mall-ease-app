@@ -36,7 +36,8 @@ export function getOrderList(status?: OrderStatus) {
  * GET /order/portal/detail?orderNo=xxx
  */
 export function getOrderDetail(orderNo: string) {
-  return get<OrderVO>(buildApiPath('TRADE', '/order/portal/detail'), { orderNo })
+  // 兼容后端参数命名差异：orderNo / orderSn
+  return get<OrderVO>(buildApiPath('TRADE', '/order/portal/detail'), { orderNo, orderSn: orderNo })
 }
 
 /**
@@ -44,5 +45,7 @@ export function getOrderDetail(orderNo: string) {
  * POST /order/portal/cancel?orderNo=xxx
  */
 export function cancelOrder(orderNo: string) {
-  return post<boolean>(`${buildApiPath('TRADE', '/order/portal/cancel')}?orderNo=${orderNo}`)
+  const encoded = encodeURIComponent(orderNo)
+  // 兼容后端参数命名差异：orderNo / orderSn
+  return post<boolean>(`${buildApiPath('TRADE', '/order/portal/cancel')}?orderNo=${encoded}&orderSn=${encoded}`)
 }
