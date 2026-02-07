@@ -86,7 +86,7 @@ const props = defineProps<{
   topOffset?: string
 }>()
 
-const resolvedTopOffset = computed(() => props.topOffset ?? 'var(--app-header-height)')
+const resolvedTopOffset = computed(() => props.topOffset ?? '0px')
 
 // View Mode State
 const viewMode = ref<'grid' | 'list'>('grid');

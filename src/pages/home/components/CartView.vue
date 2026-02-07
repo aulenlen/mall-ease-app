@@ -2,6 +2,7 @@
   <view class="cart-view">
     <BasePagingView
       ref="paging"
+      v-model="pagingList"
       topOffset="calc(var(--app-header-height) + 24rpx)"
       :top-offset-animated="false"
       :refresher-enabled="true"
@@ -115,7 +116,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import type { CartItem } from '@/stores/cart'
 import { useCartStore } from '@/stores/cart'
 import { useUserStore } from '@/stores/user'
@@ -131,6 +132,12 @@ import { buildUrl, checkLogin, isIOSStandaloneWebApp } from '@/utils/auth'
 const cart = useCartStore()
 const user = useUserStore()
 const paging = ref<any>(null)
+const pagingList = ref<number[]>([])
+
+const syncPagingList = () => {
+  const len = cart.items.value.length
+  pagingList.value = len > 0 ? Array.from({ length: len }, (_, i) => i) : []
+}
 
 const emit = defineEmits<{
   (e: 'checkout'): void
@@ -142,11 +149,18 @@ onMounted(() => {
   }
 })
 
+watch(
+  () => cart.items.value.length,
+  () => syncPagingList(),
+  { immediate: true }
+)
+
 const onRefresh = async () => {
   if (user.isLoggedIn.value) {
     await cart.syncFromServer()
   }
-  paging.value?.complete()
+  syncPagingList()
+  paging.value?.complete?.(pagingList.value)
 }
 
 const formatPrice = (value: number) => {

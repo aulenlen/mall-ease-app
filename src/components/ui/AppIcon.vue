@@ -23,6 +23,10 @@ const props = defineProps({
     type: String, // Hex color
     default: '#000000'
   },
+  fill: {
+    type: Boolean,
+    default: false
+  },
   strokeWidth: {
     type: Number,
     default: 1.5
@@ -58,7 +62,12 @@ const ICONS: Record<string, string> = {
   'trash-2': '<polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line>',
   'flame': '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>',
   'plus': '<line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>',
-  'minus': '<line x1="5" y1="12" x2="19" y2="12"></line>'
+  'minus': '<line x1="5" y1="12" x2="19" y2="12"></line>',
+  'wallet': '<path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1"></path><path d="M16 12h6v4h-6a2 2 0 0 1 0-4z"></path>',
+  'truck': '<path d="M10 17h4V5H2v12h3"></path><path d="M14 8h5l3 3v6h-2"></path><path d="M17 17h1a2 2 0 0 0 2-2v-5h-6"></path><circle cx="5.5" cy="17.5" r="2.5"></circle><circle cx="17.5" cy="17.5" r="2.5"></circle>',
+  'ticket': '<path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7z"></path><line x1="12" y1="7" x2="12" y2="17"></line>',
+  'settings': '<circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.8 1.8 0 0 0 .3 2l.1.1a2 2 0 0 1-1.4 3.4h-.2a2 2 0 0 1-1.7-1l-.1-.2a1.8 1.8 0 0 0-1.9-.8 1.8 1.8 0 0 0-1.4 1.4l-.1.2a2 2 0 0 1-3.8 0l-.1-.2a1.8 1.8 0 0 0-1.4-1.4 1.8 1.8 0 0 0-1.9.8l-.1.2a2 2 0 0 1-3.4-1.4v-.2a2 2 0 0 1 1-1.7l.1-.1a1.8 1.8 0 0 0 .8-1.9 1.8 1.8 0 0 0-1.4-1.4l-.2-.1a2 2 0 0 1 0-3.8l.2-.1a1.8 1.8 0 0 0 1.4-1.4 1.8 1.8 0 0 0-.8-1.9l-.1-.1A2 2 0 0 1 5 3.6h.2a2 2 0 0 1 1.7 1l.1.2a1.8 1.8 0 0 0 1.9.8 1.8 1.8 0 0 0 1.4-1.4l.1-.2a2 2 0 0 1 3.8 0l.1.2a1.8 1.8 0 0 0 1.4 1.4 1.8 1.8 0 0 0 1.9-.8l.1-.2a2 2 0 0 1 3.4 1.4v.2a2 2 0 0 1-1 1.7l-.1.1a1.8 1.8 0 0 0-.8 1.9 1.8 1.8 0 0 0 1.4 1.4l.2.1a2 2 0 0 1 0 3.8l-.2.1a1.8 1.8 0 0 0-1.4 1.4z"></path>',
+  'headphones': '<path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1v-8h1a2 2 0 0 1 2 2z"></path><path d="M3 19a2 2 0 0 0 2 2h1v-8H5a2 2 0 0 0-2 2z"></path>'
 };
 
 // Helper: Convert SVG string to Data URI
@@ -77,7 +86,8 @@ const svgDataUrl = computed(() => {
    // CSS encoded SVG needs specific format. 
    // Note: For colors to work in 'background-image' or 'src' with utf8, # must be encoded as %23.
    // We handle this in svgToUrl.
-   const svgStr = `<svg xmlns='http://www.w3.org/2000/svg' width='${props.size}' height='${props.size}' viewBox='0 0 24 24' fill='none' stroke='${props.color}' stroke-width='${props.strokeWidth}' stroke-linecap='round' stroke-linejoin='round'>${path}</svg>`;
+   const fillColor = props.fill ? props.color : 'none'
+   const svgStr = `<svg xmlns='http://www.w3.org/2000/svg' width='${props.size}' height='${props.size}' viewBox='0 0 24 24' fill='${fillColor}' stroke='${props.color}' stroke-width='${props.strokeWidth}' stroke-linecap='round' stroke-linejoin='round'>${path}</svg>`;
    return svgToUrl(svgStr);
 });
 </script>
