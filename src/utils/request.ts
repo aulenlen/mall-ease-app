@@ -107,8 +107,9 @@ export function request<T = any>(config: RequestConfig): Promise<ResponseData<T>
                 const response = res.data as ResponseData<T> | undefined
                 const statusCode = Number(res?.statusCode ?? 0)
                 const successCodes = [200, 0]
+                const businessCode = Number((response as any)?.code ?? NaN)
 
-                if (statusCode === 401 || response?.code === 401) {
+                if (statusCode === 401 || statusCode === 403 || businessCode === 401 || businessCode === 403) {
                     handleAuthExpired({ url, message: response?.message, hadToken: !!authToken, showToast: showError })
                     reject(new Error(response?.message || '未登录或登录已过期'))
                     return

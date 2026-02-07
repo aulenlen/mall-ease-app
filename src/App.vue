@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { onLaunch, onShow, onHide } from "@dcloudio/uni-app";
+import { onAuthExpired } from '@/utils/authEvents'
+import { getCurrentPageUrl, toLoginWithRedirect } from '@/utils/auth'
 
 // H5：动态写入安全区变量，统一 iOS Safari / 主屏幕 WebApp / Android 浏览器的顶部体验
 function updateH5SafeAreaVars() {
@@ -86,6 +88,15 @@ onShow(() => {
 onHide(() => {
   console.log("App Hide");
 });
+
+let lastAuthRedirectAt = 0
+onAuthExpired(() => {
+  const now = Date.now()
+  if (now - lastAuthRedirectAt < 800) return
+  lastAuthRedirectAt = now
+
+  toLoginWithRedirect(getCurrentPageUrl())
+})
 </script>
 
 <style lang="scss">
