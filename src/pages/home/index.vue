@@ -1,5 +1,5 @@
 <template>
-  <BasePageScaffold :topOffset="contentMarginTop" :animate-offset="false" bottomOffset="var(--app-tabbar-height)">
+  <BasePageScaffold :topOffset="contentMarginTop" :animate-offset="isHeaderCollapsible" bottomOffset="var(--app-tabbar-height)">
     <template #header>
     <AppHeader
       :title="pageTitle"
@@ -7,8 +7,8 @@
       :showSearch="activeTab !== 'Cart' && activeTab !== 'Account'"
       :collapsed="headerCollapsed"
       :isScrolled="isScrolled"
-      :darkMode="false"
-      :solid="true"
+      :darkMode="activeTab === 'Home' && !isScrolled"
+      :solid="activeTab !== 'Home'"
       @cartClick="handleSwitchTab('Cart')"
       @searchClick="openSearch"
     />
@@ -18,7 +18,6 @@
       <view v-if="activeTab === 'Home'" class="full-height">
          <HomeView 
            @scroll="handleContentScroll" 
-           :topOffset="contentMarginTop"
            ref="homeViewRef"
          />
       </view>
@@ -35,7 +34,7 @@
 
       <!-- Tab: Account -->
       <view v-if="activeTab === 'Account'" class="full-height">
-        <AccountView />
+        <AccountView @open-orders="openOrders" />
       </view>
 
     <template #footer>
@@ -58,6 +57,24 @@
     <!-- 结算页 Overlay（iOS 主屏幕 WebApp 下避免跳转独立页面触发 Safari UI） -->
     <BaseOverlay v-if="showCheckout" :zIndex="UI_Z_INDEX.Sheet">
       <CheckoutView embed @close="showCheckout = false" @success="handleCheckoutSuccess" />
+    </BaseOverlay>
+    <!-- 订单页 Overlay（iOS 主屏幕 WebApp 下避免跳转独立页面触发 Safari UI） -->
+    <BaseOverlay v-if="showOrders" :zIndex="UI_Z_INDEX.Sheet">
+      <OrderListView
+        v-if="!activeOrderNo"
+        ref="orderListRef"
+        embed
+        :initialTab="ordersInitialTab"
+        @close="closeOrders"
+        @open-detail="openOrderDetail"
+      />
+      <OrderDetailView
+        v-else
+        embed
+        :orderNo="activeOrderNo"
+        @close="closeOrderDetail"
+        @changed="handleOrderChanged"
+      />
     </BaseOverlay>
     <!-- 登录/注册 Overlay（iOS 主屏幕 WebApp 下避免跳转到独立登录页触发 Safari UI） -->
     <BaseOverlay v-if="authOverlay.visible.value" :zIndex="UI_Z_INDEX.AuthOverlay">
@@ -96,11 +113,14 @@ import LoginPage from '@/pages/login/index.vue'
 import RegisterPage from '@/pages/register/index.vue'
 import BaseOverlay from '@/components/base/BaseOverlay.vue'
 import CheckoutView from '@/pages/order/components/CheckoutView.vue'
+import OrderListView from '@/pages/order/components/OrderListView.vue'
+import OrderDetailView from '@/pages/order/components/OrderDetailView.vue'
+import { isOrderTabKey, type OrderTabKey } from '@/api/order.mapper'
 import { UI_Z_INDEX } from '@/utils/ui'
 import { useCartStore } from '@/stores/cart';
 import { useUserStore } from '@/stores/user';
 import { useAuthOverlayStore } from '@/stores/authOverlay'
-import { buildUrl, checkLogin } from '@/utils/auth';
+import { buildUrl, checkLogin, isIOSStandaloneWebApp } from '@/utils/auth';
 import type { SearchProductVO } from '@/api/search.types';
 import type { HomeRecommendVO } from '@/api/home.types';
 
@@ -119,7 +139,15 @@ const user = useUserStore();
 const authOverlay = useAuthOverlayStore()
 const showSearch = ref(false);
 const showCheckout = ref(false)
+const showOrders = ref(false)
 const homeRecommendProducts = ref<HomeRecommendVO[]>([]);
+
+type OrderListExpose = InstanceType<typeof OrderListView> & {
+  reload?: () => void
+}
+const orderListRef = ref<OrderListExpose | null>(null)
+const ordersInitialTab = ref<OrderTabKey>('all')
+const activeOrderNo = ref<string>('')
 
 // Computed
 const pageTitle = computed(() => {
@@ -157,6 +185,8 @@ const handleSwitchTab = (tab: string) => {
 onLoad((query) => {
   const tab = String((query as any)?.tab ?? '').trim()
   const overlay = String((query as any)?.overlay ?? '').trim()
+  const orderTab = String((query as any)?.orderTab ?? '').trim()
+  const orderNo = String((query as any)?.orderNo ?? '').trim()
 
   const allowed = new Set(['Home', 'Category', 'Cart', 'Account'])
   if (tab && allowed.has(tab)) {
@@ -172,6 +202,16 @@ onLoad((query) => {
     const redirectUrl = buildUrl('/pages/home/index', { tab: 'Cart', overlay: 'checkout' })
     if (!checkLogin({ redirectUrl, silent: true })) return
     showCheckout.value = true
+  }
+
+  if (overlay === 'orders') {
+    handleSwitchTab('Account')
+    const redirectUrl = buildUrl('/pages/home/index', { tab: 'Account', overlay: 'orders', orderTab, orderNo })
+    if (!checkLogin({ redirectUrl, silent: true })) return
+
+    ordersInitialTab.value = isOrderTabKey(orderTab) ? orderTab : 'all'
+    activeOrderNo.value = orderNo || ''
+    showOrders.value = true
   }
 })
 
@@ -241,6 +281,42 @@ const openCheckout = () => {
 const handleCheckoutSuccess = () => {
   showCheckout.value = false
   handleSwitchTab('Account')
+}
+
+const openOrders = (tabKey?: OrderTabKey) => {
+  const normalizedTab: OrderTabKey = tabKey || 'all'
+  const isStandalone = isIOSStandaloneWebApp()
+  const redirectUrl = isStandalone
+    ? buildUrl('/pages/home/index', { tab: 'Account', overlay: 'orders', orderTab: normalizedTab })
+    : buildUrl('/pages/order/list', { orderTab: normalizedTab })
+  if (!checkLogin({ redirectUrl })) return
+
+  if (!isStandalone) {
+    uni.navigateTo({ url: buildUrl('/pages/order/list', { orderTab: normalizedTab }) })
+    return
+  }
+
+  handleSwitchTab('Account')
+  ordersInitialTab.value = normalizedTab
+  activeOrderNo.value = ''
+  showOrders.value = true
+}
+
+const closeOrders = () => {
+  showOrders.value = false
+  activeOrderNo.value = ''
+}
+
+const openOrderDetail = (orderNo: string) => {
+  activeOrderNo.value = String(orderNo || '').trim()
+}
+
+const closeOrderDetail = () => {
+  activeOrderNo.value = ''
+}
+
+const handleOrderChanged = () => {
+  orderListRef.value?.reload?.()
 }
 
 // 搜索结果选择处理

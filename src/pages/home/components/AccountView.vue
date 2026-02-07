@@ -110,6 +110,11 @@ import BasePressable from '@/components/base/BasePressable.vue'
 import BaseTopSpacer from '@/components/base/BaseTopSpacer.vue'
 import { useUserStore } from '@/stores/user'
 import { toast } from '@/utils/feedback'
+import { quickEntryToOrderTab, type OrderTabKey } from '@/api/order.mapper'
+
+const emit = defineEmits<{
+  (e: 'open-orders', tab?: OrderTabKey): void
+}>()
 
 const user = useUserStore()
 
@@ -141,10 +146,20 @@ const menuItems = [
 ]
 
 const handleOrderClick = (id: string) => {
-  toast(`订单状态: ${id}`)
+  emit('open-orders', quickEntryToOrderTab(id))
 }
 
 const handleMenuClick = (id: string) => {
+  if (id === 'orders') {
+    emit('open-orders', 'all')
+    return
+  }
+
+  if (id === 'address') {
+    toast('地址功能暂未接入')
+    return
+  }
+
   toast(`菜单: ${id}`)
 }
 
