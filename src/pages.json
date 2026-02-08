@@ -29,6 +29,13 @@
 			}
 		},
 		{
+			"path": "pages/order/payment",
+			"style": {
+				"navigationStyle": "custom",
+				"enablePullDownRefresh": false
+			}
+		},
+		{
 			"path": "pages/order/list",
 			"style": {
 				"navigationStyle": "custom",
