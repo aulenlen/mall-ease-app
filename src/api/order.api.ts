@@ -27,8 +27,10 @@ export function submitOrder(data: SubmitOrderCmd) {
  * 我的订单列表
  * GET /order/portal/list?status=1
  */
-export function getOrderList(status?: OrderStatus) {
-  return get<OrderVO[]>(buildApiPath('TRADE', '/order/portal/list'), status ? { status } : {})
+export function getOrderList(status?: OrderStatus, options?: { showError?: boolean }) {
+  const query = status !== undefined ? { status } : undefined
+  const showError = options?.showError ?? true
+  return get<OrderVO[]>(buildApiPath('TRADE', '/order/portal/list'), query, { showError })
 }
 
 /**

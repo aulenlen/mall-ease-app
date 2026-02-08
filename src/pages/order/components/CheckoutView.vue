@@ -110,7 +110,7 @@ import BaseNavBar from '@/components/base/BaseNavBar.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { toast, toastSuccess } from '@/utils/feedback'
-import { buildUrl } from '@/utils/auth'
+import { buildUrl, isIOSStandaloneWebApp } from '@/utils/auth'
 
 const props = withDefaults(
   defineProps<{
@@ -123,7 +123,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   (e: 'close'): void
-  (e: 'success'): void
+  (e: 'success', orderNo: string): void
 }>()
 
 const cart = useCartStore()
@@ -252,15 +252,27 @@ const handlePay = async () => {
     })
 
     if (res.data) {
-      await cart.removeSelected()
-      toastSuccess('下单成功')
-
-      if (props.embed) {
-        emit('success')
+      const orderNo = String(res.data || '').trim()
+      if (!orderNo) {
+        toast('订单编号缺失，请重试')
         return
       }
 
-      uni.reLaunch({ url: buildUrl('/pages/home/index', { tab: 'Account' }) })
+      await cart.removeSelected()
+      toastSuccess('下单成功，请完成支付')
+
+      if (props.embed) {
+        emit('success', orderNo)
+        return
+      }
+
+      const isStandalone = isIOSStandaloneWebApp()
+      if (isStandalone) {
+        uni.reLaunch({ url: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'payment', orderNo }) })
+        return
+      }
+
+      uni.navigateTo({ url: buildUrl('/pages/order/payment', { orderNo }) })
     }
   } catch {
     toast('提交订单失败，请重试')
@@ -462,4 +474,3 @@ onMounted(() => {
   color: $theme-gray-900;
 }
 </style>
-

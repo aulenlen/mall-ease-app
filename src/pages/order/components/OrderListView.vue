@@ -79,7 +79,7 @@
               <view
                 v-if="card.canPay"
                 class="action-btn action-primary"
-                @click="handlePay()"
+                @click="handlePay(card.orderNo)"
               >
                 <text class="action-text action-primary-text">去支付</text>
               </view>
@@ -99,12 +99,12 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { getOrderList, cancelOrder } from '@/api/order.api'
 import type { OrderVO } from '@/api/order.types'
-import { convertToOrderCard, getOrderTabs, isOrderTabKey, tabToStatus, type OrderTabKey } from '@/api/order.mapper'
+import { convertToOrderCard, getOrderTabs, isOrderTabKey, tabToStatusList, type OrderTabKey } from '@/api/order.mapper'
 import BaseCard from '@/components/base/BaseCard.vue'
 import BaseNavBar from '@/components/base/BaseNavBar.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import { toast, toastSuccess } from '@/utils/feedback'
-import { buildUrl } from '@/utils/auth'
+import { buildUrl, checkLogin, isIOSStandaloneWebApp } from '@/utils/auth'
 
 const props = withDefaults(
   defineProps<{
@@ -120,6 +120,7 @@ const props = withDefaults(
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'open-detail', orderNo: string): void
+  (e: 'open-payment', orderNo: string): void
 }>()
 
 const tabs = getOrderTabs()
@@ -133,11 +134,40 @@ const cards = computed(() => orders.value.map(convertToOrderCard))
 const loadOrders = async () => {
   loading.value = true
   try {
-    const status = tabToStatus(activeTab.value)
-    const res = await getOrderList(status)
-    orders.value = Array.isArray(res.data) ? res.data : []
+    const statusList = tabToStatusList(activeTab.value)
+    if (statusList.length === 1) {
+      const res = await getOrderList(statusList[0])
+      orders.value = Array.isArray(res.data) ? res.data : []
+      return
+    }
+
+    // 兼容后端“status=null 查不出全部订单”的实现：按状态分批查，再在前端合并去重
+    const requests = statusList.map((status) => getOrderList(status, { showError: false }))
+    const settled = await Promise.allSettled(requests)
+    const merged: OrderVO[] = []
+    const seen = new Set<string>()
+
+    for (const item of settled) {
+      if (item.status !== 'fulfilled') continue
+      const list = Array.isArray(item.value.data) ? item.value.data : []
+      for (const order of list) {
+        const key = String((order as any)?.orderNo || (order as any)?.orderSn || order.id || '').trim()
+        if (!key || seen.has(key)) continue
+        seen.add(key)
+        merged.push(order)
+      }
+    }
+
+    merged.sort((a, b) => {
+      const ta = Date.parse(String(a.createTime || ''))
+      const tb = Date.parse(String(b.createTime || ''))
+      return (Number.isFinite(tb) ? tb : 0) - (Number.isFinite(ta) ? ta : 0)
+    })
+
+    orders.value = merged
   } catch {
     orders.value = []
+    toast('加载订单失败')
   } finally {
     loading.value = false
   }
@@ -146,6 +176,15 @@ const loadOrders = async () => {
 watch(activeTab, () => {
   loadOrders()
 })
+
+watch(
+  () => props.initialTab,
+  (value) => {
+    if (!isOrderTabKey(String(value || ''))) return
+    if (activeTab.value === value) return
+    activeTab.value = value
+  }
+)
 
 const handleBack = () => {
   if (props.embed) {
@@ -179,8 +218,30 @@ const openDetail = (orderNo: string) => {
   uni.navigateTo({ url: buildUrl('/pages/order/detail', { orderNo: no }) })
 }
 
-const handlePay = () => {
-  toast('支付功能暂未接入')
+const handlePay = (orderNo: string) => {
+  const no = String(orderNo || '').trim()
+  if (!no) {
+    toast('订单编号缺失')
+    return
+  }
+
+  const isStandalone = isIOSStandaloneWebApp()
+  const redirectUrl = isStandalone
+    ? buildUrl('/pages/home/index', { tab: 'Account', overlay: 'payment', orderNo: no })
+    : buildUrl('/pages/order/payment', { orderNo: no })
+  if (!checkLogin({ redirectUrl })) return
+
+  if (props.embed) {
+    emit('open-payment', no)
+    return
+  }
+
+  if (isStandalone) {
+    uni.reLaunch({ url: redirectUrl })
+    return
+  }
+
+  uni.navigateTo({ url: buildUrl('/pages/order/payment', { orderNo: no }) })
 }
 
 const handleTrack = () => {

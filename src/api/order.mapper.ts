@@ -59,6 +59,13 @@ export function tabToStatus(tab: OrderTabKey): OrderStatus | undefined {
   return getOrderTabs().find((t) => t.key === tab)?.status
 }
 
+export function tabToStatusList(tab: OrderTabKey): OrderStatus[] {
+  const status = tabToStatus(tab)
+  if (status !== undefined) return [status]
+
+  return [5, 1, 2, 3, 4, 6]
+}
+
 export function normalizeOrderNo(order: Partial<OrderVO> & Record<string, any>): string {
   const candidates = [
     order?.orderNo,

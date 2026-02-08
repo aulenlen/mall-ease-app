@@ -11,7 +11,7 @@ export interface PaymentChannelOption {
 
 export function getPaymentChannelOptions(): PaymentChannelOption[] {
   return [
-    { key: 'alipay', code: PAY_CHANNEL.ALIPAY, label: '支付宝', enabled: false },
+    { key: 'alipay', code: PAY_CHANNEL.ALIPAY, label: '支付宝', enabled: true },
     { key: 'wechat', code: PAY_CHANNEL.WECHAT, label: '微信支付', enabled: false },
     { key: 'mock', code: PAY_CHANNEL.MOCK, label: '模拟支付', enabled: true }
   ]
@@ -42,6 +42,15 @@ export function normalizePaymentStatus(payment: Partial<PaymentVO> & Record<stri
     }
   }
   return undefined
+}
+
+export function normalizePayForm(payment: Partial<PaymentVO> & Record<string, any>): string {
+  const candidates = [payment?.payForm, payment?.pay_form, payment?.form]
+  for (const value of candidates) {
+    const v = String(value || '').trim()
+    if (v) return v
+  }
+  return ''
 }
 
 export function getPaymentStatusText(status?: PaymentStatus): string {

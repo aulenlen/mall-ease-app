@@ -124,7 +124,7 @@ import BaseCard from '@/components/base/BaseCard.vue'
 import BaseNavBar from '@/components/base/BaseNavBar.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { toast, toastSuccess } from '@/utils/feedback'
-import { buildUrl } from '@/utils/auth'
+import { buildUrl, checkLogin, isIOSStandaloneWebApp } from '@/utils/auth'
 
 const props = withDefaults(
   defineProps<{
@@ -139,6 +139,7 @@ const props = withDefaults(
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'changed'): void
+  (e: 'open-payment', orderNo: string): void
 }>()
 
 const loading = ref(false)
@@ -185,7 +186,29 @@ const handleBack = () => {
 }
 
 const handlePay = () => {
-  toast('支付功能暂未接入')
+  const no = normalizedOrderNo.value
+  if (!no) {
+    toast('订单编号缺失')
+    return
+  }
+
+  const isStandalone = isIOSStandaloneWebApp()
+  const redirectUrl = isStandalone
+    ? buildUrl('/pages/home/index', { tab: 'Account', overlay: 'payment', orderNo: no })
+    : buildUrl('/pages/order/payment', { orderNo: no })
+  if (!checkLogin({ redirectUrl })) return
+
+  if (props.embed) {
+    emit('open-payment', no)
+    return
+  }
+
+  if (isStandalone) {
+    uni.reLaunch({ url: redirectUrl })
+    return
+  }
+
+  uni.navigateTo({ url: buildUrl('/pages/order/payment', { orderNo: no }) })
 }
 
 const handleCancel = async () => {
@@ -210,6 +233,10 @@ const handleCancel = async () => {
 
 onMounted(() => {
   loadDetail()
+})
+
+defineExpose({
+  reload: loadDetail
 })
 </script>
 

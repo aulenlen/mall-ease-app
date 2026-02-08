@@ -67,6 +67,7 @@ import { computed, onMounted, ref } from 'vue'
 import { createPayment, getPaymentStatus, payPayment } from '@/api/payment.api'
 import {
   getPaymentChannelOptions,
+  normalizePayForm,
   getPaymentStatusText,
   isPaymentSuccess,
   normalizePaymentNo,
@@ -141,6 +142,23 @@ const applyPaymentPayload = (payload: Record<string, any>) => {
   if (Number.isFinite(amount)) payAmount.value = amount
 }
 
+const submitAlipayPayForm = (payFormHtml: string): boolean => {
+  const html = String(payFormHtml || '').trim()
+  if (!html || typeof document === 'undefined') return false
+  try {
+    const container = document.createElement('div')
+    container.style.display = 'none'
+    container.innerHTML = html
+    const form = container.querySelector('form') as { submit?: () => void } | null
+    if (!form || typeof form.submit !== 'function') return false
+    document.body.appendChild(container)
+    form.submit()
+    return true
+  } catch {
+    return false
+  }
+}
+
 const loadStatus = async () => {
   const orderNo = normalizedOrderNo.value
   if (!orderNo) return
@@ -195,11 +213,6 @@ const handlePay = async () => {
   if (processing.value || statusLoading.value) return
   if (paid.value) return
 
-  if (selectedChannel.value !== PAY_CHANNEL.MOCK) {
-    toast('当前仅支持模拟支付')
-    return
-  }
-
   processing.value = true
   try {
     const createRes = await createPayment({
@@ -224,6 +237,19 @@ const handlePay = async () => {
     const payRes = await payPayment(no, selectedChannel.value)
     if (payRes.data) {
       applyPaymentPayload(payRes.data as Record<string, any>)
+    }
+
+    if (selectedChannel.value === PAY_CHANNEL.ALIPAY) {
+      const payForm = normalizePayForm((payRes.data || {}) as Record<string, any>)
+      if (!payForm) {
+        toast('支付宝支付参数缺失，请重试')
+        return
+      }
+      if (!submitAlipayPayForm(payForm)) {
+        toast('当前环境不支持拉起支付宝，请在 H5 浏览器中重试')
+        return
+      }
+      return
     }
 
     if (!paid.value) {

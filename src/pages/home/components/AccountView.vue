@@ -55,9 +55,6 @@
         >
           <view class="order-icon-wrap">
             <AppIcon :name="item.icon" :size="20" :stroke-width="1.5" color="#1f2937" />
-            <view v-if="item.count > 0" class="order-badge">
-              <text class="order-badge-text">{{ item.count }}</text>
-            </view>
           </view>
           <text class="order-label">{{ item.label }}</text>
         </BasePressable>
@@ -130,10 +127,10 @@ const progressPercent = computed(() => {
 
 // 订单状态数据
 const orderStatus = [
-  { id: 'unpaid', label: '待付款', icon: 'wallet', count: 1 },
-  { id: 'processing', label: '处理中', icon: 'package', count: 0 },
-  { id: 'shipped', label: '已发货', icon: 'truck', count: 2 },
-  { id: 'returns', label: '退换', icon: 'rotate-ccw', count: 0 }
+  { id: 'unpaid', label: '待付款', icon: 'wallet' },
+  { id: 'processing', label: '处理中', icon: 'package' },
+  { id: 'shipped', label: '已发货', icon: 'truck' },
+  { id: 'returns', label: '退换', icon: 'rotate-ccw' }
 ]
 
 // 菜单项数据
@@ -341,27 +338,6 @@ const handleLogout = async () => {
 
 .order-item.base-pressable--pressed .order-icon-wrap :deep(svg) {
   color: #ffffff !important;
-}
-
-.order-badge {
-  position: absolute;
-  top: -6rpx;
-  right: -6rpx;
-  min-width: 32rpx;
-  height: 32rpx;
-  padding: 0 8rpx;
-  background: #1a1a1a;
-  border: 4rpx solid $app-surface;
-  border-radius: var(--app-radius-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.order-badge-text {
-  font-size: 18rpx;
-  font-weight: 700;
-  color: #ffffff;
 }
 
 .order-label {

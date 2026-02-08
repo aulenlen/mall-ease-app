@@ -55,11 +55,11 @@
       @select="handleSearchSelect"
     />
     <!-- 结算页 Overlay（iOS 主屏幕 WebApp 下避免跳转独立页面触发 Safari UI） -->
-    <BaseOverlay v-if="showCheckout" :zIndex="UI_Z_INDEX.Sheet">
+    <BaseOverlay v-if="showCheckout" :zIndex="UI_Z_INDEX.Sheet" swipeBack @back="showCheckout = false">
       <CheckoutView embed @close="showCheckout = false" @success="handleCheckoutSuccess" />
     </BaseOverlay>
     <!-- 订单页 Overlay（iOS 主屏幕 WebApp 下避免跳转独立页面触发 Safari UI） -->
-    <BaseOverlay v-if="showOrders" :zIndex="UI_Z_INDEX.Sheet">
+    <BaseOverlay v-if="showOrders" :zIndex="UI_Z_INDEX.Sheet" swipeBack @back="handleOrdersGestureBack">
       <OrderListView
         v-if="!activeOrderNo"
         ref="orderListRef"
@@ -67,13 +67,25 @@
         :initialTab="ordersInitialTab"
         @close="closeOrders"
         @open-detail="openOrderDetail"
+        @open-payment="openPayment"
       />
       <OrderDetailView
         v-else
+        ref="orderDetailRef"
         embed
         :orderNo="activeOrderNo"
         @close="closeOrderDetail"
         @changed="handleOrderChanged"
+        @open-payment="openPayment"
+      />
+    </BaseOverlay>
+    <!-- 支付页 Overlay（iOS 主屏幕 WebApp 下避免跳转独立页面触发 Safari UI） -->
+    <BaseOverlay v-if="showPayment && paymentOrderNo" :zIndex="UI_Z_INDEX.Sheet" swipeBack @back="closePayment">
+      <PaymentView
+        embed
+        :orderNo="paymentOrderNo"
+        @close="closePayment"
+        @success="handlePaymentSuccess"
       />
     </BaseOverlay>
     <!-- 登录/注册 Overlay（iOS 主屏幕 WebApp 下避免跳转到独立登录页触发 Safari UI） -->
@@ -115,7 +127,9 @@ import BaseOverlay from '@/components/base/BaseOverlay.vue'
 import CheckoutView from '@/pages/order/components/CheckoutView.vue'
 import OrderListView from '@/pages/order/components/OrderListView.vue'
 import OrderDetailView from '@/pages/order/components/OrderDetailView.vue'
+import PaymentView from '@/pages/order/components/PaymentView.vue'
 import { isOrderTabKey, type OrderTabKey } from '@/api/order.mapper'
+import { PAYMENT_SUCCESS_POLICY } from '@/pages/order/payment.config'
 import { UI_Z_INDEX } from '@/utils/ui'
 import { useCartStore } from '@/stores/cart';
 import { useUserStore } from '@/stores/user';
@@ -140,14 +154,20 @@ const authOverlay = useAuthOverlayStore()
 const showSearch = ref(false);
 const showCheckout = ref(false)
 const showOrders = ref(false)
+const showPayment = ref(false)
 const homeRecommendProducts = ref<HomeRecommendVO[]>([]);
 
 type OrderListExpose = InstanceType<typeof OrderListView> & {
   reload?: () => void
 }
+type OrderDetailExpose = InstanceType<typeof OrderDetailView> & {
+  reload?: () => void
+}
 const orderListRef = ref<OrderListExpose | null>(null)
+const orderDetailRef = ref<OrderDetailExpose | null>(null)
 const ordersInitialTab = ref<OrderTabKey>('all')
 const activeOrderNo = ref<string>('')
+const paymentOrderNo = ref('')
 
 // Computed
 const pageTitle = computed(() => {
@@ -212,6 +232,16 @@ onLoad((query) => {
     ordersInitialTab.value = isOrderTabKey(orderTab) ? orderTab : 'all'
     activeOrderNo.value = orderNo || ''
     showOrders.value = true
+  }
+
+  if (overlay === 'payment') {
+    handleSwitchTab('Account')
+    const redirectUrl = buildUrl('/pages/home/index', { tab: 'Account', overlay: 'payment', orderNo })
+    if (!checkLogin({ redirectUrl, silent: true })) return
+
+    if (!orderNo) return
+    paymentOrderNo.value = orderNo
+    showPayment.value = true
   }
 })
 
@@ -278,9 +308,10 @@ const openCheckout = () => {
   showCheckout.value = true
 }
 
-const handleCheckoutSuccess = () => {
+const handleCheckoutSuccess = (orderNo: string) => {
   showCheckout.value = false
   handleSwitchTab('Account')
+  openPayment(orderNo)
 }
 
 const openOrders = (tabKey?: OrderTabKey) => {
@@ -315,8 +346,48 @@ const closeOrderDetail = () => {
   activeOrderNo.value = ''
 }
 
+const handleOrdersGestureBack = () => {
+  if (activeOrderNo.value) {
+    closeOrderDetail()
+    return
+  }
+  closeOrders()
+}
+
 const handleOrderChanged = () => {
   orderListRef.value?.reload?.()
+}
+
+const openPayment = (orderNo: string) => {
+  const no = String(orderNo || '').trim()
+  if (!no) return
+
+  paymentOrderNo.value = no
+  showPayment.value = true
+}
+
+const closePayment = () => {
+  showPayment.value = false
+  paymentOrderNo.value = ''
+}
+
+const handlePaymentSuccess = (orderNo: string) => {
+  const no = String(orderNo || '').trim()
+  closePayment()
+  handleSwitchTab('Account')
+  showOrders.value = true
+
+  if (PAYMENT_SUCCESS_POLICY.overlayTarget === 'list') {
+    activeOrderNo.value = ''
+    ordersInitialTab.value = PAYMENT_SUCCESS_POLICY.overlayListTab
+  } else {
+    activeOrderNo.value = no
+  }
+
+  orderListRef.value?.reload?.()
+  if (PAYMENT_SUCCESS_POLICY.overlayTarget === 'detail') {
+    orderDetailRef.value?.reload?.()
+  }
 }
 
 // 搜索结果选择处理
@@ -341,9 +412,28 @@ const handleSearchSelect = async (product: SearchProductVO) => {
   })
 };
 
+const normalizeAuthSuccessTarget = (raw: string) => {
+  let target = String(raw || '').trim()
+  if (!target) target = '/pages/home/index'
+
+  if (/^https?:\/\//i.test(target)) {
+    return '/pages/home/index'
+  }
+
+  if (!target.startsWith('/')) target = `/${target}`
+  if (target.startsWith('/pages/login/index')) return '/pages/home/index'
+  return target
+}
+
 const handleAuthSuccess = (target: string) => {
   authOverlay.close()
-  uni.reLaunch({ url: target })
+  const normalized = normalizeAuthSuccessTarget(target)
+  uni.reLaunch({
+    url: normalized,
+    fail: () => {
+      uni.reLaunch({ url: '/pages/home/index' })
+    }
+  })
 }
 </script>
 
