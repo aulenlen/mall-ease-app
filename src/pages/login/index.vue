@@ -146,7 +146,7 @@ watch(
   { immediate: true }
 )
 
-const mode = ref<'sms' | 'password'>('sms')
+const mode = ref<'sms' | 'password'>('password')
 const mobile = ref('')
 const code = ref('')
 const account = ref('')
@@ -188,28 +188,73 @@ const sendCode = () => {
   startCountdown(60)
 }
 
+const normalizeTarget = (raw: string) => {
+  let target = String(raw || '').trim()
+  if (!target) target = '/pages/home/index'
+
+  if (/^https?:\/\//i.test(target)) {
+    return '/pages/home/index'
+  }
+
+  if (!target.startsWith('/')) {
+    target = `/${target}`
+  }
+
+  if (target.startsWith('/pages/login/index')) {
+    return '/pages/home/index'
+  }
+
+  return target
+}
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+const runNav = (type: 'reLaunch' | 'redirectTo', url: string) =>
+  new Promise<boolean>((resolve) => {
+    const done = (ok: boolean) => resolve(ok)
+    if (type === 'reLaunch') {
+      uni.reLaunch({ url, success: () => done(true), fail: () => done(false) })
+      return
+    }
+    uni.redirectTo({ url, success: () => done(true), fail: () => done(false) })
+  })
+
+const forceNavigateAfterLogin = async (rawTarget: string) => {
+  const target = normalizeTarget(rawTarget)
+  await wait(120)
+
+  const ok1 = await runNav('reLaunch', target)
+  if (ok1) return
+
+  const ok2 = await runNav('redirectTo', target)
+  if (ok2) return
+
+  const ok3 = await runNav('reLaunch', '/pages/home/index')
+  if (ok3) return
+
+  // H5 最后兜底
+  if (typeof window !== 'undefined') {
+    const hash = target.startsWith('/') ? `#${target}` : target
+    window.location.replace(hash)
+  }
+}
+
 const submit = async () => {
   if (submitting.value) return
 
+  if (mode.value === 'sms') {
+    toast('验证码登录暂未接入，请使用密码登录')
+    return
+  }
+
   // 表单验证
-  if (mode.value === 'password') {
-    if (!account.value.trim()) {
-      toast('请输入账号')
-      return
-    }
-    if (!password.value) {
-      toast('请输入密码')
-      return
-    }
-  } else {
-    if (!mobile.value.trim()) {
-      toast('请输入手机号')
-      return
-    }
-    if (!code.value.trim()) {
-      toast('请输入验证码')
-      return
-    }
+  if (!account.value.trim()) {
+    toast('请输入账号')
+    return
+  }
+  if (!password.value) {
+    toast('请输入密码')
+    return
   }
 
   submitting.value = true
@@ -221,9 +266,17 @@ const submit = async () => {
 
     if (result.success) {
       toastSuccess('登录成功')
-      const target = String(redirect.value || '/pages/home/index').trim() || '/pages/home/index'
-      if (props.embed) emit('success', target)
-      else uni.reLaunch({ url: target })
+      const target = normalizeTarget(redirect.value)
+
+      if (props.embed) {
+        emit('success', target)
+        // 事件链丢失时兜底；正常情况下父层会处理跳转
+        setTimeout(() => {
+          forceNavigateAfterLogin(target)
+        }, 36)
+      } else {
+        await forceNavigateAfterLogin(target)
+      }
     } else {
       toast(result.message || '登录失败')
     }

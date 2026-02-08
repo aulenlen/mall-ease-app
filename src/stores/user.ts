@@ -4,7 +4,6 @@ import { login as apiLogin, register as apiRegister, logout as apiLogout } from 
 import { getCurrentMember } from '@/api/user.api'
 import type { LoginCmd, MemberRegisterCmd } from '@/api/auth.types'
 import type { MemberVO } from '@/api/user.types'
-import { useCartStore } from '@/stores/cart'
 import { onAuthExpired } from '@/utils/authEvents'
 
 interface UserState {
@@ -72,9 +71,9 @@ const login = async (data: LoginCmd) => {
       state.token = token
       // 登录成功后获取用户信息
       await fetchUserInfo()
-      // 同步购物车
-      const cart = useCartStore()
-      cart.syncFromServer()
+      if (!state.token) {
+        return { success: false, message: '登录状态已失效，请重试' }
+      }
       return { success: true }
     }
     return { success: false, message: '登录失败：未获取到 Token' }
