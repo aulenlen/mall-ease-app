@@ -103,7 +103,8 @@ const emit = defineEmits<{
 }>()
 
 const channels = getPaymentChannelOptions()
-const selectedChannel = ref<PayChannel>(PAY_CHANNEL.MOCK)
+const defaultChannel = channels.find((item) => item.enabled)?.code ?? channels[0]?.code ?? PAY_CHANNEL.MOCK
+const selectedChannel = ref<PayChannel>(defaultChannel)
 const statusLoading = ref(false)
 const processing = ref(false)
 const payAmount = ref<number | null>(null)
