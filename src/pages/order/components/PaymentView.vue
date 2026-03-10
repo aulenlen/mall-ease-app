@@ -64,6 +64,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { getOrderDetail } from '@/api/order.api'
 import { createPayment, getPaymentStatus, payPayment } from '@/api/payment.api'
 import {
   getPaymentChannelOptions,
@@ -105,13 +106,19 @@ const channels = getPaymentChannelOptions()
 const selectedChannel = ref<PayChannel>(PAY_CHANNEL.MOCK)
 const statusLoading = ref(false)
 const processing = ref(false)
-const payAmount = ref(0)
+const payAmount = ref<number | null>(null)
+const orderPayAmount = ref<number | null>(null)
 const paymentNo = ref('')
 const status = ref<PaymentStatus | undefined>(undefined)
 
 const normalizedOrderNo = computed(() => String(props.orderNo || '').trim())
+const resolvedPayAmount = computed(() => {
+  if (payAmount.value !== null) return payAmount.value
+  if (orderPayAmount.value !== null) return orderPayAmount.value
+  return 0
+})
 const amountText = computed(() => {
-  const n = Number(payAmount.value || 0)
+  const n = Number(resolvedPayAmount.value || 0)
   if (!Number.isFinite(n)) return '0.00'
   return n.toFixed(2)
 })
@@ -139,7 +146,7 @@ const applyPaymentPayload = (payload: Record<string, any>) => {
   if (nextStatus) status.value = nextStatus
 
   const amount = Number(payload?.payAmount ?? payload?.amount)
-  if (Number.isFinite(amount)) payAmount.value = amount
+  if (Number.isFinite(amount) && amount >= 0) payAmount.value = amount
 }
 
 const submitAlipayPayForm = (payFormHtml: string): boolean => {
@@ -173,6 +180,21 @@ const loadStatus = async () => {
     // 新订单可能尚未创建支付单，忽略此错误
   } finally {
     statusLoading.value = false
+  }
+}
+
+const loadOrderAmountFallback = async () => {
+  const orderNo = normalizedOrderNo.value
+  if (!orderNo || payAmount.value !== null) return
+
+  try {
+    const res = await getOrderDetail(orderNo)
+    const amount = Number(res.data?.payAmount)
+    if (Number.isFinite(amount) && amount >= 0) {
+      orderPayAmount.value = amount
+    }
+  } catch {
+    // ignore
   }
 }
 
@@ -286,7 +308,11 @@ onMounted(() => {
     toast('订单编号缺失')
     return
   }
-  loadStatus()
+
+  void (async () => {
+    await loadStatus()
+    await loadOrderAmountFallback()
+  })()
 })
 </script>
 

@@ -1,4 +1,4 @@
-import type { OrderItemVO, OrderStatus, OrderVO } from '@/api/order.types'
+import type { OrderConfirmVO, OrderItemVO, OrderStatus, OrderVO } from '@/api/order.types'
 import { ORDER_STATUS_TEXT } from '@/api/order.types'
 
 export type OrderTabKey =
@@ -138,6 +138,24 @@ export function formatSkuAttrs(skuAttrs?: string): string {
   }
 
   return raw
+}
+
+export interface OrderConfirmItemModel extends OrderItemVO {
+  meta: string
+}
+
+export interface OrderConfirmModel extends Omit<OrderConfirmVO, 'items'> {
+  items: OrderConfirmItemModel[]
+}
+
+export function convertToOrderConfirmModel(confirm: OrderConfirmVO): OrderConfirmModel {
+  return {
+    ...confirm,
+    items: (confirm.items || []).map((it) => ({
+      ...it,
+      meta: formatSkuAttrs(it.skuAttrs)
+    }))
+  }
 }
 
 export interface OrderCardItemModel {

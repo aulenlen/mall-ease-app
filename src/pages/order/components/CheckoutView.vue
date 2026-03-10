@@ -50,7 +50,7 @@
                 <text class="item-name">{{ item.spuName }}</text>
                 <text class="item-price">￥{{ formatPrice(item.subtotal) }}</text>
               </view>
-              <text class="item-meta">{{ formatMeta(item) }}</text>
+              <text class="item-meta">{{ item.meta }}</text>
               <text class="item-qty">数量: {{ item.quantity }}</text>
             </view>
           </view>
@@ -99,10 +99,10 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import type { CartItem } from '@/stores/cart'
 import { useCartStore } from '@/stores/cart'
 import { getOrderConfirm, submitOrder } from '@/api/order.api'
-import type { OrderConfirmVO, OrderItemVO } from '@/api/order.types'
+import { convertToOrderConfirmModel } from '@/api/order.mapper'
+import type { OrderConfirmModel } from '@/api/order.mapper'
 import BaseActionBar from '@/components/base/BaseActionBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
@@ -138,10 +138,10 @@ const address = ref({
 })
 
 // 订单确认数据（来自后端）
-const confirmData = ref<OrderConfirmVO | null>(null)
+const confirmData = ref<OrderConfirmModel | null>(null)
 const pageLoading = ref(false)
 
-// 优先使用后端返回的商品列表，否则降级到本地购物车
+// 订单商品列表由确认单接口统一返回
 const orderItems = computed(() => confirmData.value?.items || [])
 const selectedCountText = computed(() => {
   const count = orderItems.value.reduce((sum, i) => sum + i.quantity, 0)
@@ -168,19 +168,6 @@ const formatPrice = (value: number) => {
   const n = Number(value || 0)
   if (!Number.isFinite(n)) return '0.00'
   return n.toFixed(2)
-}
-
-const formatMeta = (item: OrderItemVO | CartItem) => {
-  if ('skuAttrs' in item && item.skuAttrs) {
-    return item.skuAttrs
-  }
-  if ('spec' in item || 'size' in item) {
-    const parts = [(item as CartItem).spec, (item as CartItem).size]
-      .map((v) => String(v || '').trim())
-      .filter(Boolean)
-    return parts.length ? parts.join(' / ') : '默认规格'
-  }
-  return '默认规格'
 }
 
 const handleEditAddress = () => {
@@ -217,7 +204,7 @@ const loadConfirmData = async () => {
   try {
     const res = await getOrderConfirm(cartItemIds)
     if (res.data) {
-      confirmData.value = res.data
+      confirmData.value = convertToOrderConfirmModel(res.data)
     }
   } catch {
     toast('加载订单信息失败')
