@@ -6,3 +6,8 @@ declare module '*.vue' {
   const component: DefineComponent<{}, {}, any>
   export default component
 }
+
+declare module 'china-area-data' {
+  const data: Record<string, Record<string, string>>
+  export default data
+}

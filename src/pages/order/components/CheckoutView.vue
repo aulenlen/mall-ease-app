@@ -15,17 +15,22 @@
               <AppIcon name="map-pin" :size="16" color="#111827" />
               <text class="section-title-text">收货地址</text>
             </view>
-            <BasePressable class="section-action" :pressed-scale="0.98" @click="handleEditAddress">
+            <BasePressable v-if="address" class="section-action" :pressed-scale="0.98" @click="handleEditAddress">
               <text class="section-action-text">修改</text>
             </BasePressable>
           </view>
 
-          <view class="address-body">
+          <BasePressable v-if="!address" :pressed-scale="0.98" @click="handleEditAddress">
+            <view class="address-empty">
+              <text class="address-empty-text">点击添加收货地址</text>
+            </view>
+          </BasePressable>
+          <view v-else class="address-body">
             <text class="address-name">
               {{ address.name }}
               <text class="address-phone">{{ maskedPhone }}</text>
             </text>
-            <text class="address-detail">{{ address.province }} {{ address.city }} {{ address.district }} {{ address.detail }}</text>
+            <text class="address-detail">{{ address.fullAddress }}</text>
           </view>
         </BaseCard>
 
@@ -103,6 +108,9 @@ import { useCartStore } from '@/stores/cart'
 import { getOrderConfirm, submitOrder } from '@/api/order.api'
 import { convertToOrderConfirmModel } from '@/api/order.mapper'
 import type { OrderConfirmModel } from '@/api/order.mapper'
+import { getDefaultAddress } from '@/api/address.api'
+import { convertToAddressModel, maskPhone, toOrderReceiverFields } from '@/api/address.mapper'
+import type { AddressModel } from '@/api/address.mapper'
 import BaseActionBar from '@/components/base/BaseActionBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
@@ -124,18 +132,12 @@ const props = withDefaults(
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'success', orderNo: string): void
+  (e: 'open-address'): void
 }>()
 
 const cart = useCartStore()
 
-const address = ref({
-  name: '张三',
-  phone: '13800138000',
-  province: '上海市',
-  city: '上海市',
-  district: '静安区',
-  detail: '南京西路1266号恒隆广场2期15楼'
-})
+const address = ref<AddressModel | null>(null)
 
 // 订单确认数据（来自后端）
 const confirmData = ref<OrderConfirmModel | null>(null)
@@ -156,13 +158,7 @@ const payAmount = computed(() => confirmData.value?.payAmount || totalAmount.val
 
 const isProcessing = ref(false)
 
-const maskPhone = (phone: string) => {
-  const raw = String(phone || '').trim()
-  if (raw.length < 7) return raw
-  return `${raw.slice(0, 3)}****${raw.slice(-4)}`
-}
-
-const maskedPhone = computed(() => maskPhone(address.value.phone))
+const maskedPhone = computed(() => address.value ? maskPhone(address.value.phone) : '')
 
 const formatPrice = (value: number) => {
   const n = Number(value || 0)
@@ -171,7 +167,18 @@ const formatPrice = (value: number) => {
 }
 
 const handleEditAddress = () => {
-  toast('地址功能暂未接入')
+  if (props.embed) {
+    emit('open-address')
+    return
+  }
+  const isStandalone = isIOSStandaloneWebApp()
+  if (isStandalone) {
+    uni.reLaunch({
+      url: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'address-list', mode: 'select' })
+    })
+  } else {
+    uni.navigateTo({ url: buildUrl('/pages/address/list', { mode: 'select' }) })
+  }
 }
 
 const handleBack = () => {
@@ -206,6 +213,8 @@ const loadConfirmData = async () => {
     if (res.data) {
       confirmData.value = convertToOrderConfirmModel(res.data)
     }
+    // 订单确认成功后再加载默认地址，避免并发 401 竞态清 token
+    await loadDefaultAddress()
   } catch {
     toast('加载订单信息失败')
   } finally {
@@ -216,8 +225,8 @@ const loadConfirmData = async () => {
 const handlePay = async () => {
   if (isProcessing.value) return
 
-  if (!address.value.name || !address.value.phone || !address.value.detail) {
-    toast('请填写收货地址')
+  if (!address.value) {
+    toast('请选择收货地址')
     return
   }
 
@@ -230,12 +239,7 @@ const handlePay = async () => {
   try {
     const res = await submitOrder({
       requestId: confirmData.value.requestId,
-      receiverName: address.value.name,
-      receiverPhone: address.value.phone,
-      receiverProvince: address.value.province,
-      receiverCity: address.value.city,
-      receiverDistrict: address.value.district,
-      receiverAddress: address.value.detail
+      ...toOrderReceiverFields(address.value)
     })
 
     if (res.data) {
@@ -267,6 +271,25 @@ const handlePay = async () => {
     isProcessing.value = false
   }
 }
+
+/** 加载默认收货地址 */
+const loadDefaultAddress = async () => {
+  try {
+    const res = await getDefaultAddress()
+    if (res.data) {
+      address.value = convertToAddressModel(res.data)
+    }
+  } catch {
+    // 无默认地址或未登录，不提示
+  }
+}
+
+/** 外部设置地址（地址选择回调） */
+const setAddress = (addr: AddressModel) => {
+  address.value = addr
+}
+
+defineExpose({ setAddress })
 
 onMounted(() => {
   if (cart.selectedItems.value.length === 0) {
@@ -334,6 +357,17 @@ onMounted(() => {
   text-decoration: underline;
   text-decoration-color: rgba(0, 0, 0, 0.2);
   color: $theme-gray-700;
+}
+
+.address-empty {
+  padding: 32rpx 0;
+  text-align: center;
+}
+
+.address-empty-text {
+  font-size: 24rpx;
+  color: $theme-gray-400;
+  letter-spacing: 0.08em;
 }
 
 .address-body {

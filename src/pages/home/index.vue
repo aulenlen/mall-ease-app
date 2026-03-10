@@ -34,7 +34,7 @@
 
       <!-- Tab: Account -->
       <view v-if="activeTab === 'Account'" class="full-height">
-        <AccountView @open-orders="openOrders" />
+        <AccountView @open-orders="openOrders" @open-address="openAddressManage" />
       </view>
 
     <template #footer>
@@ -56,7 +56,7 @@
     />
     <!-- 结算页 Overlay（iOS 主屏幕 WebApp 下避免跳转独立页面触发 Safari UI） -->
     <BaseOverlay v-if="showCheckout" :zIndex="UI_Z_INDEX.Sheet" swipeBack @back="showCheckout = false">
-      <CheckoutView embed @close="showCheckout = false" @success="handleCheckoutSuccess" />
+      <CheckoutView ref="checkoutViewRef" embed @close="showCheckout = false" @success="handleCheckoutSuccess" @open-address="openAddressSelect" />
     </BaseOverlay>
     <!-- 订单页 Overlay（iOS 主屏幕 WebApp 下避免跳转独立页面触发 Safari UI） -->
     <BaseOverlay v-if="showOrders" :zIndex="UI_Z_INDEX.Sheet" swipeBack @back="handleOrdersGestureBack">
@@ -86,6 +86,26 @@
         :orderNo="paymentOrderNo"
         @close="closePayment"
         @success="handlePaymentSuccess"
+      />
+    </BaseOverlay>
+    <!-- 地址列表 Overlay -->
+    <BaseOverlay v-if="showAddressList" :zIndex="UI_Z_INDEX.Sheet + 1" swipeBack @back="handleAddressListBack">
+      <AddressListView
+        ref="addressListRef"
+        embed
+        :mode="addressListMode"
+        @close="closeAddressList"
+        @select="handleAddressSelected"
+        @open-edit="openAddressEdit"
+      />
+    </BaseOverlay>
+    <!-- 地址编辑 Overlay -->
+    <BaseOverlay v-if="showAddressEdit" :zIndex="UI_Z_INDEX.Sheet + 2" swipeBack @back="closeAddressEdit">
+      <AddressEditView
+        embed
+        :addressId="addressEditId"
+        @close="closeAddressEdit"
+        @saved="handleAddressSaved"
       />
     </BaseOverlay>
     <!-- 登录/注册 Overlay（iOS 主屏幕 WebApp 下避免跳转到独立登录页触发 Safari UI） -->
@@ -128,6 +148,8 @@ import CheckoutView from '@/pages/order/components/CheckoutView.vue'
 import OrderListView from '@/pages/order/components/OrderListView.vue'
 import OrderDetailView from '@/pages/order/components/OrderDetailView.vue'
 import PaymentView from '@/pages/order/components/PaymentView.vue'
+import AddressListView from '@/pages/address/components/AddressListView.vue'
+import AddressEditView from '@/pages/address/components/AddressEditView.vue'
 import { isOrderTabKey, type OrderTabKey } from '@/api/order.mapper'
 import { PAYMENT_SUCCESS_POLICY } from '@/pages/order/payment.config'
 import { UI_Z_INDEX } from '@/utils/ui'
@@ -137,6 +159,7 @@ import { useAuthOverlayStore } from '@/stores/authOverlay'
 import { buildUrl, checkLogin, isIOSStandaloneWebApp } from '@/utils/auth';
 import type { SearchProductVO } from '@/api/search.types';
 import type { HomeRecommendVO } from '@/api/home.types';
+import type { AddressModel } from '@/api/address.mapper'
 
 // Refs
 type HomeViewExpose = InstanceType<typeof HomeView> & {
@@ -153,6 +176,10 @@ const user = useUserStore();
 const authOverlay = useAuthOverlayStore()
 const showSearch = ref(false);
 const showCheckout = ref(false)
+type CheckoutViewExpose = InstanceType<typeof CheckoutView> & {
+  setAddress?: (addr: AddressModel) => void
+}
+const checkoutViewRef = ref<CheckoutViewExpose | null>(null)
 const showOrders = ref(false)
 const showPayment = ref(false)
 const homeRecommendProducts = ref<HomeRecommendVO[]>([]);
@@ -168,6 +195,12 @@ const orderDetailRef = ref<OrderDetailExpose | null>(null)
 const ordersInitialTab = ref<OrderTabKey>('all')
 const activeOrderNo = ref<string>('')
 const paymentOrderNo = ref('')
+
+// 地址 Overlay 状态
+const showAddressList = ref(false)
+const showAddressEdit = ref(false)
+const addressEditId = ref(0)
+const addressListMode = ref<'manage' | 'select'>('manage')
 
 // Computed
 const pageTitle = computed(() => {
@@ -242,6 +275,26 @@ onLoad((query) => {
     if (!orderNo) return
     paymentOrderNo.value = orderNo
     showPayment.value = true
+  }
+
+  if (overlay === 'address-list') {
+    handleSwitchTab('Account')
+    const addrMode = String((query as any)?.mode ?? '').trim()
+    const redirectUrl = buildUrl('/pages/home/index', { tab: 'Account', overlay: 'address-list', mode: addrMode })
+    if (!checkLogin({ redirectUrl, silent: true })) return
+
+    addressListMode.value = addrMode === 'select' ? 'select' : 'manage'
+    showAddressList.value = true
+  }
+
+  if (overlay === 'address-edit') {
+    handleSwitchTab('Account')
+    const addrId = Number((query as any)?.id ?? 0)
+    const redirectUrl = buildUrl('/pages/home/index', { tab: 'Account', overlay: 'address-edit', id: addrId || '' })
+    if (!checkLogin({ redirectUrl, silent: true })) return
+
+    addressEditId.value = addrId
+    showAddressEdit.value = true
   }
 })
 
@@ -388,6 +441,61 @@ const handlePaymentSuccess = (orderNo: string) => {
   if (PAYMENT_SUCCESS_POLICY.overlayTarget === 'detail') {
     orderDetailRef.value?.reload?.()
   }
+}
+
+// 地址 Overlay 处理
+type AddressListExpose = InstanceType<typeof AddressListView> & {
+  reload?: () => void
+}
+const addressListRef = ref<AddressListExpose | null>(null)
+
+const openAddressSelect = () => {
+  addressListMode.value = 'select'
+  showAddressList.value = true
+}
+
+const openAddressManage = () => {
+  const isStandalone = isIOSStandaloneWebApp()
+  const redirectUrl = isStandalone
+    ? buildUrl('/pages/home/index', { tab: 'Account', overlay: 'address-list', mode: 'manage' })
+    : buildUrl('/pages/address/list', { mode: 'manage' })
+  if (!checkLogin({ redirectUrl })) return
+
+  if (!isStandalone) {
+    uni.navigateTo({ url: buildUrl('/pages/address/list', { mode: 'manage' }) })
+    return
+  }
+
+  addressListMode.value = 'manage'
+  showAddressList.value = true
+}
+
+const closeAddressList = () => {
+  showAddressList.value = false
+}
+
+const handleAddressListBack = () => {
+  closeAddressList()
+}
+
+const handleAddressSelected = (addr: AddressModel) => {
+  checkoutViewRef.value?.setAddress?.(addr)
+  closeAddressList()
+}
+
+const openAddressEdit = (id?: number) => {
+  addressEditId.value = id || 0
+  showAddressEdit.value = true
+}
+
+const closeAddressEdit = () => {
+  showAddressEdit.value = false
+  addressEditId.value = 0
+}
+
+const handleAddressSaved = () => {
+  closeAddressEdit()
+  addressListRef.value?.reload?.()
 }
 
 // 搜索结果选择处理

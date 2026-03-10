@@ -111,6 +111,7 @@ import { quickEntryToOrderTab, type OrderTabKey } from '@/api/order.mapper'
 
 const emit = defineEmits<{
   (e: 'open-orders', tab?: OrderTabKey): void
+  (e: 'open-address'): void
 }>()
 
 const user = useUserStore()
@@ -153,7 +154,7 @@ const handleMenuClick = (id: string) => {
   }
 
   if (id === 'address') {
-    toast('地址功能暂未接入')
+    emit('open-address')
     return
   }
 
