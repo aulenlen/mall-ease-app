@@ -2,6 +2,7 @@ import { computed, reactive, ref } from 'vue'
 import { getToken, removeToken, setToken } from '@/utils/request'
 import { login as apiLogin, register as apiRegister, logout as apiLogout } from '@/api/auth'
 import { getCurrentMember } from '@/api/user.api'
+import { useCartStore } from '@/stores/cart'
 import type { LoginCmd, MemberRegisterCmd } from '@/api/auth.types'
 import type { MemberVO } from '@/api/user.types'
 import { onAuthExpired } from '@/utils/authEvents'
@@ -17,6 +18,7 @@ const state = reactive<UserState>({
 })
 
 const loading = ref(false)
+const cart = useCartStore()
 
 const isLoggedIn = computed(() => !!state.token)
 const userId = computed(() => state.userInfo?.id ?? null)
@@ -27,6 +29,7 @@ const clearSession = () => {
   state.token = null
   state.userInfo = null
   uni.removeStorageSync('userInfo')
+  cart.resetForGuestSession()
 }
 
 onAuthExpired(() => {
@@ -74,6 +77,7 @@ const login = async (data: LoginCmd) => {
       if (!state.token) {
         return { success: false, message: '登录状态已失效，请重试' }
       }
+      await cart.mergeGuestCartAfterLogin(state.userInfo?.id ?? null)
       return { success: true }
     }
     return { success: false, message: '登录失败：未获取到 Token' }
@@ -97,6 +101,7 @@ const register = async (data: MemberRegisterCmd) => {
       state.token = token
       // 注册成功后获取用户信息
       await fetchUserInfo()
+      await cart.mergeGuestCartAfterLogin(state.userInfo?.id ?? null)
       return { success: true }
     }
     return { success: false, message: '注册失败：未获取到 Token' }

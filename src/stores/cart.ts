@@ -37,6 +37,12 @@ export interface ProductCardLike {
 }
 
 const STORAGE_KEY = 'mall-ease-cart-v1'
+const OWNER_STORAGE_KEY = 'mall-ease-cart-owner-v1'
+
+const normalizeOwner = (value?: string | number | null) => {
+  const raw = String(value ?? '').trim()
+  return raw || 'guest'
+}
 
 const clampQty = (qty?: number) => {
   const n = Number(qty ?? 1)
@@ -91,18 +97,42 @@ const safeSave = (items: CartItem[]) => {
   }
 }
 
+const safeLoadOwner = () => {
+  try {
+    return normalizeOwner(uni.getStorageSync(OWNER_STORAGE_KEY))
+  } catch {
+    return 'guest'
+  }
+}
+
+const safeSaveOwner = (owner: string) => {
+  try {
+    uni.setStorageSync(OWNER_STORAGE_KEY, normalizeOwner(owner))
+  } catch {
+    // ignore
+  }
+}
+
 const state = reactive({
   items: safeLoad() as CartItem[],
-  syncing: false
+  syncing: false,
+  owner: safeLoadOwner()
 })
 
 const loading = ref(false)
 
-const persist = () => safeSave(state.items)
+const persist = () => {
+  safeSave(state.items)
+  safeSaveOwner(state.owner)
+}
 
 const getUserId = (): number | null => {
   const userInfo = uni.getStorageSync('userInfo')
   return userInfo?.id || null
+}
+
+const setOwner = (owner: string | number | null | undefined) => {
+  state.owner = normalizeOwner(owner)
 }
 
 const parseSkuAttrs = (skuAttrs?: string): { spec: string; size: string } => {
@@ -150,25 +180,72 @@ const convertServerItem = (item: CartItemVO): CartItem => {
   }
 }
 
+const getPendingLocalItems = () => state.items.filter((item) => !item.id)
+
 /**
  * 从后端同步购物车
  */
-const syncFromServer = async () => {
-  const userId = getUserId()
+const syncFromServer = async (options?: { userId?: number | null; preservePending?: boolean }) => {
+  const userId = options?.userId ?? getUserId()
   if (!userId) return
 
   state.syncing = true
   try {
     const res = await cartApi.getCartList(userId)
-    if (res.data?.items) {
-      state.items = res.data.items.map(convertServerItem)
-      persist()
-    }
+    const serverItems = (res.data?.items || []).map(convertServerItem)
+    const preservePending = options?.preservePending ?? true
+    const serverKeys = new Set(serverItems.map((item) => item.key))
+    const pendingLocalItems = preservePending
+      ? getPendingLocalItems().filter((item) => !serverKeys.has(item.key))
+      : []
+
+    state.items = [...pendingLocalItems, ...serverItems]
+    setOwner(userId)
+    persist()
   } catch {
     // 静默失败，保留本地数据
   } finally {
     state.syncing = false
   }
+}
+
+const mergeGuestCartAfterLogin = async (userIdArg?: number | null) => {
+  const userId = userIdArg ?? getUserId()
+  if (!userId) return
+
+  const nextOwner = normalizeOwner(userId)
+  if (state.owner !== 'guest' && state.owner !== nextOwner) {
+    state.items = []
+    setOwner(nextOwner)
+    persist()
+    await syncFromServer({ userId, preservePending: false })
+    return
+  }
+
+  const mergeableItems =
+    state.owner === 'guest' ? state.items.filter((item) => !item.id && item.skuId && item.qty > 0) : []
+
+  if (mergeableItems.length) {
+    await Promise.allSettled(
+      mergeableItems.map((item) =>
+        cartApi.addToCart({
+          userId,
+          skuId: Number(item.skuId),
+          quantity: clampQty(item.qty)
+        })
+      )
+    )
+  }
+
+  await syncFromServer({ userId, preservePending: true })
+  setOwner(nextOwner)
+  persist()
+}
+
+const resetForGuestSession = () => {
+  state.items = []
+  setOwner('guest')
+  persist()
 }
 
 const addItem = async (input: AddCartItemInput) => {
@@ -201,6 +278,7 @@ const addItem = async (input: AddCartItemInput) => {
     }
     state.items.unshift(item)
   }
+  setOwner(getUserId() ?? 'guest')
   persist()
 
   // 后端同步
@@ -378,6 +456,7 @@ export function useCartStore() {
     syncing,
     loading: computed(() => loading.value),
     syncFromServer,
+    mergeGuestCartAfterLogin,
     addItem,
     addFromProductCard,
     addFromProductDetail,
@@ -388,6 +467,7 @@ export function useCartStore() {
     toggleSelected,
     setAllSelected,
     removeSelected,
-    clear
+    clear,
+    resetForGuestSession
   }
 }
