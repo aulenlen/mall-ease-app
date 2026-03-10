@@ -4,7 +4,7 @@
  */
 import { get, post } from '@/utils/request'
 import { buildApiPath } from './api-config'
-import type { OrderConfirmVO, OrderVO, SubmitOrderCmd, OrderStatus } from './order.types'
+import type { OrderConfirmVO, OrderVO, SubmitOrderCmd, OrderStatus, PageOrderVO } from './order.types'
 
 /**
  * 订单确认页
@@ -25,12 +25,23 @@ export function submitOrder(data: SubmitOrderCmd) {
 
 /**
  * 我的订单列表
- * GET /order/portal/list?status=1
+ * GET /order/portal/list?status=1&pageNum=1&pageSize=10
  */
-export function getOrderList(status?: OrderStatus, options?: { showError?: boolean }) {
-  const query = status !== undefined ? { status } : undefined
+export function getOrderList(
+  params?: {
+    status?: OrderStatus
+    pageNum?: number
+    pageSize?: number
+  },
+  options?: { showError?: boolean }
+) {
+  const query = {
+    status: params?.status,
+    pageNum: params?.pageNum ?? 1,
+    pageSize: params?.pageSize ?? 20
+  }
   const showError = options?.showError ?? true
-  return get<OrderVO[]>(buildApiPath('TRADE', '/order/portal/list'), query, { showError })
+  return get<PageOrderVO>(buildApiPath('TRADE', '/order/portal/list'), query, { showError })
 }
 
 /**

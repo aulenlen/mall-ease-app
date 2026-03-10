@@ -98,3 +98,12 @@ export interface OrderVO {
   createTime: string
   items: OrderItemVO[]
 }
+
+/** 订单分页数据 */
+export interface PageOrderVO {
+  pageNum: number
+  pageSize: number
+  totalPage: number
+  total: number
+  list: OrderVO[]
+}

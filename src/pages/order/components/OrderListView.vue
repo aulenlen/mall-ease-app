@@ -18,7 +18,18 @@
       </view>
     </scroll-view>
 
-    <scroll-view scroll-y class="list" :show-scrollbar="false">
+    <scroll-view
+      scroll-y
+      class="list"
+      :show-scrollbar="false"
+      :lower-threshold="80"
+      refresher-enabled
+      :refresher-triggered="refreshing"
+      @refresherrefresh="handleRefresh"
+      @refresherrestore="handleRefreshEnd"
+      @refresherabort="handleRefreshEnd"
+      @scrolltolower="handleLoadMore"
+    >
       <view class="list-inner">
         <view v-if="loading" class="loading">
           <text class="loading-text">加载中...</text>
@@ -90,6 +101,12 @@
             </view>
           </view>
         </BaseCard>
+
+        <view v-if="!loading && cards.length > 0" class="load-more">
+          <text v-if="loadingMore" class="load-more-text">加载更多中...</text>
+          <text v-else-if="hasMore" class="load-more-text">上拉加载更多</text>
+          <text v-else class="load-more-text">没有更多订单了</text>
+        </view>
       </view>
     </scroll-view>
   </view>
@@ -98,8 +115,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { getOrderList, cancelOrder } from '@/api/order.api'
-import type { OrderVO } from '@/api/order.types'
-import { convertToOrderCard, getOrderTabs, isOrderTabKey, tabToStatusList, type OrderTabKey } from '@/api/order.mapper'
+import type { OrderStatus, OrderVO } from '@/api/order.types'
+import { convertToOrderCard, getOrderTabs, isOrderTabKey, tabToStatus, type OrderTabKey } from '@/api/order.mapper'
 import BaseCard from '@/components/base/BaseCard.vue'
 import BaseNavBar from '@/components/base/BaseNavBar.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
@@ -128,53 +145,70 @@ const activeTab = ref<OrderTabKey>(isOrderTabKey(props.initialTab) ? props.initi
 
 const orders = ref<OrderVO[]>([])
 const loading = ref(false)
+const loadingMore = ref(false)
+const refreshing = ref(false)
+const hasMore = ref(true)
+const nextPageNum = ref(1)
+const totalPage = ref(1)
+const PAGE_SIZE = 20
 
 const cards = computed(() => orders.value.map(convertToOrderCard))
 
-const loadOrders = async () => {
-  loading.value = true
+const normalizeOrderKey = (order: OrderVO) => String((order as any)?.orderNo || (order as any)?.orderSn || order.id || '').trim()
+
+const mergeOrders = (base: OrderVO[], incoming: OrderVO[]) => {
+  const merged = [...base]
+  const seen = new Set(base.map(normalizeOrderKey).filter(Boolean))
+  for (const order of incoming) {
+    const key = normalizeOrderKey(order)
+    if (!key || seen.has(key)) continue
+    seen.add(key)
+    merged.push(order)
+  }
+  return merged
+}
+
+const loadOrders = async (reset: boolean = true) => {
+  if (reset) {
+    loading.value = true
+    loadingMore.value = false
+    hasMore.value = true
+    nextPageNum.value = 1
+    totalPage.value = 1
+  } else {
+    if (loading.value || loadingMore.value || !hasMore.value) return
+    loadingMore.value = true
+  }
   try {
-    const statusList = tabToStatusList(activeTab.value)
-    if (statusList.length === 1) {
-      const res = await getOrderList(statusList[0])
-      orders.value = Array.isArray(res.data) ? res.data : []
-      return
-    }
+    const status = tabToStatus(activeTab.value) as OrderStatus | undefined
+    const pageNum = reset ? 1 : nextPageNum.value
+    const res = await getOrderList(
+      {
+        status,
+        pageNum,
+        pageSize: PAGE_SIZE
+      },
+      { showError: true }
+    )
+    const list = Array.isArray(res.data?.list) ? res.data.list : []
+    const currentPage = Number(res.data?.pageNum ?? pageNum)
+    const pageTotal = Number(res.data?.totalPage ?? 1)
 
-    // 兼容后端“status=null 查不出全部订单”的实现：按状态分批查，再在前端合并去重
-    const requests = statusList.map((status) => getOrderList(status, { showError: false }))
-    const settled = await Promise.allSettled(requests)
-    const merged: OrderVO[] = []
-    const seen = new Set<string>()
-
-    for (const item of settled) {
-      if (item.status !== 'fulfilled') continue
-      const list = Array.isArray(item.value.data) ? item.value.data : []
-      for (const order of list) {
-        const key = String((order as any)?.orderNo || (order as any)?.orderSn || order.id || '').trim()
-        if (!key || seen.has(key)) continue
-        seen.add(key)
-        merged.push(order)
-      }
-    }
-
-    merged.sort((a, b) => {
-      const ta = Date.parse(String(a.createTime || ''))
-      const tb = Date.parse(String(b.createTime || ''))
-      return (Number.isFinite(tb) ? tb : 0) - (Number.isFinite(ta) ? ta : 0)
-    })
-
-    orders.value = merged
+    orders.value = reset ? list : mergeOrders(orders.value, list)
+    totalPage.value = Number.isFinite(pageTotal) && pageTotal > 0 ? pageTotal : 1
+    nextPageNum.value = currentPage + 1
+    hasMore.value = currentPage < totalPage.value
   } catch {
-    orders.value = []
+    if (reset) orders.value = []
     toast('加载订单失败')
   } finally {
-    loading.value = false
+    if (reset) loading.value = false
+    else loadingMore.value = false
   }
 }
 
 watch(activeTab, () => {
-  loadOrders()
+  loadOrders(true)
 })
 
 watch(
@@ -259,19 +293,34 @@ const handleCancel = async (orderNo: string) => {
     const res = await cancelOrder(no)
     if (res.data) {
       toastSuccess('已取消订单')
-      loadOrders()
+      loadOrders(true)
     }
   } catch {
     // toast 已由 request 统一处理
   }
 }
 
+const handleLoadMore = () => {
+  loadOrders(false)
+}
+
+const handleRefresh = async () => {
+  if (refreshing.value) return
+  refreshing.value = true
+  await loadOrders(true)
+  refreshing.value = false
+}
+
+const handleRefreshEnd = () => {
+  refreshing.value = false
+}
+
 defineExpose({
-  reload: loadOrders
+  reload: () => loadOrders(true)
 })
 
 onMounted(() => {
-  loadOrders()
+  loadOrders(true)
 })
 </script>
 
@@ -472,5 +521,15 @@ onMounted(() => {
 
 .action-primary-text {
   color: #fff;
+}
+
+.load-more {
+  padding: 16rpx 0 24rpx;
+  text-align: center;
+}
+
+.load-more-text {
+  font-size: 22rpx;
+  color: $theme-gray-400;
 }
 </style>
