@@ -5,7 +5,6 @@
 
 /** 添加购物车请求 */
 export interface AddCartItemCmd {
-    userId: number
     skuId: number
     quantity?: number
 }
@@ -38,15 +37,21 @@ export interface CartItemVO {
 }
 
 /** 购物车汇总 */
-export interface CartVO {
-    items: CartItemVO[]
-    validCount: number
-    invalidCount: number
-    checkedCount: number
+export interface PageCartPageItemVO {
+    pageNum: number
+    pageSize: number
+    totalPage: number
+    total: number
+    list: CartItemVO[]
+}
+
+export interface CartSummaryVO {
     checkedAmount: number
-    allChecked: boolean
-    hasPriceChanged: boolean
-    hasOutOfStock: boolean
+}
+
+export interface CartPageVO {
+    page: PageCartPageItemVO
+    summary: CartSummaryVO
 }
 
 /** 更新数量请求 */
@@ -62,3 +67,4 @@ export interface CartCheckedCmd {
     ids: number[]
     checked: number
 }
+

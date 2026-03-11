@@ -3,86 +3,87 @@
     <BasePagingView
       ref="paging"
       v-model="pagingList"
-      topOffset="calc(var(--app-header-height) + 24rpx)"
+      topOffset="0px"
       :top-offset-animated="false"
-      :refresher-enabled="true"
-      :loading-more-enabled="false"
       :auto="false"
       :hide-empty-view="true"
-      @onRefresh="onRefresh"
+      :fixed="false"
+      :default-page-size="PAGE_SIZE"
+      @query="queryCart"
       class="cart-paging"
     >
+      <view class="cart-content">
+        <view v-if="loaded && visibleItems.length === 0" class="empty">
+          <text class="empty-title">My Bag</text>
+          <text class="empty-desc">购物车是空的，去挑点喜欢的吧。</text>
+        </view>
 
-      <view v-if="cart.items.value.length === 0" class="empty">
-        <text class="empty-title">My Bag</text>
-        <text class="empty-desc">购物车是空的，去挑点喜欢的吧。</text>
-      </view>
+        <view v-else class="cart-list">
+          <BaseCard
+            v-for="item in visibleItems"
+            :key="item.key"
+            class="cart-item"
+            :class="{ 'is-unselected': !item.selected }"
+            padding="24rpx"
+            border="var(--app-border-card)"
+            shadow="var(--app-shadow-md)"
+          >
+            <BasePressable class="check-wrap" :pressed-scale="0.98" @click="cart.toggleSelected(item.key)">
+              <view class="check" :class="{ checked: item.selected }">
+                <AppIcon v-if="item.selected" name="check" :size="14" color="#fff" />
+              </view>
+            </BasePressable>
 
-      <view v-else class="cart-list">
-        <BaseCard
-          v-for="item in cart.items.value"
-          :key="item.key"
-          class="cart-item"
-          :class="{ 'is-unselected': !item.selected }"
-          padding="24rpx"
-          border="var(--app-border-card)"
-          shadow="var(--app-shadow-md)"
-        >
-          <BasePressable class="check-wrap" :pressed-scale="0.98" @click="cart.toggleSelected(item.key)">
-            <view class="check" :class="{ checked: item.selected }">
-              <AppIcon v-if="item.selected" name="check" :size="14" color="#fff" />
+            <view class="img-box" @click="openDetail(item)">
+              <image :src="item.pic" class="img" mode="aspectFill" />
             </view>
-          </BasePressable>
 
-          <view class="img-box">
-            <image :src="item.pic" class="img" mode="aspectFill" />
-          </view>
+            <view class="info" @click="openDetail(item)">
+              <text class="name">{{ item.name }}</text>
+              <text class="meta">{{ formatMeta(item) }}</text>
+              <view class="bottom-row" @click.stop>
+                <text class="price">￥{{ formatPrice(item.price) }}</text>
 
-          <view class="info">
-            <text class="name">{{ item.name }}</text>
-            <text class="meta">{{ formatMeta(item) }}</text>
-            <view class="bottom-row">
-              <text class="price">￥{{ formatPrice(item.price) }}</text>
-
-              <view class="qty-stepper">
-                <BasePressable
-                  class="qty-btn"
-                  :disabled="item.qty <= 1"
-                  :pressed-scale="0.96"
-                  pressed-bg-color="var(--app-field-bg)"
-                  @click="cart.decQty(item.key)"
-                >
-                  <AppIcon name="minus" :size="14" color="#4b5563" />
-                </BasePressable>
-                <text class="qty-value">{{ item.qty }}</text>
-                <BasePressable
-                  class="qty-btn"
-                  :pressed-scale="0.96"
-                  pressed-bg-color="var(--app-field-bg)"
-                  @click="cart.incQty(item.key)"
-                >
-                  <AppIcon name="plus" :size="14" color="#4b5563" />
-                </BasePressable>
+                <view class="qty-stepper">
+                  <BasePressable
+                    class="qty-btn"
+                    :disabled="item.qty <= 1"
+                    :pressed-scale="0.96"
+                    pressed-bg-color="var(--app-field-bg)"
+                    @click="cart.decQty(item.key)"
+                  >
+                    <AppIcon name="minus" :size="14" color="#4b5563" />
+                  </BasePressable>
+                  <text class="qty-value">{{ item.qty }}</text>
+                  <BasePressable
+                    class="qty-btn"
+                    :pressed-scale="0.96"
+                    pressed-bg-color="var(--app-field-bg)"
+                    @click="cart.incQty(item.key)"
+                  >
+                    <AppIcon name="plus" :size="14" color="#4b5563" />
+                  </BasePressable>
+                </view>
               </view>
             </view>
-          </view>
 
-          <BaseIconButton
-          class="remove"
-          size="32px"
-          radius="var(--app-radius-pill)"
-          bg-color="transparent"
-          active-bg-color="var(--app-press-bg-strong)"
-          @click="cart.removeItem(item.key)"
-        >
-            <AppIcon name="x" :size="16" color="#9ca3af" />
-          </BaseIconButton>
-        </BaseCard>
+            <BaseIconButton
+              class="remove"
+              size="32px"
+              radius="var(--app-radius-pill)"
+              bg-color="transparent"
+              active-bg-color="var(--app-press-bg-strong)"
+              @click="handleRemoveItem(item.key)"
+            >
+              <AppIcon name="x" :size="16" color="#9ca3af" />
+            </BaseIconButton>
+          </BaseCard>
+        </view>
       </view>
     </BasePagingView>
 
     <BaseActionBar
-      v-if="cart.items.value.length > 0"
+      v-if="cart.totalItems.value > 0"
       fixed
       density="compact"
       mode="glass"
@@ -94,11 +95,11 @@
         <view class="check" :class="{ checked: cart.allSelected.value }">
           <AppIcon v-if="cart.allSelected.value" name="check" :size="14" color="#fff" />
         </view>
-        <text class="select-all-text">ALL</text>
+        <text class="select-all-text">全选</text>
       </BasePressable>
 
       <view class="total">
-        <text class="total-label">TOTAL</text>
+        <text class="total-label">总计</text>
         <text class="total-value">￥{{ totalText }}</text>
       </view>
 
@@ -109,14 +110,26 @@
         :label-style="{ fontSize: '22rpx', letterSpacing: '0.2em', textTransform: 'uppercase' }"
         @click="handleCheckout"
       >
-        Checkout ({{ cart.selectedCount.value }})
+        结算 ({{ cart.selectedCount.value }})
       </BaseButton>
     </BaseActionBar>
+
+    <ProductDetailView
+      :visible="showDetail"
+      :product="detailProduct"
+      :recommend-products="recommendProducts"
+      @close="showDetail = false"
+      @add-to-cart="handleAddToCart"
+    />
   </view>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import type { ProductDetail, RecommendProduct } from '@/api/product.types'
+import { getProductDetail } from '@/api/product.api'
+import { createProductDetailPreview } from '@/api/product.mapper'
+import { mockRecommendProducts } from '@/api/product.mock'
 import type { CartItem } from '@/stores/cart'
 import { useCartStore } from '@/stores/cart'
 import { useUserStore } from '@/stores/user'
@@ -124,43 +137,53 @@ import BaseActionBar from '@/components/base/BaseActionBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
-import BasePressable from '@/components/base/BasePressable.vue'
 import BasePagingView from '@/components/base/BasePagingView.vue'
+import BasePressable from '@/components/base/BasePressable.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { buildUrl, checkLogin, isIOSStandaloneWebApp } from '@/utils/auth'
+import ProductDetailView from '@/components/ui/ProductDetailView.vue'
+import { buildUrl, checkLogin } from '@/utils/auth'
+import { toast, toastSuccess } from '@/utils/feedback'
 
 const cart = useCartStore()
 const user = useUserStore()
 const paging = ref<any>(null)
-const pagingList = ref<number[]>([])
+const pagingList = ref<CartItem[]>([])
+const loaded = ref(false)
+const PAGE_SIZE = 3
 
-const syncPagingList = () => {
-  const len = cart.items.value.length
-  pagingList.value = len > 0 ? Array.from({ length: len }, (_, i) => i) : []
-}
+const visibleItems = computed(() => pagingList.value)
 
 const emit = defineEmits<{
   (e: 'checkout'): void
 }>()
 
+const requestReload = async (clearList: boolean = false) => {
+  loaded.value = false
+  if (clearList) pagingList.value = []
+  await paging.value?.reload?.()
+}
+
 onMounted(() => {
-  if (user.isLoggedIn.value) {
-    cart.syncFromServer()
-  }
+  void requestReload(true)
 })
 
 watch(
-  () => cart.items.value.length,
-  () => syncPagingList(),
-  { immediate: true }
+  () => user.isLoggedIn.value,
+  () => {
+    void requestReload(true)
+  }
 )
 
-const onRefresh = async () => {
-  if (user.isLoggedIn.value) {
-    await cart.syncFromServer()
-  }
-  syncPagingList()
-  paging.value?.complete?.(pagingList.value)
+const queryCart = async (pageNo: number, pageSize: number) => {
+  const result = await cart.syncFromServer({
+    pageNum: pageNo,
+    pageSize,
+    preservePending: pageNo === 1
+  })
+  const list = Array.isArray(result?.list) ? result.list : []
+  const total = Number(result?.total ?? list.length)
+  loaded.value = true
+  await paging.value?.completeByTotal?.(list, Number.isFinite(total) && total >= 0 ? total : list.length)
 }
 
 const formatPrice = (value: number) => {
@@ -183,19 +206,58 @@ const toggleAll = () => {
   cart.setAllSelected(!cart.allSelected.value)
 }
 
-const handleCheckout = () => {
-  const isStandalone = isIOSStandaloneWebApp()
-  const redirectUrl = isStandalone
-    ? buildUrl('/pages/home/index', { tab: 'Cart', overlay: 'checkout' })
-    : buildUrl('/pages/order/checkout')
-  if (!checkLogin({ redirectUrl })) return
+const showDetail = ref(false)
+const detailProduct = ref<ProductDetail>({
+  id: 0,
+  name: '',
+  price: 0,
+  images: [],
+  description: '',
+  categoryName: '',
+  specs: [],
+  sizes: [],
+  params: {},
+  detailSections: [],
+  rating: 4.9,
+  reviewCount: 0
+})
+const recommendProducts = ref<RecommendProduct[]>(mockRecommendProducts)
 
-  if (isStandalone) {
-    emit('checkout')
-    return
+const openDetail = async (item: CartItem) => {
+  if (!item?.spuId) return
+  showDetail.value = true
+  detailProduct.value = createProductDetailPreview({
+    spuId: item.spuId,
+    name: item.name,
+    minPrice: item.price,
+    pic: item.pic
+  })
+  try {
+    const res = await getProductDetail(item.spuId)
+    if (res.data) {
+      const { convertToProductDetail } = await import('@/api/product.mapper')
+      detailProduct.value = convertToProductDetail(res.data)
+    }
+  } catch {
+    toast('加载失败')
   }
+}
 
-  uni.navigateTo({ url: '/pages/order/checkout' })
+const handleAddToCart = async (payload: { product: ProductDetail; spec: string; size: string; qty: number }) => {
+  await cart.addFromProductDetail(payload)
+  toastSuccess('已加入购物车')
+  await requestReload(true)
+}
+
+const handleRemoveItem = async (key: string) => {
+  await cart.removeItem(key)
+  await requestReload(true)
+}
+
+const handleCheckout = () => {
+  const redirectUrl = buildUrl('/pages/home/index', { tab: 'Cart', overlay: 'checkout' })
+  if (!checkLogin({ redirectUrl })) return
+  emit('checkout')
 }
 </script>
 
@@ -208,11 +270,14 @@ const handleCheckout = () => {
 }
 
 .cart-paging {
+  flex: 1;
   height: 100%;
-  width: 100%;
+  min-height: 0;
+}
+
+.cart-content {
+  padding: 24rpx 32rpx calc(112rpx + var(--app-tabbar-height) + var(--app-bottom-gap));
   box-sizing: border-box;
-  padding: 0 32rpx;
-  padding-bottom: calc(240rpx + var(--app-tabbar-height));
 }
 
 .empty {
@@ -221,9 +286,9 @@ const handleCheckout = () => {
 }
 
 .empty-title {
-  font-family: $theme-font-serif;
+  font-family: $theme-font-sans;
   font-size: 44rpx;
-  font-style: italic;
+  font-style: normal;
   color: $theme-black;
   display: block;
   margin-bottom: 12rpx;
@@ -251,7 +316,8 @@ const handleCheckout = () => {
 }
 
 .check-wrap {
-  padding-top: 10rpx;
+  align-self: center;
+  padding-top: 0;
 }
 
 .check {

@@ -113,10 +113,14 @@ const safeSaveOwner = (owner: string) => {
   }
 }
 
+const initialItems = safeLoad()
+
 const state = reactive({
-  items: safeLoad() as CartItem[],
+  items: initialItems as CartItem[],
   syncing: false,
-  owner: safeLoadOwner()
+  owner: safeLoadOwner(),
+  total: initialItems.length,
+  checkedAmount: initialItems.filter((item) => item.selected).reduce((sum, item) => sum + item.price * item.qty, 0)
 })
 
 const loading = ref(false)
@@ -146,9 +150,9 @@ const parseSkuAttrs = (skuAttrs?: string): { spec: string; size: string } => {
       for (const item of parsed) {
         const name = item.attrName || ''
         const value = item.attrValue || ''
-        if (name.includes('颜色') || name.includes('材质') || name.toLowerCase().includes('color')) {
+        if (name.includes('棰滆壊') || name.includes('鏉愯川') || name.toLowerCase().includes('color')) {
           spec = value
-        } else if (name.includes('尺寸') || name.includes('尺码') || name.includes('规格') || name.toLowerCase().includes('size')) {
+        } else if (name.includes('灏哄') || name.includes('灏虹爜') || name.includes('瑙勬牸') || name.toLowerCase().includes('size')) {
           size = value
         }
       }
@@ -181,29 +185,73 @@ const convertServerItem = (item: CartItemVO): CartItem => {
 }
 
 const getPendingLocalItems = () => state.items.filter((item) => !item.id)
+const getLoadedSelectedAmount = () =>
+  state.items.filter((item) => item.selected).reduce((sum, item) => sum + item.price * item.qty, 0)
+const patchCheckedAmount = (delta: number) => {
+  const next = Number(state.checkedAmount || 0) + Number(delta || 0)
+  state.checkedAmount = Math.max(0, Number.isFinite(next) ? next : 0)
+}
+const getPageSlice = (items: CartItem[], pageNum: number, pageSize: number) => {
+  const safePageNum = Math.max(1, Math.floor(pageNum || 1))
+  const safePageSize = Math.max(1, Math.floor(pageSize || 20))
+  const start = (safePageNum - 1) * safePageSize
+  return items.slice(start, start + safePageSize)
+}
 
 /**
- * 从后端同步购物车
+ * 浠庡悗绔悓姝ヨ喘鐗╄溅
  */
-const syncFromServer = async (options?: { userId?: number | null; preservePending?: boolean }) => {
+const syncFromServer = async (options?: {
+  userId?: number | null
+  preservePending?: boolean
+  pageNum?: number
+  pageSize?: number
+}) => {
+  const pageNum = Math.max(1, Math.floor(options?.pageNum || 1))
+  const pageSize = Math.max(1, Math.floor(options?.pageSize || 20))
   const userId = options?.userId ?? getUserId()
-  if (!userId) return
+  if (!userId) {
+    state.total = state.items.length
+    state.checkedAmount = getLoadedSelectedAmount()
+    return {
+      list: getPageSlice(state.items, pageNum, pageSize),
+      total: state.total
+    }
+  }
 
   state.syncing = true
   try {
-    const res = await cartApi.getCartList(userId)
-    const serverItems = (res.data?.items || []).map(convertServerItem)
-    const preservePending = options?.preservePending ?? true
+    const res = await cartApi.getCartList({ pageNum, pageSize })
+    const page = res.data?.page
+    const serverItems = (page?.list || []).map(convertServerItem)
+    const preservePending = pageNum === 1 ? options?.preservePending ?? true : false
     const serverKeys = new Set(serverItems.map((item) => item.key))
     const pendingLocalItems = preservePending
       ? getPendingLocalItems().filter((item) => !serverKeys.has(item.key))
       : []
+    const pageItems = [...pendingLocalItems, ...serverItems]
 
-    state.items = [...pendingLocalItems, ...serverItems]
+    if (pageNum === 1) {
+      state.items = pageItems
+    } else if (pageItems.length) {
+      const loadedKeys = new Set(state.items.map((item) => item.key))
+      state.items = [...state.items, ...pageItems.filter((item) => !loadedKeys.has(item.key))]
+    }
+    state.total = Number(page?.total ?? 0) + pendingLocalItems.length
+    state.checkedAmount = Number(res.data?.summary?.checkedAmount ?? getLoadedSelectedAmount())
     setOwner(userId)
     persist()
+    return {
+      list: pageItems,
+      total: state.total
+    }
   } catch {
-    // 静默失败，保留本地数据
+    state.checkedAmount = getLoadedSelectedAmount()
+    // 闈欓粯澶辫触锛屼繚鐣欐湰鍦版暟鎹?
+    return {
+      list: getPageSlice(state.items, pageNum, pageSize),
+      total: state.total
+    }
   } finally {
     state.syncing = false
   }
@@ -216,6 +264,8 @@ const mergeGuestCartAfterLogin = async (userIdArg?: number | null) => {
   const nextOwner = normalizeOwner(userId)
   if (state.owner !== 'guest' && state.owner !== nextOwner) {
     state.items = []
+    state.total = 0
+    state.checkedAmount = 0
     setOwner(nextOwner)
     persist()
     await syncFromServer({ userId, preservePending: false })
@@ -229,7 +279,6 @@ const mergeGuestCartAfterLogin = async (userIdArg?: number | null) => {
     await Promise.allSettled(
       mergeableItems.map((item) =>
         cartApi.addToCart({
-          userId,
           skuId: Number(item.skuId),
           quantity: clampQty(item.qty)
         })
@@ -244,6 +293,8 @@ const mergeGuestCartAfterLogin = async (userIdArg?: number | null) => {
 
 const resetForGuestSession = () => {
   state.items = []
+  state.total = 0
+  state.checkedAmount = 0
   setOwner('guest')
   persist()
 }
@@ -258,11 +309,14 @@ const addItem = async (input: AddCartItemInput) => {
   const size = String(input.size ?? '').trim()
   const key = buildKey(spuId, spec, size, skuId)
 
-  // 本地更新
+  // 鏈湴鏇存柊
   let item = state.items.find((i) => i.key === key)
   if (item) {
+    const wasSelected = item.selected
     item.qty = clampQty(item.qty + qty)
     item.selected = true
+    if (wasSelected) patchCheckedAmount(item.price * qty)
+    else patchCheckedAmount(item.price * item.qty)
   } else {
     item = {
       key,
@@ -277,21 +331,23 @@ const addItem = async (input: AddCartItemInput) => {
       selected: true
     }
     state.items.unshift(item)
+    state.total += 1
+    patchCheckedAmount(item.price * item.qty)
   }
   setOwner(getUserId() ?? 'guest')
   persist()
 
-  // 后端同步
+  // 鍚庣鍚屾
   const userId = getUserId()
   if (userId && skuId) {
     try {
-      const res = await cartApi.addToCart({ userId, skuId, quantity: qty })
+      const res = await cartApi.addToCart({ skuId, quantity: qty })
       if (res.data && !item.id) {
         item.id = res.data
         persist()
       }
     } catch {
-      // 静默失败
+      // 闈欓粯澶辫触
     }
   }
 }
@@ -311,13 +367,13 @@ const addFromProductDetail = (payload: { product: ProductDetail; spec: string; s
   if (skuList.length) {
     const groups = extractSpecOptions(skuList)
     const colorGroup = groups.find(
-      (g) => g.name.includes('颜色') || g.name.includes('材质') || g.name.toLowerCase().includes('color')
+      (g) => g.name.includes('棰滆壊') || g.name.includes('鏉愯川') || g.name.toLowerCase().includes('color')
     )
     const sizeGroup = groups.find(
       (g) =>
-        g.name.includes('尺寸') ||
-        g.name.includes('尺码') ||
-        g.name.includes('规格') ||
+        g.name.includes('灏哄') ||
+        g.name.includes('灏虹爜') ||
+        g.name.includes('瑙勬牸') ||
         g.name.toLowerCase().includes('size')
     )
 
@@ -361,12 +417,18 @@ const removeItem = async (key: string) => {
   if (idx < 0) return
 
   const item = state.items[idx]
+  if (item.selected) patchCheckedAmount(-item.price * item.qty)
   state.items.splice(idx, 1)
+  state.total = Math.max(0, state.total - 1)
   persist()
 
-  // 后端同步
+  // 鍚庣鍚屾
   if (item.id) {
-    cartApi.deleteCartItem(item.id).catch(() => {})
+    try {
+      await cartApi.deleteCartItem(item.id)
+    } catch {
+      // 闂堟瑩绮径杈Е
+    }
   }
 }
 
@@ -374,12 +436,19 @@ const setQty = async (key: string, qty: number) => {
   const item = state.items.find((i) => i.key === key)
   if (!item) return
 
+  const prevQty = item.qty
   item.qty = clampQty(qty)
+  if (item.selected) patchCheckedAmount(item.price * (item.qty - prevQty))
   persist()
 
-  // 后端同步
+  // 鍚庣鍚屾
   if (item.id && item.skuId) {
-    cartApi.updateCartQuantity({ id: item.id, skuId: item.skuId, quantity: item.qty }).catch(() => {})
+    try {
+      const res = await cartApi.updateCartQuantity({ id: item.id, skuId: item.skuId, quantity: item.qty })
+      state.checkedAmount = Number(res.data?.checkedAmount ?? state.checkedAmount)
+    } catch {
+      // 闂堟瑩绮径杈Е
+    }
   }
 }
 
@@ -400,11 +469,17 @@ const toggleSelected = async (key: string) => {
   if (!item) return
 
   item.selected = !item.selected
+  patchCheckedAmount(item.selected ? item.price * item.qty : -item.price * item.qty)
   persist()
 
-  // 后端同步
+  // 鍚庣鍚屾
   if (item.id) {
-    cartApi.updateCartChecked({ ids: [item.id], checked: item.selected ? 1 : 0 }).catch(() => {})
+    try {
+      const res = await cartApi.updateCartChecked({ ids: [item.id], checked: item.selected ? 1 : 0 })
+      state.checkedAmount = Number(res.data?.checkedAmount ?? state.checkedAmount)
+    } catch {
+      // 闂堟瑩绮径杈Е
+    }
   }
 }
 
@@ -412,21 +487,32 @@ const setAllSelected = async (selected: boolean) => {
   for (const item of state.items) item.selected = selected
   persist()
 
-  // 后端同步
+  // 鍚庣鍚屾
   const userId = getUserId()
   if (userId) {
-    cartApi.updateCartCheckedAll(userId, selected ? 1 : 0).catch(() => {})
+    try {
+      const res = await cartApi.updateCartCheckedAll(selected ? 1 : 0)
+      state.checkedAmount = Number(res.data?.checkedAmount ?? state.checkedAmount)
+    } catch {
+      // 闂堟瑩绮径杈Е
+    }
   }
 }
 
 const clear = async () => {
   state.items.splice(0, state.items.length)
+  state.total = 0
+  state.checkedAmount = 0
   persist()
 
-  // 后端同步
+  // 鍚庣鍚屾
   const userId = getUserId()
   if (userId) {
-    cartApi.clearCart(userId).catch(() => {})
+    try {
+      await cartApi.clearCart()
+    } catch {
+      // 闂堟瑩绮径杈Е
+    }
   }
 }
 
@@ -438,10 +524,13 @@ const removeSelected = async () => {
 }
 
 const items = computed(() => state.items)
-const totalItems = computed(() => state.items.reduce((sum, i) => sum + (Number(i.qty) || 0), 0))
+const totalItems = computed(() => state.total)
 const selectedItems = computed(() => state.items.filter((i) => i.selected))
 const selectedCount = computed(() => selectedItems.value.reduce((sum, i) => sum + (Number(i.qty) || 0), 0))
-const selectedTotal = computed(() => selectedItems.value.reduce((sum, i) => sum + i.price * i.qty, 0))
+const selectedTotal = computed(() => {
+  const userId = getUserId()
+  return userId ? Number(state.checkedAmount || 0) : getLoadedSelectedAmount()
+})
 const allSelected = computed(() => state.items.length > 0 && state.items.every((i) => i.selected))
 const syncing = computed(() => state.syncing)
 
