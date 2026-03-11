@@ -8,10 +8,10 @@ import type { OrderConfirmVO, OrderVO, SubmitOrderCmd, OrderStatus, PageOrderVO 
 
 /**
  * 订单确认页
- * GET /order/portal/confirm?cartItemIds=1,2,3
+ * GET /order/portal/confirm
  */
-export function getOrderConfirm(cartItemIds: number[]) {
-  return get<OrderConfirmVO>(buildApiPath('TRADE', '/order/portal/confirm'), { cartItemIds })
+export function getOrderConfirm() {
+  return get<OrderConfirmVO>(buildApiPath('TRADE', '/order/portal/confirm'))
 }
 
 /**

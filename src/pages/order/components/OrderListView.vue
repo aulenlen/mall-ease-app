@@ -18,97 +18,84 @@
       </view>
     </scroll-view>
 
-    <scroll-view
-      scroll-y
+    <BasePagingView
+      ref="paging"
+      v-model="orders"
       class="list"
+      :fixed="false"
+      :auto="false"
+      :hide-empty-view="true"
+      :default-page-size="PAGE_SIZE"
       :show-scrollbar="false"
-      :lower-threshold="80"
-      refresher-enabled
-      :refresher-triggered="refreshing"
-      @refresherrefresh="handleRefresh"
-      @refresherrestore="handleRefreshEnd"
-      @refresherabort="handleRefreshEnd"
-      @scrolltolower="handleLoadMore"
+      @query="queryOrders"
     >
       <view class="list-inner">
-        <view v-if="loading" class="loading">
-          <text class="loading-text">加载中...</text>
-        </view>
-
-        <view v-else-if="cards.length === 0" class="empty">
+        <view v-if="loaded && cards.length === 0" class="empty">
           <text class="empty-text">暂无相关订单</text>
         </view>
 
-        <BaseCard
-          v-else
-          v-for="card in cards"
-          :key="card.orderNo"
-          class="order-card"
-          padding="32rpx"
-          border="var(--app-border-card)"
-          shadow="var(--app-shadow-md)"
-        >
-          <view class="card-head">
-            <text class="card-time">{{ card.createTimeText }}</text>
-            <text class="card-status" :class="{ danger: card.status === 5 }">{{ card.statusText }}</text>
-          </view>
+        <template v-else>
+          <BaseCard
+            v-for="card in cards"
+            :key="card.orderNo"
+            class="order-card"
+            padding="32rpx"
+            border="var(--app-border-card)"
+            shadow="var(--app-shadow-md)"
+            @click="openDetail(card.orderNo)"
+          >
+            <view class="card-head">
+              <text class="card-time">{{ card.createTimeText }}</text>
+              <text class="card-status" :class="{ danger: card.status === 5 }">{{ card.statusText }}</text>
+            </view>
 
-          <view class="items">
-            <view v-for="(it, idx) in card.items.slice(0, 2)" :key="idx" class="item">
-              <image :src="it.skuPic" class="item-img" mode="aspectFill" />
-              <view class="item-info">
-                <text class="item-name">{{ it.spuName }}</text>
-                <text class="item-meta">{{ it.meta }}</text>
+            <view class="items">
+              <view v-for="(it, idx) in card.items.slice(0, 2)" :key="idx" class="item">
+                <image :src="it.skuPic" class="item-img" mode="aspectFill" />
+                <view class="item-info">
+                  <text class="item-name">{{ it.spuName }}</text>
+                  <text class="item-meta">{{ it.meta }}</text>
+                </view>
+              </view>
+              <text v-if="card.items.length > 2" class="more">共 {{ card.items.length }} 件商品</text>
+            </view>
+
+            <view class="card-foot">
+              <text class="pay-label">
+                实付款：
+                <text class="pay-value">￥{{ card.payAmountText }}</text>
+              </text>
+
+              <view class="actions">
+                <view
+                  v-if="card.canTrack"
+                  class="action-btn"
+                  @click.stop="handleTrack()"
+                >
+                  <text class="action-text">查看物流</text>
+                </view>
+
+                <view
+                  v-if="card.canCancel"
+                  class="action-btn"
+                  @click.stop="handleCancel(card.orderNo)"
+                >
+                  <text class="action-text">取消订单</text>
+                </view>
+
+                <view
+                  v-if="card.canPay"
+                  class="action-btn action-primary"
+                  @click.stop="handlePay(card.orderNo)"
+                >
+                  <text class="action-text action-primary-text">去支付</text>
+                </view>
               </view>
             </view>
-            <text v-if="card.items.length > 2" class="more">共 {{ card.items.length }} 件商品</text>
-          </view>
-
-          <view class="card-foot">
-            <text class="pay-label">
-              实付款：
-              <text class="pay-value">￥{{ card.payAmountText }}</text>
-            </text>
-
-            <view class="actions">
-              <view
-                v-if="card.canTrack"
-                class="action-btn"
-                @click="handleTrack()"
-              >
-                <text class="action-text">查看物流</text>
-              </view>
-
-              <view
-                v-if="card.canCancel"
-                class="action-btn"
-                @click="handleCancel(card.orderNo)"
-              >
-                <text class="action-text">取消订单</text>
-              </view>
-
-              <view
-                v-if="card.canPay"
-                class="action-btn action-primary"
-                @click="handlePay(card.orderNo)"
-              >
-                <text class="action-text action-primary-text">去支付</text>
-              </view>
-
-              <view class="action-btn" @click="openDetail(card.orderNo)">
-                <text class="action-text">查看详情</text>
-              </view>
-            </view>
-          </view>
-        </BaseCard>
-
-        <view v-if="!loading && cards.length > 0" class="load-more">
-          <text v-if="loadingMore" class="load-more-text">加载更多中...</text>
-          <text v-else-if="hasMore" class="load-more-text">上拉加载更多</text>
-          <text v-else class="load-more-text">没有更多订单了</text>
-        </view>
+          </BaseCard>
+        </template>
       </view>
-    </scroll-view>
+    </BasePagingView>
   </view>
 </template>
 
@@ -119,9 +106,10 @@ import type { OrderStatus, OrderVO } from '@/api/order.types'
 import { convertToOrderCard, getOrderTabs, isOrderTabKey, tabToStatus, type OrderTabKey } from '@/api/order.mapper'
 import BaseCard from '@/components/base/BaseCard.vue'
 import BaseNavBar from '@/components/base/BaseNavBar.vue'
+import BasePagingView from '@/components/base/BasePagingView.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import { toast, toastSuccess } from '@/utils/feedback'
-import { buildUrl, checkLogin, isIOSStandaloneWebApp } from '@/utils/auth'
+import { buildUrl, navigateBackOrReLaunch, openPage } from '@/utils/auth'
 
 const props = withDefaults(
   defineProps<{
@@ -142,73 +130,45 @@ const emit = defineEmits<{
 
 const tabs = getOrderTabs()
 const activeTab = ref<OrderTabKey>(isOrderTabKey(props.initialTab) ? props.initialTab : 'all')
-
+const paging = ref<any>(null)
 const orders = ref<OrderVO[]>([])
-const loading = ref(false)
-const loadingMore = ref(false)
-const refreshing = ref(false)
-const hasMore = ref(true)
-const nextPageNum = ref(1)
-const totalPage = ref(1)
+const loaded = ref(false)
 const PAGE_SIZE = 20
 
 const cards = computed(() => orders.value.map(convertToOrderCard))
 
-const normalizeOrderKey = (order: OrderVO) => String((order as any)?.orderNo || (order as any)?.orderSn || order.id || '').trim()
-
-const mergeOrders = (base: OrderVO[], incoming: OrderVO[]) => {
-  const merged = [...base]
-  const seen = new Set(base.map(normalizeOrderKey).filter(Boolean))
-  for (const order of incoming) {
-    const key = normalizeOrderKey(order)
-    if (!key || seen.has(key)) continue
-    seen.add(key)
-    merged.push(order)
-  }
-  return merged
+const requestReload = async (clearList: boolean = false) => {
+  loaded.value = false
+  if (clearList) orders.value = []
+  await paging.value?.reload?.()
 }
 
-const loadOrders = async (reset: boolean = true) => {
-  if (reset) {
-    loading.value = true
-    loadingMore.value = false
-    hasMore.value = true
-    nextPageNum.value = 1
-    totalPage.value = 1
-  } else {
-    if (loading.value || loadingMore.value || !hasMore.value) return
-    loadingMore.value = true
-  }
+const queryOrders = async (pageNo: number, pageSize: number) => {
   try {
     const status = tabToStatus(activeTab.value) as OrderStatus | undefined
-    const pageNum = reset ? 1 : nextPageNum.value
     const res = await getOrderList(
       {
         status,
-        pageNum,
-        pageSize: PAGE_SIZE
+        pageNum: pageNo,
+        pageSize
       },
       { showError: true }
     )
-    const list = Array.isArray(res.data?.list) ? res.data.list : []
-    const currentPage = Number(res.data?.pageNum ?? pageNum)
-    const pageTotal = Number(res.data?.totalPage ?? 1)
 
-    orders.value = reset ? list : mergeOrders(orders.value, list)
-    totalPage.value = Number.isFinite(pageTotal) && pageTotal > 0 ? pageTotal : 1
-    nextPageNum.value = currentPage + 1
-    hasMore.value = currentPage < totalPage.value
+    const list = Array.isArray(res.data?.list) ? res.data.list : []
+    const total = Number(res.data?.total ?? list.length)
+    loaded.value = true
+    await paging.value?.completeByTotal?.(list, Number.isFinite(total) && total >= 0 ? total : list.length)
   } catch {
-    if (reset) orders.value = []
+    if (pageNo === 1) orders.value = []
+    loaded.value = true
     toast('加载订单失败')
-  } finally {
-    if (reset) loading.value = false
-    else loadingMore.value = false
+    await paging.value?.completeByError?.('加载订单失败')
   }
 }
 
 watch(activeTab, () => {
-  loadOrders(true)
+  void requestReload(true)
 })
 
 watch(
@@ -225,16 +185,7 @@ const handleBack = () => {
     emit('close')
     return
   }
-  try {
-    const pages = getCurrentPages?.() as any[]
-    if (Array.isArray(pages) && pages.length > 1) {
-      uni.navigateBack()
-      return
-    }
-  } catch {
-    // ignore
-  }
-  uni.reLaunch({ url: buildUrl('/pages/home/index', { tab: 'Account' }) })
+  navigateBackOrReLaunch(buildUrl('/pages/home/index', { tab: 'Account' }))
 }
 
 const openDetail = (orderNo: string) => {
@@ -249,7 +200,10 @@ const openDetail = (orderNo: string) => {
     return
   }
 
-  uni.navigateTo({ url: buildUrl('/pages/order/detail', { orderNo: no }) })
+  openPage({
+    pageUrl: buildUrl('/pages/order/detail', { orderNo: no }),
+    standaloneUrl: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'orders', orderNo: no })
+  })
 }
 
 const handlePay = (orderNo: string) => {
@@ -259,23 +213,15 @@ const handlePay = (orderNo: string) => {
     return
   }
 
-  const isStandalone = isIOSStandaloneWebApp()
-  const redirectUrl = isStandalone
-    ? buildUrl('/pages/home/index', { tab: 'Account', overlay: 'payment', orderNo: no })
-    : buildUrl('/pages/order/payment', { orderNo: no })
-  if (!checkLogin({ redirectUrl })) return
-
   if (props.embed) {
     emit('open-payment', no)
     return
   }
 
-  if (isStandalone) {
-    uni.reLaunch({ url: redirectUrl })
-    return
-  }
-
-  uni.navigateTo({ url: buildUrl('/pages/order/payment', { orderNo: no }) })
+  openPage({
+    pageUrl: buildUrl('/pages/order/payment', { orderNo: no }),
+    standaloneUrl: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'payment', orderNo: no })
+  })
 }
 
 const handleTrack = () => {
@@ -293,34 +239,21 @@ const handleCancel = async (orderNo: string) => {
     const res = await cancelOrder(no)
     if (res.data) {
       toastSuccess('已取消订单')
-      loadOrders(true)
+      await requestReload()
     }
   } catch {
-    // toast 已由 request 统一处理
+    // toast 由 request 统一处理
   }
 }
 
-const handleLoadMore = () => {
-  loadOrders(false)
-}
-
-const handleRefresh = async () => {
-  if (refreshing.value) return
-  refreshing.value = true
-  await loadOrders(true)
-  refreshing.value = false
-}
-
-const handleRefreshEnd = () => {
-  refreshing.value = false
-}
-
 defineExpose({
-  reload: () => loadOrders(true)
+  reload: async () => {
+    await requestReload(true)
+  }
 })
 
 onMounted(() => {
-  loadOrders(true)
+  void requestReload(true)
 })
 </script>
 
@@ -384,13 +317,11 @@ onMounted(() => {
   box-sizing: border-box;
 }
 
-.loading,
 .empty {
   padding: 80rpx 0;
   text-align: center;
 }
 
-.loading-text,
 .empty-text {
   font-size: 24rpx;
   color: $theme-gray-400;
@@ -521,15 +452,5 @@ onMounted(() => {
 
 .action-primary-text {
   color: #fff;
-}
-
-.load-more {
-  padding: 16rpx 0 24rpx;
-  text-align: center;
-}
-
-.load-more-text {
-  font-size: 22rpx;
-  color: $theme-gray-400;
 }
 </style>
