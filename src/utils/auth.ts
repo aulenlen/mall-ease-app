@@ -39,6 +39,55 @@ export function buildUrl(path: string, query?: Record<string, any>) {
   return qs ? `${path}?${qs}` : path
 }
 
+export function hasPageHistory() {
+  try {
+    const pages = getCurrentPages?.() as any[]
+    return Array.isArray(pages) && pages.length > 1
+  } catch {
+    return false
+  }
+}
+
+export function navigateBackOrReLaunch(fallbackUrl: string) {
+  if (hasPageHistory()) {
+    uni.navigateBack()
+    return
+  }
+  uni.reLaunch({ url: fallbackUrl })
+}
+
+export function openPage(options: {
+  pageUrl: string
+  standaloneUrl?: string
+  checkAuth?: boolean
+  silent?: boolean
+  replace?: boolean
+}) {
+  const pageUrl = String(options.pageUrl || '').trim()
+  if (!pageUrl) return false
+
+  const standaloneUrl = String(options.standaloneUrl || pageUrl).trim() || pageUrl
+  const standalone = isIOSStandaloneWebApp()
+  const redirectUrl = standalone ? standaloneUrl : pageUrl
+
+  if (options.checkAuth !== false && !checkLogin({ redirectUrl, silent: options.silent })) {
+    return false
+  }
+
+  if (standalone) {
+    uni.reLaunch({ url: standaloneUrl })
+    return true
+  }
+
+  if (options.replace) {
+    uni.redirectTo({ url: pageUrl })
+    return true
+  }
+
+  uni.navigateTo({ url: pageUrl })
+  return true
+}
+
 export function getCurrentPageUrl(): string {
   try {
     const pages = getCurrentPages?.() as any[]

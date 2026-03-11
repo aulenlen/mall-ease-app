@@ -1,5 +1,13 @@
 <template>
-  <view class="login-page">
+  <view
+    class="login-page"
+    :class="{ 'is-gesture-tracking': isEdgeTracking }"
+    :style="pageStyle"
+    @touchstart="edgeSwipe.onTouchStart"
+    @touchmove="edgeSwipe.onTouchMove"
+    @touchend="edgeSwipe.onTouchEnd"
+    @touchcancel="edgeSwipe.onTouchEnd"
+  >
     <view class="login-container">
       <BaseNavBar :border="false" @back="handleBack" />
 
@@ -91,6 +99,14 @@
         </view>
       </view>
     </view>
+    <view
+      v-if="isEdgeTracking"
+      class="swipe-mask"
+      @touchstart.stop.prevent
+      @touchmove.stop.prevent
+      @touchend.stop.prevent
+      @touchcancel.stop.prevent
+    />
   </view>
 </template>
 
@@ -103,6 +119,7 @@ import BaseNavBar from '@/components/base/BaseNavBar.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import { toast, toastSuccess } from '@/utils/feedback'
 import { useUserStore } from '@/stores/user'
+import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
 
 const props = withDefaults(
   defineProps<{
@@ -153,6 +170,9 @@ const account = ref('')
 const password = ref('')
 const showPassword = ref(false)
 const submitting = ref(false)
+const dragOffsetX = ref(0)
+const isEdgeTracking = ref(false)
+const isEdgeSwiping = ref(false)
 
 const isDev = Boolean(import.meta.env.DEV)
 
@@ -162,6 +182,37 @@ const inputCustomStyle = computed<Record<string, string>>(() => ({
   fontSize: '28rpx',
   height: '56rpx'
 }))
+
+const getWindowWidthPx = () => {
+  try {
+    return Number(uni.getSystemInfoSync().windowWidth) || 375
+  } catch {
+    return 375
+  }
+}
+
+const edgeSwipe = createEdgeSwipeClose({
+  enabled: () => true,
+  getWidthPx: () => getWindowWidthPx(),
+  onTrackingChange: (tracking) => {
+    isEdgeTracking.value = tracking
+    if (!tracking) dragOffsetX.value = 0
+  },
+  onDrag: (dx) => {
+    isEdgeSwiping.value = dx > 0
+    dragOffsetX.value = dx
+  },
+  onClose: () => handleBack()
+})
+
+const pageStyle = computed<Record<string, string>>(() => {
+  if (!isEdgeSwiping.value) return {} as Record<string, string>
+  return {
+    transform: `translateX(${dragOffsetX.value}px)`,
+    transition: 'none',
+    touchAction: 'none'
+  }
+})
 
 const countdown = ref(0)
 let timer: number | null = null
@@ -288,6 +339,10 @@ const submit = async () => {
 }
 
 const handleBack = () => {
+  isEdgeTracking.value = false
+  isEdgeSwiping.value = false
+  dragOffsetX.value = 0
+
   if (props.embed) {
     emit('close')
     return
@@ -324,9 +379,14 @@ onUnmounted(() => {
 <style scoped lang="scss">
 .login-page {
   height: var(--app-viewport-height);
+  position: relative;
   background: $app-surface;
   overflow: hidden;
   overscroll-behavior: none;
+
+  &.is-gesture-tracking {
+    @include app-swipe-scroll-lock;
+  }
 }
 
 .login-container {
@@ -467,5 +527,12 @@ onUnmounted(() => {
   font-size: 24rpx;
   font-weight: 600;
   color: #111827;
+}
+
+.swipe-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 9999;
+  background: transparent;
 }
 </style>
