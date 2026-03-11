@@ -16,6 +16,7 @@
 <script setup lang="ts">
 import { computed, ref, useAttrs, useSlots } from 'vue'
 import BaseTopSpacer from '@/components/base/BaseTopSpacer.vue'
+import { useSwipeVerticalScrollEnabled } from '@/utils/swipeGesture'
 
 defineOptions({ inheritAttrs: false })
 
@@ -34,11 +35,18 @@ const props = withDefaults(
 
 const attrs = useAttrs()
 const slots = useSlots()
+const verticalScrollEnabled = useSwipeVerticalScrollEnabled()
 
 const list = defineModel<any[]>({ default: () => [] })
 
 const mergedAttrs = computed<Record<string, any>>(() => {
   const base: Record<string, any> = { ...(attrs as any) }
+  const scrollable = base.scrollable ?? base['scrollable']
+  const refresherEnabled = base.refresherEnabled ?? base['refresher-enabled']
+
+  base.scrollable = verticalScrollEnabled.value && scrollable !== false && scrollable !== 'false'
+  base.refresherEnabled = verticalScrollEnabled.value && refresherEnabled !== false && refresherEnabled !== 'false'
+  delete base['refresher-enabled']
 
   if (!props.hideEmptyView) return base
 

@@ -246,9 +246,9 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
 }
 
 .collection-title {
-    font-family: $theme-font-serif;
+    font-family: $theme-font-sans;
     font-size: 22px;
-    font-style: italic;
+    font-style: normal;
     font-weight: 500;
     color: $theme-black;
 }

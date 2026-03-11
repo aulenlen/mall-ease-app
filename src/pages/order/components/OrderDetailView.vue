@@ -2,7 +2,7 @@
   <view class="order-detail-view">
     <BaseNavBar title="订单详情" @back="handleBack" />
 
-    <scroll-view scroll-y class="content" :show-scrollbar="false">
+    <scroll-view :scroll-y="verticalScrollEnabled" class="content" :show-scrollbar="false">
       <view class="content-inner">
         <view v-if="loading" class="loading">
           <text class="loading-text">加载中...</text>
@@ -124,7 +124,8 @@ import BaseCard from '@/components/base/BaseCard.vue'
 import BaseNavBar from '@/components/base/BaseNavBar.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { toast, toastSuccess } from '@/utils/feedback'
-import { buildUrl, checkLogin, isIOSStandaloneWebApp } from '@/utils/auth'
+import { buildUrl, navigateBackOrReLaunch, openPage } from '@/utils/auth'
+import { useSwipeVerticalScrollEnabled } from '@/utils/swipeGesture'
 
 const props = withDefaults(
   defineProps<{
@@ -145,6 +146,7 @@ const emit = defineEmits<{
 const loading = ref(false)
 const actionLoading = ref(false)
 const detail = ref<OrderDetailModel | null>(null)
+const verticalScrollEnabled = useSwipeVerticalScrollEnabled()
 
 const normalizedOrderNo = computed(() => String(props.orderNo || '').trim())
 
@@ -173,16 +175,7 @@ const handleBack = () => {
     emit('close')
     return
   }
-  try {
-    const pages = getCurrentPages?.() as any[]
-    if (Array.isArray(pages) && pages.length > 1) {
-      uni.navigateBack()
-      return
-    }
-  } catch {
-    // ignore
-  }
-  uni.reLaunch({ url: buildUrl('/pages/home/index', { tab: 'Account' }) })
+  navigateBackOrReLaunch(buildUrl('/pages/home/index', { tab: 'Account' }))
 }
 
 const handlePay = () => {
@@ -192,23 +185,15 @@ const handlePay = () => {
     return
   }
 
-  const isStandalone = isIOSStandaloneWebApp()
-  const redirectUrl = isStandalone
-    ? buildUrl('/pages/home/index', { tab: 'Account', overlay: 'payment', orderNo: no })
-    : buildUrl('/pages/order/payment', { orderNo: no })
-  if (!checkLogin({ redirectUrl })) return
-
   if (props.embed) {
     emit('open-payment', no)
     return
   }
 
-  if (isStandalone) {
-    uni.reLaunch({ url: redirectUrl })
-    return
-  }
-
-  uni.navigateTo({ url: buildUrl('/pages/order/payment', { orderNo: no }) })
+  openPage({
+    pageUrl: buildUrl('/pages/order/payment', { orderNo: no }),
+    standaloneUrl: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'payment', orderNo: no })
+  })
 }
 
 const handleCancel = async () => {

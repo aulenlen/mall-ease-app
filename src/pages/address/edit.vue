@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { buildUrl, isIOSStandaloneWebApp, checkLogin } from '@/utils/auth'
+import { buildUrl, checkLogin, isIOSStandaloneWebApp } from '@/utils/auth'
 import AddressEditView from './components/AddressEditView.vue'
 
 const addressId = ref(0)
@@ -14,20 +14,14 @@ onLoad((query) => {
   const id = Number((query as any)?.id ?? 0)
   addressId.value = id
 
-  const isStandalone = isIOSStandaloneWebApp()
-  const redirectUrl = isStandalone
-    ? buildUrl('/pages/home/index', { tab: 'Account', overlay: 'address-edit', id: id || '' })
-    : buildUrl('/pages/address/edit', { id: id || '' })
-  if (!checkLogin({ redirectUrl, silent: true })) return
+  const pageUrl = buildUrl('/pages/address/edit', { id: id || '' })
+  const redirectUrl = buildUrl('/pages/home/index', { tab: 'Account', overlay: 'address-edit', id: id || '' })
+  const loginRedirectUrl = isIOSStandaloneWebApp() ? redirectUrl : pageUrl
 
-  if (isStandalone) {
-    uni.reLaunch({
-      url: buildUrl('/pages/home/index', {
-        tab: 'Account',
-        overlay: 'address-edit',
-        id: id || ''
-      })
-    })
+  if (!checkLogin({ redirectUrl: loginRedirectUrl, silent: true })) return
+
+  if (isIOSStandaloneWebApp()) {
+    uni.reLaunch({ url: redirectUrl })
   }
 })
 </script>

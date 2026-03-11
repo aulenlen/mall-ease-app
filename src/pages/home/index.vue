@@ -16,8 +16,8 @@
 
       <!-- Tab: Home -->
       <view v-if="activeTab === 'Home'" class="full-height">
-         <HomeView 
-           @scroll="handleContentScroll" 
+         <HomeView
+           @scroll="handleContentScroll"
            ref="homeViewRef"
          />
       </view>
@@ -52,16 +52,14 @@
       :visible="showSearch"
       :homeRecommendProducts="homeRecommendProducts"
       @close="showSearch = false"
-      @select="handleSearchSelect"
     />
     <!-- 结算页 Overlay（iOS 主屏幕 WebApp 下避免跳转独立页面触发 Safari UI） -->
-    <BaseOverlay v-if="showCheckout" :zIndex="UI_Z_INDEX.Sheet" swipeBack @back="showCheckout = false">
+    <BaseOverlay :visible="showCheckout" :zIndex="UI_Z_INDEX.Sheet" swipeBack @back="showCheckout = false">
       <CheckoutView ref="checkoutViewRef" embed @close="showCheckout = false" @success="handleCheckoutSuccess" @open-address="openAddressSelect" />
     </BaseOverlay>
     <!-- 订单页 Overlay（iOS 主屏幕 WebApp 下避免跳转独立页面触发 Safari UI） -->
-    <BaseOverlay v-if="showOrders" :zIndex="UI_Z_INDEX.Sheet" swipeBack @back="handleOrdersGestureBack">
+    <BaseOverlay :visible="showOrders" :zIndex="UI_Z_INDEX.Sheet" swipeBack @back="closeOrders">
       <OrderListView
-        v-if="!activeOrderNo"
         ref="orderListRef"
         embed
         :initialTab="ordersInitialTab"
@@ -69,8 +67,9 @@
         @open-detail="openOrderDetail"
         @open-payment="openPayment"
       />
+    </BaseOverlay>
+    <BaseOverlay :visible="!!activeOrderNo" :zIndex="UI_Z_INDEX.Sheet + 1" swipeBack @back="closeOrderDetail">
       <OrderDetailView
-        v-else
         ref="orderDetailRef"
         embed
         :orderNo="activeOrderNo"
@@ -80,7 +79,7 @@
       />
     </BaseOverlay>
     <!-- 支付页 Overlay（iOS 主屏幕 WebApp 下避免跳转独立页面触发 Safari UI） -->
-    <BaseOverlay v-if="showPayment && paymentOrderNo" :zIndex="UI_Z_INDEX.Sheet" swipeBack @back="closePayment">
+    <BaseOverlay :visible="showPayment && !!paymentOrderNo" :zIndex="UI_Z_INDEX.Sheet + 2" swipeBack @back="closePayment">
       <PaymentView
         embed
         :orderNo="paymentOrderNo"
@@ -89,7 +88,7 @@
       />
     </BaseOverlay>
     <!-- 地址列表 Overlay -->
-    <BaseOverlay v-if="showAddressList" :zIndex="UI_Z_INDEX.Sheet + 1" swipeBack @back="handleAddressListBack">
+    <BaseOverlay :visible="showAddressList" :zIndex="UI_Z_INDEX.Sheet + 1" swipeBack @back="handleAddressListBack">
       <AddressListView
         ref="addressListRef"
         embed
@@ -100,7 +99,7 @@
       />
     </BaseOverlay>
     <!-- 地址编辑 Overlay -->
-    <BaseOverlay v-if="showAddressEdit" :zIndex="UI_Z_INDEX.Sheet + 2" swipeBack @back="closeAddressEdit">
+    <BaseOverlay :visible="showAddressEdit" :zIndex="UI_Z_INDEX.Sheet + 2" swipeBack @back="closeAddressEdit">
       <AddressEditView
         embed
         :addressId="addressEditId"
@@ -109,7 +108,7 @@
       />
     </BaseOverlay>
     <!-- 登录/注册 Overlay（iOS 主屏幕 WebApp 下避免跳转到独立登录页触发 Safari UI） -->
-    <BaseOverlay v-if="authOverlay.visible.value" :zIndex="UI_Z_INDEX.AuthOverlay">
+    <BaseOverlay :visible="authOverlay.visible.value" :zIndex="UI_Z_INDEX.AuthOverlay">
       <LoginPage
         v-if="authOverlay.mode.value === 'login'"
         embed
@@ -156,8 +155,7 @@ import { UI_Z_INDEX } from '@/utils/ui'
 import { useCartStore } from '@/stores/cart';
 import { useUserStore } from '@/stores/user';
 import { useAuthOverlayStore } from '@/stores/authOverlay'
-import { buildUrl, checkLogin, isIOSStandaloneWebApp } from '@/utils/auth';
-import type { SearchProductVO } from '@/api/search.types';
+import { buildUrl, checkLogin } from '@/utils/auth';
 import type { HomeRecommendVO } from '@/api/home.types';
 import type { AddressModel } from '@/api/address.mapper'
 
@@ -369,16 +367,8 @@ const handleCheckoutSuccess = (orderNo: string) => {
 
 const openOrders = (tabKey?: OrderTabKey) => {
   const normalizedTab: OrderTabKey = tabKey || 'all'
-  const isStandalone = isIOSStandaloneWebApp()
-  const redirectUrl = isStandalone
-    ? buildUrl('/pages/home/index', { tab: 'Account', overlay: 'orders', orderTab: normalizedTab })
-    : buildUrl('/pages/order/list', { orderTab: normalizedTab })
+  const redirectUrl = buildUrl('/pages/home/index', { tab: 'Account', overlay: 'orders', orderTab: normalizedTab })
   if (!checkLogin({ redirectUrl })) return
-
-  if (!isStandalone) {
-    uni.navigateTo({ url: buildUrl('/pages/order/list', { orderTab: normalizedTab }) })
-    return
-  }
 
   handleSwitchTab('Account')
   ordersInitialTab.value = normalizedTab
@@ -397,14 +387,6 @@ const openOrderDetail = (orderNo: string) => {
 
 const closeOrderDetail = () => {
   activeOrderNo.value = ''
-}
-
-const handleOrdersGestureBack = () => {
-  if (activeOrderNo.value) {
-    closeOrderDetail()
-    return
-  }
-  closeOrders()
 }
 
 const handleOrderChanged = () => {
@@ -455,17 +437,10 @@ const openAddressSelect = () => {
 }
 
 const openAddressManage = () => {
-  const isStandalone = isIOSStandaloneWebApp()
-  const redirectUrl = isStandalone
-    ? buildUrl('/pages/home/index', { tab: 'Account', overlay: 'address-list', mode: 'manage' })
-    : buildUrl('/pages/address/list', { mode: 'manage' })
+  const redirectUrl = buildUrl('/pages/home/index', { tab: 'Account', overlay: 'address-list', mode: 'manage' })
   if (!checkLogin({ redirectUrl })) return
 
-  if (!isStandalone) {
-    uni.navigateTo({ url: buildUrl('/pages/address/list', { mode: 'manage' }) })
-    return
-  }
-
+  handleSwitchTab('Account')
   addressListMode.value = 'manage'
   showAddressList.value = true
 }
@@ -497,28 +472,6 @@ const handleAddressSaved = () => {
   closeAddressEdit()
   addressListRef.value?.reload?.()
 }
-
-// 搜索结果选择处理
-const handleSearchSelect = async (product: SearchProductVO) => {
-  // 先关闭搜索层，避免与详情层 z-index 冲突
-  showSearch.value = false;
-
-  // 详情 Overlay 目前由 HomeView 承载；确保 HomeView 已渲染
-  if (activeTab.value !== 'Home') {
-    handleSwitchTab('Home')
-    await nextTick()
-  }
-
-  await homeViewRef.value?.openProductDetail({
-    spuId: product.spuId,
-    name: product.name,
-    minPrice: product.minPrice,
-    pic: product.pic,
-    subTitle: product.subTitle,
-    categoryName: product.categoryName,
-    brandName: product.brandName
-  })
-};
 
 const normalizeAuthSuccessTarget = (raw: string) => {
   let target = String(raw || '').trim()

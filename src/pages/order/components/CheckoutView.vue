@@ -2,7 +2,7 @@
   <view class="checkout-page">
     <BaseNavBar title="确认订单" @back="handleBack" />
 
-    <scroll-view scroll-y class="checkout-scroll" :show-scrollbar="false">
+    <scroll-view :scroll-y="verticalScrollEnabled" class="checkout-scroll" :show-scrollbar="false">
       <view class="checkout-content">
         <BaseCard
           class="section"
@@ -118,7 +118,8 @@ import BaseNavBar from '@/components/base/BaseNavBar.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { toast, toastSuccess } from '@/utils/feedback'
-import { buildUrl, isIOSStandaloneWebApp } from '@/utils/auth'
+import { buildUrl, navigateBackOrReLaunch, openPage } from '@/utils/auth'
+import { useSwipeVerticalScrollEnabled } from '@/utils/swipeGesture'
 
 const props = withDefaults(
   defineProps<{
@@ -157,6 +158,7 @@ const discountAmount = computed(() => confirmData.value?.discountAmount || 0)
 const payAmount = computed(() => confirmData.value?.payAmount || totalAmount.value)
 
 const isProcessing = ref(false)
+const verticalScrollEnabled = useSwipeVerticalScrollEnabled()
 
 const maskedPhone = computed(() => address.value ? maskPhone(address.value.phone) : '')
 
@@ -171,14 +173,10 @@ const handleEditAddress = () => {
     emit('open-address')
     return
   }
-  const isStandalone = isIOSStandaloneWebApp()
-  if (isStandalone) {
-    uni.reLaunch({
-      url: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'address-list', mode: 'select' })
-    })
-  } else {
-    uni.navigateTo({ url: buildUrl('/pages/address/list', { mode: 'select' }) })
-  }
+  openPage({
+    pageUrl: buildUrl('/pages/address/list', { mode: 'select' }),
+    standaloneUrl: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'address-list', mode: 'select' })
+  })
 }
 
 const handleBack = () => {
@@ -187,29 +185,19 @@ const handleBack = () => {
     return
   }
 
-  try {
-    const pages = getCurrentPages?.() as any[]
-    if (Array.isArray(pages) && pages.length > 1) {
-      uni.navigateBack()
-      return
-    }
-  } catch {
-    // ignore
-  }
-  uni.reLaunch({ url: buildUrl('/pages/home/index', { tab: 'Cart' }) })
+  navigateBackOrReLaunch(buildUrl('/pages/home/index', { tab: 'Cart' }))
 }
 
 /** 加载订单确认数据 */
 const loadConfirmData = async () => {
-  const cartItemIds = cart.selectedItems.value.map((i) => i.id).filter((id): id is number => !!id)
-  if (cartItemIds.length === 0) {
+  if (cart.selectedItems.value.length === 0) {
     toast('请选择要结算的商品')
     return
   }
 
   pageLoading.value = true
   try {
-    const res = await getOrderConfirm(cartItemIds)
+    const res = await getOrderConfirm()
     if (res.data) {
       confirmData.value = convertToOrderConfirmModel(res.data)
     }
@@ -249,7 +237,7 @@ const handlePay = async () => {
         return
       }
 
-      await cart.removeSelected()
+      await cart.syncFromServer({ pageNum: 1, pageSize: 20, preservePending: false })
       toastSuccess('下单成功，请完成支付')
 
       if (props.embed) {
@@ -257,13 +245,12 @@ const handlePay = async () => {
         return
       }
 
-      const isStandalone = isIOSStandaloneWebApp()
-      if (isStandalone) {
-        uni.reLaunch({ url: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'payment', orderNo }) })
-        return
-      }
-
-      uni.navigateTo({ url: buildUrl('/pages/order/payment', { orderNo }) })
+      openPage({
+        pageUrl: buildUrl('/pages/order/payment', { orderNo }),
+        standaloneUrl: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'payment', orderNo }),
+        checkAuth: false,
+        replace: true
+      })
     }
   } catch {
     toast('提交订单失败，请重试')

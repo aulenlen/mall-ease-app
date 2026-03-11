@@ -385,8 +385,8 @@ const quickAddToCart = (product: HomeRecommendVO) => {
         
         .cat-en-name {
           font-size: 10px;
-          font-family: $theme-font-serif;
-          font-style: italic;
+          font-family: $theme-font-sans;
+          font-style: normal;
           color: $theme-gray-400;
         }
       }
@@ -453,9 +453,9 @@ const quickAddToCart = (product: HomeRecommendVO) => {
       color: white;
       
       .banner-title {
-        font-family: $theme-font-serif;
+        font-family: $theme-font-sans;
         font-size: 24px;
-        font-style: italic;
+        font-style: normal;
         margin-bottom: 4px;
       }
       

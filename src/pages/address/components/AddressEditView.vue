@@ -2,7 +2,7 @@
   <view class="address-edit-view">
     <BaseNavBar :title="isEdit ? '编辑地址' : '新增地址'" @back="handleBack" />
 
-    <scroll-view scroll-y class="content" :show-scrollbar="false">
+    <scroll-view :scroll-y="verticalScrollEnabled" class="content" :show-scrollbar="false">
       <view class="content-inner">
         <BaseCard padding="32rpx" border="var(--app-border-card)" shadow="var(--app-shadow-md)">
           <view class="field">
@@ -122,8 +122,9 @@ import { getAddressDetail, createAddress, updateAddress } from '@/api/address.ap
 import { convertToAddressModel, toAddressCmd } from '@/api/address.mapper'
 import { ADDRESS_LABELS } from '@/api/address.types'
 import { toast, toastSuccess } from '@/utils/feedback'
-import { buildUrl } from '@/utils/auth'
+import { buildUrl, navigateBackOrReLaunch } from '@/utils/auth'
 import { getPickerColumns, findRegionIndexes } from '@/utils/region'
+import { useSwipeVerticalScrollEnabled } from '@/utils/swipeGesture'
 
 const props = withDefaults(
   defineProps<{
@@ -143,6 +144,7 @@ const emit = defineEmits<{
 
 const isEdit = computed(() => !!props.addressId)
 const saving = ref(false)
+const verticalScrollEnabled = useSwipeVerticalScrollEnabled()
 
 const form = reactive({
   name: '',
@@ -195,11 +197,7 @@ const handleRegionConfirm = (e: any) => {
 
 const handleBack = () => {
   if (props.embed) return emit('close')
-  try {
-    const pages = getCurrentPages?.() as any[]
-    if (Array.isArray(pages) && pages.length > 1) return uni.navigateBack()
-  } catch { /* ignore */ }
-  uni.reLaunch({ url: buildUrl('/pages/home/index', { tab: 'Account' }) })
+  navigateBackOrReLaunch(buildUrl('/pages/home/index', { tab: 'Account', overlay: 'address-list', mode: 'manage' }))
 }
 
 const loadDetail = async () => {
@@ -254,11 +252,7 @@ const handleSave = async () => {
 
     if (!props.embed) {
       setTimeout(() => {
-        try {
-          const pages = getCurrentPages?.() as any[]
-          if (Array.isArray(pages) && pages.length > 1) return uni.navigateBack()
-        } catch { /* ignore */ }
-        uni.reLaunch({ url: buildUrl('/pages/home/index', { tab: 'Account' }) })
+        navigateBackOrReLaunch(buildUrl('/pages/home/index', { tab: 'Account', overlay: 'address-list', mode: 'manage' }))
       }, 300)
     }
   } catch {

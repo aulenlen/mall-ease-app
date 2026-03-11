@@ -125,10 +125,10 @@ onUnmounted(() => {
 }
 
 .section-title {
-  font-family: $theme-font-serif;
+  font-family: $theme-font-sans;
   font-size: 20px;
   font-weight: bold;
-  font-style: italic;
+  font-style: normal;
   color: $theme-black;
   line-height: 1;
 }
@@ -144,7 +144,7 @@ onUnmounted(() => {
 .countdown-row {
   display: flex;
   align-items: baseline;
-  font-family: $theme-font-serif;
+  font-family: $theme-font-sans;
   font-size: 18px;
   font-weight: 500;
   color: $theme-black;

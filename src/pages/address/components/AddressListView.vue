@@ -2,7 +2,7 @@
   <view class="address-list-view">
     <BaseNavBar :title="isSelect ? '选择地址' : '地址管理'" @back="handleBack" />
 
-    <scroll-view scroll-y class="content" :show-scrollbar="false" @scrolltolower="() => {}">
+    <scroll-view :scroll-y="verticalScrollEnabled" class="content" :show-scrollbar="false" @scrolltolower="() => {}">
       <view class="content-inner">
         <!-- 空态 -->
         <view v-if="!loading && list.length === 0" class="empty">
@@ -66,7 +66,8 @@ import { getAddressList, setDefaultAddress, deleteAddress } from '@/api/address.
 import { convertToAddressModel, maskPhone } from '@/api/address.mapper'
 import type { AddressModel } from '@/api/address.mapper'
 import { toast, toastSuccess } from '@/utils/feedback'
-import { buildUrl, isIOSStandaloneWebApp } from '@/utils/auth'
+import { buildUrl, navigateBackOrReLaunch, openPage } from '@/utils/auth'
+import { useSwipeVerticalScrollEnabled } from '@/utils/swipeGesture'
 
 const props = withDefaults(
   defineProps<{
@@ -88,14 +89,11 @@ const emit = defineEmits<{
 const list = ref<AddressModel[]>([])
 const loading = ref(false)
 const isSelect = computed(() => props.mode === 'select')
+const verticalScrollEnabled = useSwipeVerticalScrollEnabled()
 
 const handleBack = () => {
   if (props.embed) return emit('close')
-  try {
-    const pages = getCurrentPages?.() as any[]
-    if (Array.isArray(pages) && pages.length > 1) return uni.navigateBack()
-  } catch { /* ignore */ }
-  uni.reLaunch({ url: buildUrl('/pages/home/index', { tab: 'Account' }) })
+  navigateBackOrReLaunch(buildUrl('/pages/home/index', { tab: 'Account' }))
 }
 
 const loadList = async () => {
@@ -123,14 +121,10 @@ const handleEdit = (item: AddressModel) => {
     emit('open-edit', item.id)
     return
   }
-  const isStandalone = isIOSStandaloneWebApp()
-  if (isStandalone) {
-    uni.reLaunch({
-      url: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'address-edit', id: item.id })
-    })
-  } else {
-    uni.navigateTo({ url: buildUrl('/pages/address/edit', { id: item.id }) })
-  }
+  openPage({
+    pageUrl: buildUrl('/pages/address/edit', { id: item.id }),
+    standaloneUrl: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'address-edit', id: item.id })
+  })
 }
 
 const handleAdd = () => {
@@ -138,14 +132,10 @@ const handleAdd = () => {
     emit('open-edit')
     return
   }
-  const isStandalone = isIOSStandaloneWebApp()
-  if (isStandalone) {
-    uni.reLaunch({
-      url: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'address-edit' })
-    })
-  } else {
-    uni.navigateTo({ url: '/pages/address/edit' })
-  }
+  openPage({
+    pageUrl: '/pages/address/edit',
+    standaloneUrl: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'address-edit' })
+  })
 }
 
 const handleSetDefault = async (item: AddressModel) => {

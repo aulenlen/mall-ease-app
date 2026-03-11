@@ -125,7 +125,7 @@ html.is-standalone page {
 
 /* Typography Utils */
 .font-serif {
-  font-family: $theme-font-serif;
+  font-family: $theme-font-sans;
 }
 
 .text-xs { font-size: 10px; }
@@ -144,7 +144,7 @@ html.is-standalone page {
 .tracking-widest { letter-spacing: 0.2em; }
 
 .uppercase { text-transform: uppercase; }
-.italic { font-style: italic; }
+.italic { font-style: normal; }
 
 /* Layout Utils */
 .flex { display: flex; }

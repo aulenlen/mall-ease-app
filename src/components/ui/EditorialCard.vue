@@ -77,9 +77,9 @@ const displayTitle = computed(() => {
 }
 
 .title {
-    font-family: $theme-font-serif;
+    font-family: $theme-font-sans;
     font-size: 30px;
-    font-style: italic;
+    font-style: normal;
     color: #000;
 }
 
@@ -128,7 +128,7 @@ const displayTitle = computed(() => {
 
 .card-title {
     display: block;
-    font-family: $theme-font-serif;
+    font-family: $theme-font-sans;
     font-size: 18px;
     font-weight: bold;
     letter-spacing: 0.05em;

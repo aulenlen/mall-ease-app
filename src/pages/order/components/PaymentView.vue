@@ -2,7 +2,7 @@
   <view class="payment-view">
     <BaseNavBar title="支付收银台" @back="handleBack" />
 
-    <scroll-view scroll-y class="payment-scroll" :show-scrollbar="false">
+    <scroll-view :scroll-y="verticalScrollEnabled" class="payment-scroll" :show-scrollbar="false">
       <view class="payment-content">
         <BaseCard class="section amount-card" padding="32rpx" border="var(--app-border-card)" shadow="var(--app-shadow-md)">
           <view class="timer-chip">
@@ -84,8 +84,9 @@ import BaseCard from '@/components/base/BaseCard.vue'
 import BaseNavBar from '@/components/base/BaseNavBar.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { buildUrl } from '@/utils/auth'
+import { buildUrl, navigateBackOrReLaunch } from '@/utils/auth'
 import { toast, toastSuccess } from '@/utils/feedback'
+import { useSwipeVerticalScrollEnabled } from '@/utils/swipeGesture'
 
 const props = withDefaults(
   defineProps<{
@@ -111,6 +112,7 @@ const payAmount = ref<number | null>(null)
 const orderPayAmount = ref<number | null>(null)
 const paymentNo = ref('')
 const status = ref<PaymentStatus | undefined>(undefined)
+const verticalScrollEnabled = useSwipeVerticalScrollEnabled()
 
 const normalizedOrderNo = computed(() => String(props.orderNo || '').trim())
 const resolvedPayAmount = computed(() => {
@@ -213,18 +215,8 @@ const handleBack = () => {
     return
   }
 
-  try {
-    const pages = getCurrentPages?.() as any[]
-    if (Array.isArray(pages) && pages.length > 1) {
-      uni.navigateBack()
-      return
-    }
-  } catch {
-    // ignore
-  }
-
   const orderNo = normalizedOrderNo.value
-  uni.reLaunch({ url: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'orders', orderNo }) })
+  navigateBackOrReLaunch(buildUrl('/pages/home/index', { tab: 'Account', overlay: 'orders', orderNo }))
 }
 
 const handlePay = async () => {
@@ -292,11 +284,13 @@ const handlePay = async () => {
     }
 
     if (PAYMENT_SUCCESS_POLICY.pageTarget === 'list') {
-      uni.reLaunch({ url: buildUrl('/pages/order/list', { orderTab: PAYMENT_SUCCESS_POLICY.pageListTab }) })
+      uni.reLaunch({
+        url: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'orders', orderTab: PAYMENT_SUCCESS_POLICY.pageListTab })
+      })
       return
     }
 
-    uni.reLaunch({ url: buildUrl('/pages/order/detail', { orderNo }) })
+    uni.reLaunch({ url: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'orders', orderNo }) })
   } catch {
     toast('支付失败，请重试')
   } finally {

@@ -2,7 +2,7 @@
   <view
     v-if="rendered"
     class="base-sheet"
-    :class="[`is-${placement}`]"
+    :class="[`is-${placement}`, { 'is-edge-tracking': isEdgeTracking }]"
     :style="{ zIndex: String(zIndex) }"
     @touchstart="handleEdgeTouchStart"
     @touchmove="handleEdgeTouchMove"
@@ -41,7 +41,7 @@
       </view>
 
       <!-- Content：默认提供滚动（自适应高度：内容少时贴合，内容多时内部滚动） -->
-      <scroll-view scroll-y class="base-sheet__content">
+      <scroll-view :scroll-y="!isEdgeTracking" class="base-sheet__content">
         <slot />
       </scroll-view>
 
@@ -109,6 +109,7 @@ let closeTimer: number | undefined
 
 // 右侧抽屉：边缘右滑关闭（Edge-swipe back）
 const dragOffsetX = ref(0)
+const isEdgeTracking = ref(false)
 const isEdgeSwiping = ref(false)
 
 const getWindowWidthPx = () => {
@@ -128,6 +129,10 @@ const getPanelWidthPx = () => {
 const edgeSwipe = createEdgeSwipeClose({
   enabled: () => props.open && props.swipeToClose && props.placement === 'right',
   getWidthPx: () => getPanelWidthPx(),
+  onTrackingChange: (tracking) => {
+    isEdgeTracking.value = tracking
+    if (!tracking) dragOffsetX.value = 0
+  },
   onDrag: (dx) => {
     isEdgeSwiping.value = dx > 0
     dragOffsetX.value = dx
@@ -256,6 +261,7 @@ watch(
 
     emit('close')
     isVisible.value = false
+    isEdgeTracking.value = false
     isEdgeSwiping.value = false
     dragOffsetX.value = 0
     
@@ -277,6 +283,12 @@ watch(
   left: 0;
   right: 0;
   bottom: 0;
+
+  &.is-edge-tracking {
+    .base-sheet__panel.is-right {
+      @include app-swipe-scroll-lock;
+    }
+  }
 }
 
 .base-sheet__mask {
