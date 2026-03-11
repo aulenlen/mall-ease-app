@@ -1,11 +1,9 @@
-// 边缘右滑关闭（Edge-swipe back）
-
 export type EdgeSwipeCloseOptions = {
   enabled: () => boolean
   onClose: () => void
   getWidthPx: () => number
   onDrag?: (dx: number) => void
-
+  onTrackingChange?: (tracking: boolean) => void
   edgePx?: number
   lockPx?: number
   closeThresholdRatio?: number
@@ -32,14 +30,22 @@ export const createEdgeSwipeClose = (options: EdgeSwipeCloseOptions) => {
   let startX = 0
   let startY = 0
   let lastDx = 0
+  let swiping = false
+
+  const setTracking = (next: boolean) => {
+    if (tracking === next) return
+    tracking = next
+    options.onTrackingChange?.(next)
+  }
 
   const reset = () => {
-    tracking = false
+    setTracking(false)
     locked = false
     horizontal = false
     startX = 0
     startY = 0
     lastDx = 0
+    swiping = false
   }
 
   const onTouchStart = (e: TouchEvent) => {
@@ -48,7 +54,7 @@ export const createEdgeSwipeClose = (options: EdgeSwipeCloseOptions) => {
     if (!t) return
     if (t.clientX > edgePx) return
 
-    tracking = true
+    setTracking(true)
     locked = false
     horizontal = false
     startX = t.clientX
@@ -58,6 +64,10 @@ export const createEdgeSwipeClose = (options: EdgeSwipeCloseOptions) => {
 
   const onTouchMove = (e: TouchEvent) => {
     if (!tracking) return
+
+    // 只要从边缘开始追踪，就先锁住默认滚动
+    try { e.preventDefault() } catch {}
+
     if (!options.enabled()) {
       reset()
       return
@@ -77,6 +87,7 @@ export const createEdgeSwipeClose = (options: EdgeSwipeCloseOptions) => {
         reset()
         return
       }
+      swiping = true
     }
 
     const width = Math.max(1, options.getWidthPx())
@@ -100,5 +111,12 @@ export const createEdgeSwipeClose = (options: EdgeSwipeCloseOptions) => {
     reset()
   }
 
-  return { onTouchStart, onTouchMove, onTouchEnd }
+  return {
+    onTouchStart,
+    onTouchMove,
+    onTouchEnd,
+    get isSwiping() {
+      return swiping
+    }
+  }
 }

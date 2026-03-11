@@ -20,8 +20,8 @@ $theme-accent-100: #f5f0eb;
 $theme-surface-100: #f9f9f9;
 
 /* Typography - Improved Stack */
-$theme-font-serif: "Didot", "Bodoni MT", "Noto Serif SC", "Songti SC", serif;
 $theme-font-sans: "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+$theme-font-serif: $theme-font-sans;
 
 /* uview-plus：只在 uni.scss 引入主题变量（不引入组件样式），避免多端重复注入导致包体膨胀 */
 @import "uview-plus/theme.scss";
@@ -82,6 +82,17 @@ $app-motion-base: 0.3s;
   @include app-slide-in-from-right();
 }
 
+@mixin app-swipe-scroll-lock {
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: contain;
+
+  ::v-deep scroll-view {
+    pointer-events: none;
+    touch-action: none;
+  }
+}
+
 @mixin app-glass-surface($alpha: 0.95, $blur: 10px) {
   background-color: rgba(255, 255, 255, $alpha);
   backdrop-filter: blur($blur);
@@ -97,7 +108,7 @@ $app-motion-base: 0.3s;
 }
 
 @mixin app-price-text {
-  font-family: $theme-font-serif;
+  font-family: $theme-font-sans;
   font-style: normal;
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;

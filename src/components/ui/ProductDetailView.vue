@@ -2,16 +2,17 @@
   <view
     v-if="visible"
     class="product-detail-view"
-    :class="{ 'is-visible': isAnimating }"
+    :class="{ 'is-visible': isAnimating, 'is-gesture-tracking': isEdgeTracking }"
     :style="overlayStyle"
-    @touchstart="edgeSwipe.onTouchStart"
-    @touchmove="edgeSwipe.onTouchMove"
-    @touchend="edgeSwipe.onTouchEnd"
+    @touchstart.stop="edgeSwipe.onTouchStart"
+    @touchmove.stop="edgeSwipe.onTouchMove"
+    @touchend.stop="edgeSwipe.onTouchEnd"
+    @touchcancel.stop="edgeSwipe.onTouchEnd"
   >
     <!-- 顶部悬浮 Header -->
 
     <!-- 主内容滚动区 -->
-    <scroll-view class="detail-content" scroll-y :scroll-top="scrollTop">
+    <scroll-view class="detail-content" :scroll-y="!isEdgeTracking" :scroll-top="scrollTop">
       <!-- 商品主图轮播 -->
       <view class="gallery-section">
         <swiper
@@ -259,6 +260,14 @@
         Add to Cart - ￥{{ product.price }}
       </BaseButton>
     </BaseActionBar>
+    <view
+      v-if="isEdgeTracking"
+      class="swipe-mask"
+      @touchstart.stop.prevent
+      @touchmove.stop.prevent
+      @touchend.stop.prevent
+      @touchcancel.stop.prevent
+    />
   </view>
 </template>
 
@@ -288,6 +297,7 @@ const emit = defineEmits<{
 
 // Edge-swipe back：从左侧边缘右滑关闭（更贴近原生手势后退）
 const dragOffsetX = ref(0)
+const isEdgeTracking = ref(false)
 const isEdgeSwiping = ref(false)
 const getWindowWidthPx = () => {
   try {
@@ -299,6 +309,10 @@ const getWindowWidthPx = () => {
 const edgeSwipe = createEdgeSwipeClose({
   enabled: () => !!props.visible,
   getWidthPx: () => getWindowWidthPx(),
+  onTrackingChange: (tracking) => {
+    isEdgeTracking.value = tracking
+    if (!tracking) dragOffsetX.value = 0
+  },
   onDrag: (dx) => {
     isEdgeSwiping.value = dx > 0
     dragOffsetX.value = dx
@@ -309,7 +323,8 @@ const overlayStyle = computed(() => {
   if (!isEdgeSwiping.value) return {}
   return {
     transform: `translateX(${dragOffsetX.value}px)`,
-    transition: 'none'
+    transition: 'none',
+    touchAction: 'none'
   }
 })
 
@@ -364,6 +379,7 @@ const getColorStyle = (colorHex: string) => {
 // 关闭
 const handleClose = () => {
   // 关闭时重置手势状态，避免残留 transform
+  isEdgeTracking.value = false
   isEdgeSwiping.value = false
   dragOffsetX.value = 0
   isAnimating.value = false
@@ -380,18 +396,18 @@ const handleAddToCart = () => {
     size: props.product.sizes[selectedSize.value],
     qty: 1
   })
-  handleClose()
 }
 
 // 监听 visible 变化触发动画
-watch(() => props.visible, (val) => {
+watch(() => props.visible, async (val) => {
   if (val) {
     scrollTop.value = 0
     currentSlide.value = 0
     selectedSpec.value = 0
     selectedSize.value = 0
     activeAccordion.value = ''
-    nextTick(() => {
+    await nextTick()
+    requestAnimationFrame(() => {
       isAnimating.value = true
     })
   }
@@ -400,7 +416,21 @@ watch(() => props.visible, (val) => {
 
 <style lang="scss" scoped>
 .product-detail-view {
-  @include app-overlay-right();
+  @include app-overlay-right($z: $app-z-overlay + 10);
+
+  &.is-gesture-tracking {
+    @include app-swipe-scroll-lock;
+  }
+}
+
+.swipe-mask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9999;
+  background: transparent;
 }
 
 // 内容滚动区
@@ -480,7 +510,7 @@ watch(() => props.visible, (val) => {
   font-size: 40rpx;
   font-weight: 700;
   color: #1a1a1a;
-  font-family: Georgia, serif;
+  font-family: $theme-font-sans;
   line-height: 1.3;
 }
 
@@ -729,8 +759,8 @@ watch(() => props.visible, (val) => {
 
 .story-title {
   font-size: 36rpx;
-  font-family: Georgia, serif;
-  font-style: italic;
+  font-family: $theme-font-sans;
+  font-style: normal;
   color: #1a1a1a;
   margin-bottom: 24rpx;
   display: block;

@@ -2,11 +2,12 @@
   <view
     v-if="visible"
     class="search-view"
-    :class="{ 'is-visible': isAnimating }"
+    :class="{ 'is-visible': isAnimating, 'is-gesture-tracking': isEdgeTracking }"
     :style="overlayStyle"
     @touchstart="edgeSwipe.onTouchStart"
     @touchmove="edgeSwipe.onTouchMove"
     @touchend="edgeSwipe.onTouchEnd"
+    @touchcancel="edgeSwipe.onTouchEnd"
   >
     <!-- 搜索头部 -->
     <view class="search-header">
@@ -493,6 +494,22 @@
         </view>
       </template>
     </BasePagingView>
+
+    <ProductDetailView
+      :visible="showDetail"
+      :product="detailProduct"
+      :recommend-products="detailRecommendProducts"
+      @close="showDetail = false"
+      @add-to-cart="handleAddToCart"
+    />
+    <view
+      v-if="isEdgeTracking"
+      class="swipe-mask"
+      @touchstart.stop.prevent
+      @touchmove.stop.prevent
+      @touchend.stop.prevent
+      @touchcancel.stop.prevent
+    />
   </view>
 </template>
 
@@ -517,6 +534,12 @@ import { searchProducts, getHotSearches } from '@/api/search'
 import { convertHomeRecommendToSearchProduct } from '@/api/search.mapper'
 import type { SearchProductVO, ActiveFilters, SearchRequest, SearchFilterVO } from '@/api/search.types'
 import type { HomeRecommendVO } from '@/api/home.types'
+import ProductDetailView from '@/components/ui/ProductDetailView.vue'
+import type { ProductDetail, RecommendProduct } from '@/api/product.types'
+import { getProductDetail } from '@/api/product.api'
+import { createProductDetailPreview } from '@/api/product.mapper'
+import { provideSwipeGestureTracking } from '@/utils/swipeGesture'
+import { mockRecommendProducts } from '@/api/product.mock'
 
 const props = defineProps<{
   visible: boolean
@@ -525,12 +548,14 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'close'): void
-  (e: 'select', product: SearchProductVO): void
 }>()
 
 // Edge-swipe back：从左侧边缘右滑关闭 SearchView（更贴近原生手势后退）
 const dragOffsetX = ref(0)
+const isEdgeTracking = ref(false)
 const isEdgeSwiping = ref(false)
+
+provideSwipeGestureTracking(isEdgeTracking)
 const getWindowWidthPx = () => {
   try {
     return Number(uni.getSystemInfoSync().windowWidth) || 375
@@ -541,6 +566,10 @@ const getWindowWidthPx = () => {
 const edgeSwipe = createEdgeSwipeClose({
   enabled: () => !!props.visible,
   getWidthPx: () => getWindowWidthPx(),
+  onTrackingChange: (tracking) => {
+    isEdgeTracking.value = tracking
+    if (!tracking) dragOffsetX.value = 0
+  },
   onDrag: (dx) => {
     isEdgeSwiping.value = dx > 0
     dragOffsetX.value = dx
@@ -552,7 +581,8 @@ const overlayStyle = computed(() => {
   if (!isEdgeSwiping.value) return {}
   return {
     transform: `translateX(${dragOffsetX.value}px)`,
-    transition: 'none'
+    transition: 'none',
+    touchAction: 'none'
   }
 })
 
@@ -1230,16 +1260,50 @@ const retryLoad = async () => {
   await reloadList(true)
 }
 
-// 选择商品
-const selectProduct = (product: SearchProductVO) => {
+// 商品详情
+const showDetail = ref(false)
+const detailProduct = ref<ProductDetail>({
+  id: 0, name: '', price: 0, images: [], description: '',
+  categoryName: '', specs: [], sizes: [], params: {},
+  detailSections: [], rating: 4.9, reviewCount: 0
+})
+const detailRecommendProducts = ref<RecommendProduct[]>(mockRecommendProducts)
+
+const selectProduct = async (product: SearchProductVO) => {
   const keyword = query.value.trim()
   if (keyword) addToHistory(keyword)
-  emit('select', product)
+
+  if (!product?.spuId) return
+  showDetail.value = true
+  detailProduct.value = createProductDetailPreview({
+    spuId: product.spuId,
+    name: product.name,
+    minPrice: product.minPrice,
+    pic: product.pic,
+    subTitle: product.subTitle,
+    categoryName: product.categoryName,
+    brandName: product.brandName
+  })
+  try {
+    const res = await getProductDetail(product.spuId)
+    if (res.data) {
+      const { convertToProductDetail } = await import('@/api/product.mapper')
+      detailProduct.value = convertToProductDetail(res.data)
+    }
+  } catch {
+    toast('加载失败')
+  }
+}
+
+const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: string; qty: number }) => {
+  cart.addFromProductDetail(payload)
+  toastSuccess('已加入购物车')
 }
 
 // 关闭搜索
 const handleClose = () => {
   // 关闭时重置手势状态，避免残留 transform
+  isEdgeTracking.value = false
   isEdgeSwiping.value = false
   dragOffsetX.value = 0
   isAnimating.value = false
@@ -1290,7 +1354,7 @@ watch(() => props.visible, async (val) => {
     startNewSearchSession()
     await nextTick()
     await paging.value?.reload()
-    nextTick(() => {
+    requestAnimationFrame(() => {
       isAnimating.value = true
     })
   }
@@ -1300,6 +1364,20 @@ watch(() => props.visible, async (val) => {
 <style lang="scss" scoped>
 .search-view {
   @include app-overlay-right();
+
+  &.is-gesture-tracking {
+    @include app-swipe-scroll-lock;
+  }
+}
+
+.swipe-mask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9999;
+  background: transparent;
 }
 
 // 搜索头部

@@ -1,32 +1,40 @@
 <template>
   <view
+    v-if="internalShow"
     class="base-overlay"
+    :class="{ 'is-visible': isAnimated && !isEdgeSwiping, 'is-gesture-tracking': isEdgeTracking }"
     :style="overlayStyle"
-    @touchstart="handleTouchStart"
-    @touchmove="handleTouchMove"
-    @touchend="handleTouchEnd"
-    @touchcancel="handleTouchEnd"
+    @touchstart="swipe.onTouchStart"
+    @touchmove="swipe.onTouchMove"
+    @touchend="swipe.onTouchEnd"
+    @touchcancel="swipe.onTouchEnd"
   >
     <slot />
+    <view
+      v-if="isEdgeTracking"
+      class="swipe-mask"
+      @touchstart.stop.prevent
+      @touchmove.stop.prevent
+      @touchend.stop.prevent
+      @touchcancel.stop.prevent
+    />
   </view>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch, nextTick } from 'vue'
+import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
+import { provideSwipeGestureTracking } from '@/utils/swipeGesture'
 
 const props = withDefaults(
   defineProps<{
-  zIndex?: number
-  swipeBack?: boolean
-  swipeEdgeWidth?: number
-  swipeTriggerDistance?: number
-  swipeMaxOffsetY?: number
+    visible?: boolean
+    zIndex?: number
+    swipeBack?: boolean
   }>(),
   {
-    swipeBack: false,
-    swipeEdgeWidth: 28,
-    swipeTriggerDistance: 72,
-    swipeMaxOffsetY: 56
+    visible: true,
+    swipeBack: false
   }
 )
 
@@ -34,77 +42,104 @@ const emit = defineEmits<{
   (e: 'back'): void
 }>()
 
-let tracking = false
-let triggered = false
-let startX = 0
-let startY = 0
+// 内部 DOM 挂载
+const internalShow = ref(false)
+// CSS 过渡触发
+const isAnimated = ref(false)
 
-const getTouchPoint = (event: any) => {
-  const t = event?.touches?.[0] || event?.changedTouches?.[0]
-  if (!t) return null
-  const x = Number(t.pageX ?? t.clientX ?? 0)
-  const y = Number(t.pageY ?? t.clientY ?? 0)
-  return { x, y }
-}
+// 跟手拖拽状态
+const dragOffsetX = ref(0)
+const isEdgeTracking = ref(false)
+const isEdgeSwiping = ref(false)
 
-const resetTrack = () => {
-  tracking = false
-  triggered = false
-  startX = 0
-  startY = 0
-}
+provideSwipeGestureTracking(isEdgeTracking)
 
-const handleTouchStart = (event: any) => {
-  if (!props.swipeBack) return
-  const point = getTouchPoint(event)
-  if (!point) return
+const DURATION_MS = 300
 
-  if (point.x > props.swipeEdgeWidth) {
-    resetTrack()
-    return
-  }
-
-  tracking = true
-  triggered = false
-  startX = point.x
-  startY = point.y
-}
-
-const handleTouchMove = (event: any) => {
-  if (!props.swipeBack || !tracking || triggered) return
-  const point = getTouchPoint(event)
-  if (!point) return
-
-  const dx = point.x - startX
-  const dy = point.y - startY
-  if (dx <= 0) return
-
-  if (Math.abs(dy) > props.swipeMaxOffsetY) {
-    tracking = false
-    return
-  }
-
-  if (dx >= props.swipeTriggerDistance) {
-    triggered = true
-    tracking = false
-    emit('back')
+const getWindowWidth = () => {
+  try {
+    return Number(uni.getSystemInfoSync().windowWidth) || 375
+  } catch {
+    return 375
   }
 }
 
-const handleTouchEnd = () => {
-  resetTrack()
-}
+const swipe = createEdgeSwipeClose({
+  enabled: () => props.swipeBack && isAnimated.value,
+  getWidthPx: () => getWindowWidth(),
+  onTrackingChange: (tracking) => {
+    isEdgeTracking.value = tracking
+    if (!tracking) dragOffsetX.value = 0
+  },
+  onDrag: (dx) => {
+    isEdgeSwiping.value = dx > 0
+    dragOffsetX.value = dx
+  },
+  onClose: () => {
+    // 手势关闭：先执行滑出动画，再通知父组件
+    isEdgeSwiping.value = false
+    isAnimated.value = false
+    setTimeout(() => {
+      emit('back')
+    }, DURATION_MS)
+  }
+})
 
 const overlayStyle = computed(() => {
-  if (!Number.isFinite(props.zIndex)) return {}
-  return { zIndex: String(props.zIndex) }
+  const style: Record<string, string> = {}
+  if (Number.isFinite(props.zIndex)) {
+    style.zIndex = String(props.zIndex)
+  }
+  if (isEdgeSwiping.value) {
+    style.transform = `translateX(${dragOffsetX.value}px)`
+    style.transition = 'none'
+    style.touchAction = 'none'
+  }
+  return style
 })
+
+// 监听 visible 切换
+watch(
+  () => props.visible,
+  async (val) => {
+    if (val) {
+      // 打开：挂载 DOM → nextTick → 触发 CSS 滑入
+      internalShow.value = true
+      await nextTick()
+      // 再等一帧确保 DOM 渲染后添加 class
+      requestAnimationFrame(() => {
+        isAnimated.value = true
+      })
+    } else {
+      // 关闭：CSS 滑出 → 延迟卸载 DOM
+      isEdgeTracking.value = false
+      isEdgeSwiping.value = false
+      isAnimated.value = false
+      setTimeout(() => {
+        internalShow.value = false
+      }, DURATION_MS)
+    }
+  },
+  { immediate: true }
+)
 </script>
 
 <style lang="scss" scoped>
 .base-overlay {
-  @include app-fullscreen-fixed();
+  @include app-overlay-right();
+
+  &.is-gesture-tracking {
+    @include app-swipe-scroll-lock;
+  }
+}
+
+.swipe-mask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9999;
   background: transparent;
 }
 </style>
-
