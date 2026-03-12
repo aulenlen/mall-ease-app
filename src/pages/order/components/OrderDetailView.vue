@@ -9,18 +9,23 @@
         </view>
 
         <template v-else-if="detail">
+          <view class="section summary-block">
+            <text class="summary-status">{{ detail.summaryStatusText }}</text>
+            <text v-if="detail.canPay && countdownText" class="summary-countdown">
+              支付剩余
+              <text class="summary-countdown-time">{{ countdownText }}</text>
+              ，订单将自动取消
+            </text>
+          </view>
+
           <BaseCard class="section" padding="32rpx" border="var(--app-border-card)" shadow="var(--app-shadow-md)">
-            <view class="row">
-              <text class="label">订单号</text>
-              <text class="value">{{ detail.orderNo }}</text>
+            <view class="plain-row">
+              <text class="plain-label">订单号</text>
+              <text class="plain-value">{{ detail.orderNo }}</text>
             </view>
-            <view class="row">
-              <text class="label">下单时间</text>
-              <text class="value">{{ detail.createTimeText }}</text>
-            </view>
-            <view class="row">
-              <text class="label">订单状态</text>
-              <text class="value" :class="{ danger: detail.status === 5 }">{{ detail.statusText }}</text>
+            <view class="plain-row">
+              <text class="plain-label">下单时间</text>
+              <text class="plain-value">{{ detail.createTimeText }}</text>
             </view>
           </BaseCard>
 
@@ -37,20 +42,23 @@
           </BaseCard>
 
           <BaseCard class="section" padding="32rpx" border="var(--app-border-card)" shadow="var(--app-shadow-md)">
-            <view class="section-head">
-              <AppIcon name="package" :size="16" color="#111827" />
-              <text class="section-title">商品清单</text>
+            <view class="section-head section-head-between">
+              <view class="section-head-left">
+                <AppIcon name="package" :size="16" color="#111827" />
+                <text class="section-title">商品清单</text>
+              </view>
+              <text class="section-subtitle">{{ detail.totalQuantityText }}</text>
             </view>
 
-            <view v-for="(it, idx) in detail.items" :key="idx" class="item">
-              <image :src="it.skuPic" class="item-img" mode="aspectFill" />
+            <view v-for="(item, index) in detail.items" :key="index" class="item">
+              <image :src="item.skuPic" class="item-img" mode="aspectFill" />
               <view class="item-info">
                 <view class="item-row">
-                  <text class="item-name">{{ it.spuName }}</text>
-                  <text class="item-price">￥{{ it.subtotalText }}</text>
+                  <text class="item-name">{{ item.spuName }}</text>
+                  <text class="item-price">￥{{ item.subtotalText }}</text>
                 </view>
-                <text class="item-meta">{{ it.meta }}</text>
-                <text class="item-qty">数量: {{ it.quantity }}</text>
+                <text class="item-meta">{{ item.meta }}</text>
+                <text class="item-qty">x{{ item.quantity }}</text>
               </view>
             </view>
           </BaseCard>
@@ -92,7 +100,7 @@
         v-if="detail.canCancel"
         variant="secondary"
         :custom-style="{ flex: '1', height: '80rpx', borderRadius: '40rpx' }"
-        :label-style="{ fontSize: '22rpx', letterSpacing: '0.16em', textTransform: 'uppercase' }"
+        :label-style="{ fontSize: '22rpx', letterSpacing: '0.08em' }"
         :loading="actionLoading"
         :disabled="actionLoading"
         @click="handleCancel"
@@ -104,27 +112,43 @@
         v-if="detail.canPay"
         variant="primary"
         :custom-style="{ flex: '1', height: '80rpx', borderRadius: '40rpx' }"
-        :label-style="{ fontSize: '22rpx', letterSpacing: '0.16em', textTransform: 'uppercase' }"
+        :label-style="{ fontSize: '22rpx', letterSpacing: '0.08em' }"
         :disabled="actionLoading"
         @click="handlePay"
       >
         去支付
       </BaseButton>
     </BaseActionBar>
+
+    <CancelOrderSheet
+      :open="cancelSheetOpen"
+      :loading="actionLoading"
+      @close="closeCancelSheet"
+      @submit="submitCancel"
+    />
   </view>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { cancelOrder, getOrderDetail } from '@/api/order.api'
-import { convertToOrderDetail, type OrderDetailModel } from '@/api/order.mapper'
+import { PAYMENT_BOOTSTRAP_STORAGE_KEY, type OrderVO } from '@/api/order.types'
+import {
+  buildPaymentBootstrapFromOrder,
+  convertToOrderDetail,
+  formatOrderCountdown,
+  resolveServerOffsetMs,
+  type OrderDetailModel
+} from '@/api/order.mapper'
 import BaseActionBar from '@/components/base/BaseActionBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
 import BaseNavBar from '@/components/base/BaseNavBar.vue'
+import CancelOrderSheet from './CancelOrderSheet.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { toast, toastSuccess } from '@/utils/feedback'
+import { toast } from '@/utils/feedback'
 import { buildUrl, navigateBackOrReLaunch, openPage } from '@/utils/auth'
+import { useCartStore } from '@/stores/cart'
 import { useSwipeVerticalScrollEnabled } from '@/utils/swipeGesture'
 
 const props = withDefaults(
@@ -146,29 +170,46 @@ const emit = defineEmits<{
 const loading = ref(false)
 const actionLoading = ref(false)
 const detail = ref<OrderDetailModel | null>(null)
+const rawOrder = ref<OrderVO | null>(null)
 const verticalScrollEnabled = useSwipeVerticalScrollEnabled()
+const cart = useCartStore()
+const cancelSheetOpen = ref(false)
+const nowMs = ref(Date.now())
+const detailServerOffsetMs = ref(0)
+let countdownTimer: number | null = null
 
 const normalizedOrderNo = computed(() => String(props.orderNo || '').trim())
-
+const countdownText = computed(() => {
+  if (!detail.value?.canPay) return ''
+  return formatOrderCountdown(detail.value.payExpireTime, detailServerOffsetMs.value, nowMs.value)
+})
 const loadDetail = async () => {
-  const no = normalizedOrderNo.value
-  if (!no) {
+  const orderNo = normalizedOrderNo.value
+  if (!orderNo) {
+    rawOrder.value = null
     detail.value = null
+    detailServerOffsetMs.value = 0
     return
   }
 
   loading.value = true
   try {
-    const res = await getOrderDetail(no)
+    const res = await getOrderDetail(orderNo)
+    rawOrder.value = res.data || null
     detail.value = res.data ? convertToOrderDetail(res.data) : null
+    detailServerOffsetMs.value = resolveServerOffsetMs(res.data?.serverTime, Date.now())
   } catch {
+    rawOrder.value = null
     detail.value = null
+    detailServerOffsetMs.value = 0
   } finally {
     loading.value = false
   }
 }
 
-watch(normalizedOrderNo, () => loadDetail())
+watch(normalizedOrderNo, () => {
+  void loadDetail()
+})
 
 const handleBack = () => {
   if (props.embed) {
@@ -178,46 +219,80 @@ const handleBack = () => {
   navigateBackOrReLaunch(buildUrl('/pages/home/index', { tab: 'Account' }))
 }
 
-const handlePay = () => {
-  const no = normalizedOrderNo.value
-  if (!no) {
+const handlePay = async () => {
+  const orderNo = normalizedOrderNo.value
+  if (!orderNo) {
     toast('订单编号缺失')
     return
   }
 
+  try {
+    const detailRes = await getOrderDetail(orderNo)
+    if (detailRes.data) {
+      rawOrder.value = detailRes.data
+      detail.value = convertToOrderDetail(detailRes.data)
+      detailServerOffsetMs.value = resolveServerOffsetMs(detailRes.data.serverTime, Date.now())
+      uni.setStorageSync(PAYMENT_BOOTSTRAP_STORAGE_KEY, buildPaymentBootstrapFromOrder(detailRes.data))
+    } else if (rawOrder.value) {
+      uni.setStorageSync(PAYMENT_BOOTSTRAP_STORAGE_KEY, buildPaymentBootstrapFromOrder(rawOrder.value))
+    }
+  } catch {
+    if (rawOrder.value) {
+      uni.setStorageSync(PAYMENT_BOOTSTRAP_STORAGE_KEY, buildPaymentBootstrapFromOrder(rawOrder.value))
+    }
+  }
+
   if (props.embed) {
-    emit('open-payment', no)
+    emit('open-payment', orderNo)
     return
   }
 
   openPage({
-    pageUrl: buildUrl('/pages/order/payment', { orderNo: no }),
-    standaloneUrl: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'payment', orderNo: no })
+    pageUrl: buildUrl('/pages/order/payment', { orderNo }),
+    standaloneUrl: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'payment', orderNo })
   })
 }
 
-const handleCancel = async () => {
-  const no = normalizedOrderNo.value
-  if (!no) return
+const handleCancel = () => {
+  if (!normalizedOrderNo.value || actionLoading.value) return
+  cancelSheetOpen.value = true
+}
+
+const closeCancelSheet = () => {
   if (actionLoading.value) return
+  cancelSheetOpen.value = false
+}
+
+const submitCancel = async (payload: { restoreCart: boolean }) => {
+  const orderNo = normalizedOrderNo.value
+  if (!orderNo || actionLoading.value) return
 
   actionLoading.value = true
   try {
-    const res = await cancelOrder(no)
+    const res = await cancelOrder(orderNo, payload.restoreCart ? 1 : 0)
     if (res.data) {
-      toastSuccess('已取消订单')
+      await cart.syncFromServer({ pageNum: 1, pageSize: 20, preservePending: false })
+      cancelSheetOpen.value = false
       emit('changed')
       await loadDetail()
     }
-  } catch {
-    // toast 已由 request 统一处理
   } finally {
     actionLoading.value = false
   }
 }
 
 onMounted(() => {
-  loadDetail()
+  countdownTimer = setInterval(() => {
+    nowMs.value = Date.now()
+  }, 1000) as unknown as number
+  void loadDetail()
+})
+
+onUnmounted(() => {
+  if (countdownTimer) {
+    clearInterval(countdownTimer)
+    countdownTimer = null
+  }
 })
 
 defineExpose({
@@ -262,34 +337,50 @@ defineExpose({
   margin-bottom: 24rpx;
 }
 
-.row {
+.summary-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12rpx;
+  padding: 8rpx 0 4rpx;
+}
+
+.summary-status {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: $theme-gray-900;
+}
+
+.summary-countdown {
+  font-size: 22rpx;
+  font-weight: 500;
+  color: $theme-gray-500;
+  text-align: center;
+}
+
+.summary-countdown-time {
+  margin: 0 6rpx;
+  color: #ef4444;
+}
+
+.plain-row {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 24rpx;
-  padding: 14rpx 0;
-  border-bottom: 1rpx solid $theme-gray-100;
+  padding: 12rpx 0;
 }
 
-.row:last-child {
-  border-bottom: 0;
-}
-
-.label {
+.plain-label {
   font-size: 22rpx;
   color: $theme-gray-400;
-  flex-shrink: 0;
 }
 
-.value {
+.plain-value {
   font-size: 24rpx;
   font-weight: 600;
   color: $theme-gray-900;
   text-align: right;
-}
-
-.value.danger {
-  color: #ef4444;
 }
 
 .section-head {
@@ -299,12 +390,25 @@ defineExpose({
   margin-bottom: 16rpx;
 }
 
+.section-head-between {
+  justify-content: space-between;
+}
+
+.section-head-left {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
 .section-title {
   font-size: 22rpx;
   font-weight: 700;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
   color: $theme-gray-900;
+}
+
+.section-subtitle {
+  font-size: 18rpx;
+  color: $theme-gray-400;
 }
 
 .address-name {
@@ -372,7 +476,7 @@ defineExpose({
 }
 
 .item-meta {
-  margin-top: 8rpx;
+  display: block;
   font-size: 20rpx;
   color: $theme-gray-400;
   overflow: hidden;
@@ -382,8 +486,10 @@ defineExpose({
 
 .item-qty {
   margin-top: 8rpx;
+  display: block;
   font-size: 20rpx;
   color: $theme-gray-500;
+  line-height: 1;
 }
 
 .summary-row {
@@ -392,6 +498,10 @@ defineExpose({
   font-size: 24rpx;
   color: $theme-gray-500;
   margin-bottom: 12rpx;
+}
+
+.summary-value {
+  color: $theme-gray-900;
 }
 
 .summary-discount {
@@ -421,4 +531,3 @@ defineExpose({
   color: $theme-gray-900;
 }
 </style>
-

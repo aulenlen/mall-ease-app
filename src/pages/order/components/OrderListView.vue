@@ -25,7 +25,7 @@
       :fixed="false"
       :auto="false"
       :hide-empty-view="true"
-      :default-page-size="PAGE_SIZE"
+      :default-page-size="pageSize"
       :show-scrollbar="false"
       @query="queryOrders"
     >
@@ -45,71 +45,98 @@
             @click="openDetail(card.orderNo)"
           >
             <view class="card-head">
-              <text class="card-time">{{ card.createTimeText }}</text>
-              <text class="card-status" :class="{ danger: card.status === 5 }">{{ card.statusText }}</text>
-            </view>
-
-            <view class="items">
-              <view v-for="(it, idx) in card.items.slice(0, 2)" :key="idx" class="item">
-                <image :src="it.skuPic" class="item-img" mode="aspectFill" />
-                <view class="item-info">
-                  <text class="item-name">{{ it.spuName }}</text>
-                  <text class="item-meta">{{ it.meta }}</text>
-                </view>
+              <view class="card-head-right">
+                <text class="card-status" :class="{ danger: card.status === 5 }">
+                  {{ card.statusCountdownText }}
+                  <text v-if="card.canPay && countdownMap[card.orderNo]" class="card-countdown-inline">
+                    {{ countdownMap[card.orderNo] }}
+                  </text>
+                </text>
               </view>
-              <text v-if="card.items.length > 2" class="more">共 {{ card.items.length }} 件商品</text>
             </view>
 
-            <view class="card-foot">
-              <text class="pay-label">
-                实付款：
-                <text class="pay-value">￥{{ card.payAmountText }}</text>
-              </text>
+            <view v-if="card.displayMode === 'single' && card.singleItem" class="order-body single-body">
+              <image :src="card.singleItem.skuPic" class="single-item-img" mode="aspectFill" />
 
-              <view class="actions">
-                <view
-                  v-if="card.canTrack"
-                  class="action-btn"
-                  @click.stop="handleTrack()"
-                >
-                  <text class="action-text">查看物流</text>
-                </view>
+              <view class="single-item-main">
+                <text class="single-item-name">{{ card.singleItem.spuName }}</text>
+                <text class="single-item-meta">{{ card.singleItem.meta }}</text>
+                <text class="single-item-qty">x{{ card.singleItem.quantity }}</text>
+              </view>
 
-                <view
-                  v-if="card.canCancel"
-                  class="action-btn"
-                  @click.stop="handleCancel(card.orderNo)"
-                >
-                  <text class="action-text">取消订单</text>
-                </view>
+              <view class="summary-side">
+                <text class="summary-amount">￥{{ card.payAmountText }}</text>
+                <text class="summary-count">{{ card.totalQuantityText }}</text>
+              </view>
+            </view>
 
-                <view
-                  v-if="card.canPay"
-                  class="action-btn action-primary"
-                  @click.stop="handlePay(card.orderNo)"
-                >
-                  <text class="action-text action-primary-text">去支付</text>
-                </view>
+            <view v-else class="order-body multi-body">
+              <view class="multi-preview">
+                <image
+                  v-for="(image, index) in card.previewImages"
+                  :key="`${card.orderNo}-${index}`"
+                  :src="image"
+                  class="multi-preview-img"
+                  mode="aspectFill"
+                />
+              </view>
+
+              <view class="summary-side">
+                <text class="summary-amount">￥{{ card.payAmountText }}</text>
+                <text class="summary-count">{{ card.totalQuantityText }}</text>
+              </view>
+            </view>
+
+            <view class="actions">
+              <view v-if="card.canTrack" class="action-btn" @click.stop="handleTrack">
+                <text class="action-text">查看物流</text>
+              </view>
+
+              <view v-if="card.canCancel" class="action-btn" @click.stop="handleCancel(card.orderNo)">
+                <text class="action-text">取消订单</text>
+              </view>
+
+              <view v-if="card.canPay" class="action-btn action-primary" @click.stop="handlePay(card.orderNo)">
+                <text class="action-text action-primary-text">去支付</text>
               </view>
             </view>
           </BaseCard>
         </template>
       </view>
     </BasePagingView>
+
+    <CancelOrderSheet
+      :open="cancelSheetOpen"
+      :loading="cancelLoading"
+      @close="closeCancelSheet"
+      @submit="submitCancel"
+    />
   </view>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import { getOrderList, cancelOrder } from '@/api/order.api'
-import type { OrderStatus, OrderVO } from '@/api/order.types'
-import { convertToOrderCard, getOrderTabs, isOrderTabKey, tabToStatus, type OrderTabKey } from '@/api/order.mapper'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { cancelOrder, getOrderDetail, getOrderList } from '@/api/order.api'
+import { PAYMENT_BOOTSTRAP_STORAGE_KEY, type OrderStatus, type OrderVO } from '@/api/order.types'
+import {
+  buildPaymentBootstrapFromOrder,
+  convertToOrderCard,
+  formatOrderCountdown,
+  getOrderTabs,
+  isOrderTabKey,
+  normalizeOrderNo,
+  resolveServerOffsetMs,
+  tabToStatus,
+  type OrderTabKey
+} from '@/api/order.mapper'
 import BaseCard from '@/components/base/BaseCard.vue'
 import BaseNavBar from '@/components/base/BaseNavBar.vue'
 import BasePagingView from '@/components/base/BasePagingView.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
-import { toast, toastSuccess } from '@/utils/feedback'
+import CancelOrderSheet from './CancelOrderSheet.vue'
+import { toast } from '@/utils/feedback'
 import { buildUrl, navigateBackOrReLaunch, openPage } from '@/utils/auth'
+import { useCartStore } from '@/stores/cart'
 
 const props = withDefaults(
   defineProps<{
@@ -133,30 +160,48 @@ const activeTab = ref<OrderTabKey>(isOrderTabKey(props.initialTab) ? props.initi
 const paging = ref<any>(null)
 const orders = ref<OrderVO[]>([])
 const loaded = ref(false)
-const PAGE_SIZE = 20
+const pageSize = 20
+const cart = useCartStore()
+const cancelSheetOpen = ref(false)
+const cancelLoading = ref(false)
+const pendingCancelOrderNo = ref('')
+const listServerOffsetMs = ref(0)
+const nowMs = ref(Date.now())
+let countdownTimer: number | null = null
 
 const cards = computed(() => orders.value.map(convertToOrderCard))
+const countdownMap = computed(() => {
+  const result: Record<string, string> = {}
+  for (const order of orders.value) {
+    if (order.status !== 5) continue
+    const orderNo = normalizeOrderNo(order as Record<string, any>)
+    if (!orderNo) continue
+    result[orderNo] = formatOrderCountdown(order.payExpireTime, listServerOffsetMs.value, nowMs.value)
+  }
+  return result
+})
 
-const requestReload = async (clearList: boolean = false) => {
+const requestReload = async (clearList = false) => {
   loaded.value = false
   if (clearList) orders.value = []
   await paging.value?.reload?.()
 }
 
-const queryOrders = async (pageNo: number, pageSize: number) => {
+const queryOrders = async (pageNo: number, size: number) => {
   try {
     const status = tabToStatus(activeTab.value) as OrderStatus | undefined
     const res = await getOrderList(
       {
         status,
         pageNum: pageNo,
-        pageSize
+        pageSize: size
       },
       { showError: true }
     )
 
     const list = Array.isArray(res.data?.list) ? res.data.list : []
     const total = Number(res.data?.total ?? list.length)
+    listServerOffsetMs.value = resolveServerOffsetMs(res.data?.serverTime, Date.now())
     loaded.value = true
     await paging.value?.completeByTotal?.(list, Number.isFinite(total) && total >= 0 ? total : list.length)
   } catch {
@@ -189,38 +234,65 @@ const handleBack = () => {
 }
 
 const openDetail = (orderNo: string) => {
-  const no = String(orderNo || '').trim()
-  if (!no) {
+  const normalized = String(orderNo || '').trim()
+  if (!normalized) {
     toast('订单编号缺失')
     return
   }
 
   if (props.embed) {
-    emit('open-detail', no)
+    emit('open-detail', normalized)
     return
   }
 
   openPage({
-    pageUrl: buildUrl('/pages/order/detail', { orderNo: no }),
-    standaloneUrl: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'orders', orderNo: no })
+    pageUrl: buildUrl('/pages/order/detail', { orderNo: normalized }),
+    standaloneUrl: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'orders', orderNo: normalized })
   })
 }
 
-const handlePay = (orderNo: string) => {
-  const no = String(orderNo || '').trim()
-  if (!no) {
+const cachePaymentBootstrap = (orderNo: string) => {
+  const normalized = String(orderNo || '').trim()
+  if (!normalized) return
+
+  const current = orders.value.find((item) => normalizeOrderNo(item as Record<string, any>) === normalized)
+  if (!current) return
+
+  uni.setStorageSync(PAYMENT_BOOTSTRAP_STORAGE_KEY, {
+    orderNo: normalized,
+    payAmount: Number(current.payAmount || 0),
+    orderStatus: current.status,
+    payExpireTime: String(current.payExpireTime || '').trim() || undefined,
+    serverTime: listServerOffsetMs.value ? new Date(nowMs.value + listServerOffsetMs.value).toISOString() : undefined
+  })
+}
+
+const handlePay = async (orderNo: string) => {
+  const normalized = String(orderNo || '').trim()
+  if (!normalized) {
     toast('订单编号缺失')
     return
   }
 
+  try {
+    const detailRes = await getOrderDetail(normalized)
+    if (detailRes.data) {
+      uni.setStorageSync(PAYMENT_BOOTSTRAP_STORAGE_KEY, buildPaymentBootstrapFromOrder(detailRes.data))
+    } else {
+      cachePaymentBootstrap(normalized)
+    }
+  } catch {
+    cachePaymentBootstrap(normalized)
+  }
+
   if (props.embed) {
-    emit('open-payment', no)
+    emit('open-payment', normalized)
     return
   }
 
   openPage({
-    pageUrl: buildUrl('/pages/order/payment', { orderNo: no }),
-    standaloneUrl: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'payment', orderNo: no })
+    pageUrl: buildUrl('/pages/order/payment', { orderNo: normalized }),
+    standaloneUrl: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'payment', orderNo: normalized })
   })
 }
 
@@ -228,21 +300,40 @@ const handleTrack = () => {
   toast('物流功能暂未接入')
 }
 
-const handleCancel = async (orderNo: string) => {
-  const no = String(orderNo || '').trim()
-  if (!no) {
+const handleCancel = (orderNo: string) => {
+  const normalized = String(orderNo || '').trim()
+  if (!normalized) {
     toast('订单编号缺失')
     return
   }
 
+  pendingCancelOrderNo.value = normalized
+  cancelSheetOpen.value = true
+}
+
+const closeCancelSheet = () => {
+  if (cancelLoading.value) return
+  cancelSheetOpen.value = false
+  pendingCancelOrderNo.value = ''
+}
+
+const submitCancel = async (payload: { restoreCart: boolean }) => {
+  const orderNo = String(pendingCancelOrderNo.value || '').trim()
+  if (!orderNo || cancelLoading.value) return
+
+  cancelLoading.value = true
   try {
-    const res = await cancelOrder(no)
+    const res = await cancelOrder(orderNo, payload.restoreCart ? 1 : 0)
     if (res.data) {
-      toastSuccess('已取消订单')
-      await requestReload()
+      await Promise.all([
+        requestReload(),
+        cart.syncFromServer({ pageNum: 1, pageSize: 20, preservePending: false })
+      ])
+      cancelSheetOpen.value = false
+      pendingCancelOrderNo.value = ''
     }
-  } catch {
-    // toast 由 request 统一处理
+  } finally {
+    cancelLoading.value = false
   }
 }
 
@@ -253,7 +344,17 @@ defineExpose({
 })
 
 onMounted(() => {
+  countdownTimer = setInterval(() => {
+    nowMs.value = Date.now()
+  }, 1000) as unknown as number
   void requestReload(true)
+})
+
+onUnmounted(() => {
+  if (countdownTimer) {
+    clearInterval(countdownTimer)
+    countdownTimer = null
+  }
 })
 </script>
 
@@ -333,21 +434,18 @@ onMounted(() => {
 
 .card-head {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 20rpx;
-  border-bottom: 1rpx solid $theme-gray-100;
+  justify-content: flex-end;
   margin-bottom: 20rpx;
 }
 
-.card-time {
-  font-size: 20rpx;
-  color: $theme-gray-400;
+.card-head-right {
+  display: flex;
+  align-items: flex-end;
 }
 
 .card-status {
   font-size: 24rpx;
-  font-weight: 700;
+  font-weight: 600;
   color: $theme-gray-900;
 }
 
@@ -355,77 +453,95 @@ onMounted(() => {
   color: #ef4444;
 }
 
-.items {
-  display: flex;
-  flex-direction: column;
-  gap: 18rpx;
+.card-countdown-inline {
+  margin-left: 10rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #ef4444;
 }
 
-.item {
+.order-body {
   display: flex;
-  gap: 16rpx;
+  align-items: center;
+  gap: 20rpx;
 }
 
-.item-img {
-  width: 112rpx;
-  height: 112rpx;
+.single-item-img {
+  width: 144rpx;
+  height: 144rpx;
+  border-radius: var(--app-radius-sm);
   background: $theme-gray-100;
-  border-radius: var(--app-radius-xs);
   flex-shrink: 0;
 }
 
-.item-info {
+.single-item-main {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 6rpx;
+  gap: 12rpx;
 }
 
-.item-name {
-  font-size: 24rpx;
+.single-item-name {
+  font-size: 26rpx;
   font-weight: 700;
   color: $theme-gray-900;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.item-meta {
-  font-size: 20rpx;
+.single-item-meta {
+  font-size: 22rpx;
   color: $theme-gray-400;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.more {
-  font-size: 20rpx;
-  color: $theme-gray-400;
+.single-item-qty {
+  font-size: 22rpx;
+  color: $theme-gray-500;
 }
 
-.card-foot {
-  margin-top: 24rpx;
+.multi-preview {
+  display: flex;
+  gap: 16rpx;
+  flex: 1;
+}
+
+.multi-preview-img {
+  width: 132rpx;
+  height: 132rpx;
+  border-radius: var(--app-radius-sm);
+  background: $theme-gray-100;
+}
+
+.summary-side {
+  min-width: 180rpx;
   display: flex;
   flex-direction: column;
-  gap: 16rpx;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10rpx;
 }
 
-.pay-label {
-  font-size: 22rpx;
-  color: $theme-gray-600;
-}
-
-.pay-value {
-  margin-left: 8rpx;
+.summary-amount {
   @include app-price-text;
-  font-size: 28rpx;
+  font-size: 34rpx;
   font-weight: 700;
   color: $theme-gray-900;
+}
+
+.summary-count {
+  font-size: 20rpx;
+  color: $theme-gray-500;
 }
 
 .actions {
+  margin-top: 24rpx;
   display: flex;
   justify-content: flex-end;
   flex-wrap: wrap;
@@ -433,9 +549,9 @@ onMounted(() => {
 }
 
 .action-btn {
-  padding: 10rpx 18rpx;
+  padding: 12rpx 22rpx;
   border: 1rpx solid rgba(0, 0, 0, 0.08);
-  border-radius: var(--app-radius-xs);
+  border-radius: var(--app-radius-pill);
   background: $app-surface;
 }
 

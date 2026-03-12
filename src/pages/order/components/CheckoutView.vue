@@ -4,12 +4,7 @@
 
     <scroll-view :scroll-y="verticalScrollEnabled" class="checkout-scroll" :show-scrollbar="false">
       <view class="checkout-content">
-        <BaseCard
-          class="section"
-          padding="32rpx"
-          border="var(--app-border-card)"
-          shadow="var(--app-shadow-md)"
-        >
+        <BaseCard class="section" padding="32rpx" border="var(--app-border-card)" shadow="var(--app-shadow-md)">
           <view class="section-head">
             <view class="section-title">
               <AppIcon name="map-pin" :size="16" color="#111827" />
@@ -25,6 +20,7 @@
               <text class="address-empty-text">点击添加收货地址</text>
             </view>
           </BasePressable>
+
           <view v-else class="address-body">
             <text class="address-name">
               {{ address.name }}
@@ -34,12 +30,7 @@
           </view>
         </BaseCard>
 
-        <BaseCard
-          class="section"
-          padding="32rpx"
-          border="var(--app-border-card)"
-          shadow="var(--app-shadow-md)"
-        >
+        <BaseCard class="section" padding="32rpx" border="var(--app-border-card)" shadow="var(--app-shadow-md)">
           <view class="section-head">
             <view class="section-title">
               <AppIcon name="package" :size="16" color="#111827" />
@@ -48,7 +39,11 @@
             <text class="section-count">{{ selectedCountText }}</text>
           </view>
 
-          <view class="item" v-for="item in orderItems" :key="item.skuId">
+          <view v-if="orderItems.length === 0" class="order-empty">
+            <text class="order-empty-text">暂无可提交的商品</text>
+          </view>
+
+          <view v-for="item in orderItems" :key="item.skuId" class="item">
             <image :src="item.skuPic" class="item-img" mode="aspectFill" />
             <view class="item-info">
               <view class="item-row">
@@ -56,17 +51,12 @@
                 <text class="item-price">￥{{ formatPrice(item.subtotal) }}</text>
               </view>
               <text class="item-meta">{{ item.meta }}</text>
-              <text class="item-qty">数量: {{ item.quantity }}</text>
+              <text class="item-qty">x{{ item.quantity }}</text>
             </view>
           </view>
         </BaseCard>
 
-        <BaseCard
-          class="section"
-          padding="32rpx"
-          border="var(--app-border-card)"
-          shadow="var(--app-shadow-md)"
-        >
+        <BaseCard class="section" padding="32rpx" border="var(--app-border-card)" shadow="var(--app-shadow-md)">
           <view class="summary-row">
             <text class="summary-label">商品总额</text>
             <text class="summary-value">￥{{ formatPrice(totalAmount) }}</text>
@@ -92,8 +82,8 @@
       <BaseButton
         :loading="isProcessing || pageLoading"
         :disabled="orderItems.length === 0 || isProcessing || pageLoading"
-        :custom-style="{ flex: '1', height: '96rpx', borderRadius: '0' }"
-        :label-style="{ letterSpacing: '0.2em', textTransform: 'uppercase' }"
+        :custom-style="{ flex: '1', height: '84rpx', borderRadius: '42rpx' }"
+        :label-style="{ fontSize: '24rpx', letterSpacing: '0.04em' }"
         @click="handlePay"
       >
         {{ pageLoading ? '加载中...' : isProcessing ? '提交中...' : '提交订单' }}
@@ -104,21 +94,20 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useCartStore } from '@/stores/cart'
-import { getOrderConfirm, submitOrder } from '@/api/order.api'
-import { convertToOrderConfirmModel } from '@/api/order.mapper'
-import type { OrderConfirmModel } from '@/api/order.mapper'
 import { getDefaultAddress } from '@/api/address.api'
-import { convertToAddressModel, maskPhone, toOrderReceiverFields } from '@/api/address.mapper'
-import type { AddressModel } from '@/api/address.mapper'
+import { convertToAddressModel, maskPhone, toOrderReceiverFields, type AddressModel } from '@/api/address.mapper'
+import { getOrderConfirm, submitOrder } from '@/api/order.api'
+import { convertToOrderConfirmModel, type OrderConfirmModel } from '@/api/order.mapper'
+import { PAYMENT_BOOTSTRAP_STORAGE_KEY, type SubmitOrderVO } from '@/api/order.types'
 import BaseActionBar from '@/components/base/BaseActionBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
 import BaseNavBar from '@/components/base/BaseNavBar.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { toast, toastSuccess } from '@/utils/feedback'
 import { buildUrl, navigateBackOrReLaunch, openPage } from '@/utils/auth'
+import { toast, toastSuccess } from '@/utils/feedback'
+import { useCartStore } from '@/stores/cart'
 import { useSwipeVerticalScrollEnabled } from '@/utils/swipeGesture'
 
 const props = withDefaults(
@@ -137,30 +126,22 @@ const emit = defineEmits<{
 }>()
 
 const cart = useCartStore()
-
 const address = ref<AddressModel | null>(null)
-
-// 订单确认数据（来自后端）
 const confirmData = ref<OrderConfirmModel | null>(null)
 const pageLoading = ref(false)
-
-// 订单商品列表由确认单接口统一返回
-const orderItems = computed(() => confirmData.value?.items || [])
-const selectedCountText = computed(() => {
-  const count = orderItems.value.reduce((sum, i) => sum + i.quantity, 0)
-  return `${count} 件`
-})
-
-// 金额信息
-const totalAmount = computed(() => confirmData.value?.totalAmount || cart.selectedTotal.value)
-const freightAmount = computed(() => confirmData.value?.freightAmount || 0)
-const discountAmount = computed(() => confirmData.value?.discountAmount || 0)
-const payAmount = computed(() => confirmData.value?.payAmount || totalAmount.value)
-
 const isProcessing = ref(false)
 const verticalScrollEnabled = useSwipeVerticalScrollEnabled()
 
-const maskedPhone = computed(() => address.value ? maskPhone(address.value.phone) : '')
+const orderItems = computed(() => confirmData.value?.items || [])
+const selectedCountText = computed(() => {
+  const count = orderItems.value.reduce((sum, item) => sum + item.quantity, 0)
+  return `共 ${count} 件`
+})
+const totalAmount = computed(() => confirmData.value?.totalAmount ?? cart.selectedTotal.value ?? 0)
+const freightAmount = computed(() => confirmData.value?.freightAmount ?? 0)
+const discountAmount = computed(() => confirmData.value?.discountAmount ?? 0)
+const payAmount = computed(() => confirmData.value?.payAmount ?? totalAmount.value)
+const maskedPhone = computed(() => (address.value ? maskPhone(address.value.phone) : ''))
 
 const formatPrice = (value: number) => {
   const n = Number(value || 0)
@@ -168,11 +149,18 @@ const formatPrice = (value: number) => {
   return n.toFixed(2)
 }
 
+const cacheSubmitOrderBootstrap = (payload: SubmitOrderVO) => {
+  const orderNo = String(payload?.orderNo || '').trim()
+  if (!orderNo) return
+  uni.setStorageSync(PAYMENT_BOOTSTRAP_STORAGE_KEY, payload)
+}
+
 const handleEditAddress = () => {
   if (props.embed) {
     emit('open-address')
     return
   }
+
   openPage({
     pageUrl: buildUrl('/pages/address/list', { mode: 'select' }),
     standaloneUrl: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'address-list', mode: 'select' })
@@ -188,20 +176,20 @@ const handleBack = () => {
   navigateBackOrReLaunch(buildUrl('/pages/home/index', { tab: 'Cart' }))
 }
 
-/** 加载订单确认数据 */
-const loadConfirmData = async () => {
-  if (cart.selectedItems.value.length === 0) {
-    toast('请选择要结算的商品')
-    return
+const loadDefaultAddress = async () => {
+  try {
+    const res = await getDefaultAddress()
+    if (res.data) address.value = convertToAddressModel(res.data)
+  } catch {
+    // 没有默认地址时静默处理
   }
+}
 
+const loadConfirmData = async () => {
   pageLoading.value = true
   try {
     const res = await getOrderConfirm()
-    if (res.data) {
-      confirmData.value = convertToOrderConfirmModel(res.data)
-    }
-    // 订单确认成功后再加载默认地址，避免并发 401 竞态清 token
+    if (res.data) confirmData.value = convertToOrderConfirmModel(res.data)
     await loadDefaultAddress()
   } catch {
     toast('加载订单信息失败')
@@ -230,28 +218,27 @@ const handlePay = async () => {
       ...toOrderReceiverFields(address.value)
     })
 
-    if (res.data) {
-      const orderNo = String(res.data || '').trim()
-      if (!orderNo) {
-        toast('订单编号缺失，请重试')
-        return
-      }
-
-      await cart.syncFromServer({ pageNum: 1, pageSize: 20, preservePending: false })
-      toastSuccess('下单成功，请完成支付')
-
-      if (props.embed) {
-        emit('success', orderNo)
-        return
-      }
-
-      openPage({
-        pageUrl: buildUrl('/pages/order/payment', { orderNo }),
-        standaloneUrl: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'payment', orderNo }),
-        checkAuth: false,
-        replace: true
-      })
+    const submitResult = res.data
+    const orderNo = String(submitResult?.orderNo || '').trim()
+    if (!submitResult || !orderNo) {
+      toast('订单编号缺失，请重试')
+      return
     }
+
+    cacheSubmitOrderBootstrap(submitResult)
+    toastSuccess('下单成功，请完成支付')
+
+    if (props.embed) {
+      emit('success', orderNo)
+      return
+    }
+
+    openPage({
+      pageUrl: buildUrl('/pages/order/payment', { orderNo }),
+      standaloneUrl: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'payment', orderNo }),
+      checkAuth: false,
+      replace: true
+    })
   } catch {
     toast('提交订单失败，请重试')
   } finally {
@@ -259,19 +246,6 @@ const handlePay = async () => {
   }
 }
 
-/** 加载默认收货地址 */
-const loadDefaultAddress = async () => {
-  try {
-    const res = await getDefaultAddress()
-    if (res.data) {
-      address.value = convertToAddressModel(res.data)
-    }
-  } catch {
-    // 无默认地址或未登录，不提示
-  }
-}
-
-/** 外部设置地址（地址选择回调） */
 const setAddress = (addr: AddressModel) => {
   address.value = addr
 }
@@ -279,11 +253,7 @@ const setAddress = (addr: AddressModel) => {
 defineExpose({ setAddress })
 
 onMounted(() => {
-  if (cart.selectedItems.value.length === 0) {
-    toast('请选择要结算的商品')
-    return
-  }
-  loadConfirmData()
+  void loadConfirmData()
 })
 </script>
 
@@ -304,7 +274,7 @@ onMounted(() => {
 
 .checkout-content {
   padding: 24rpx 32rpx;
-  padding-bottom: calc(240rpx + var(--app-safe-bottom));
+  padding-bottom: calc(228rpx + var(--app-safe-bottom));
   box-sizing: border-box;
 }
 
@@ -328,22 +298,18 @@ onMounted(() => {
 .section-title-text {
   font-size: 22rpx;
   font-weight: 700;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
   color: $theme-gray-900;
 }
 
 .section-count {
-  font-size: 22rpx;
+  font-size: 20rpx;
   color: $theme-gray-400;
 }
 
 .section-action-text {
   font-size: 20rpx;
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-color: rgba(0, 0, 0, 0.2);
-  color: $theme-gray-700;
+  font-weight: 600;
+  color: $theme-gray-600;
 }
 
 .address-empty {
@@ -352,41 +318,51 @@ onMounted(() => {
 }
 
 .address-empty-text {
-  font-size: 24rpx;
+  font-size: 22rpx;
   color: $theme-gray-400;
-  letter-spacing: 0.08em;
 }
 
 .address-body {
-  padding-left: 28rpx;
-  border-left: 2rpx solid rgba(0, 0, 0, 0.05);
+  padding-left: 24rpx;
+  border-left: 2rpx solid rgba(17, 24, 39, 0.06);
 }
 
 .address-name {
-  font-size: 28rpx;
+  font-size: 26rpx;
   font-weight: 700;
   color: $theme-gray-900;
 }
 
 .address-phone {
   margin-left: 12rpx;
-  font-size: 22rpx;
+  font-size: 20rpx;
   font-weight: 400;
   color: $theme-gray-400;
 }
 
 .address-detail {
+  display: block;
   margin-top: 12rpx;
-  font-size: 24rpx;
-  line-height: 1.6;
+  font-size: 22rpx;
+  line-height: 1.7;
   color: $theme-gray-500;
   white-space: pre-line;
 }
 
+.order-empty {
+  padding: 24rpx 0 8rpx;
+  text-align: center;
+}
+
+.order-empty-text {
+  font-size: 22rpx;
+  color: $theme-gray-400;
+}
+
 .item {
   display: flex;
-  gap: 24rpx;
-  margin-bottom: 28rpx;
+  gap: 20rpx;
+  margin-bottom: 24rpx;
 }
 
 .item:last-child {
@@ -415,7 +391,7 @@ onMounted(() => {
 .item-name {
   flex: 1;
   min-width: 0;
-  font-size: 24rpx;
+  font-size: 26rpx;
   font-weight: 700;
   color: $theme-gray-900;
   overflow: hidden;
@@ -426,18 +402,20 @@ onMounted(() => {
 .item-price {
   flex-shrink: 0;
   @include app-price-text;
-  font-size: 24rpx;
+  font-size: 28rpx;
   font-weight: 700;
   color: $theme-gray-900;
 }
 
 .item-meta {
+  display: block;
   margin-top: 8rpx;
   font-size: 20rpx;
   color: $theme-gray-400;
 }
 
 .item-qty {
+  display: block;
   margin-top: 8rpx;
   font-size: 20rpx;
   color: $theme-gray-500;
@@ -446,13 +424,17 @@ onMounted(() => {
 .summary-row {
   display: flex;
   justify-content: space-between;
-  font-size: 24rpx;
+  font-size: 22rpx;
   color: $theme-gray-500;
   margin-bottom: 12rpx;
 }
 
 .summary-row:last-child {
   margin-bottom: 0;
+}
+
+.summary-value {
+  @include app-price-text;
 }
 
 .summary-discount {
@@ -470,14 +452,14 @@ onMounted(() => {
 }
 
 .total-label {
-  font-size: 28rpx;
+  font-size: 26rpx;
   font-weight: 700;
   color: $theme-gray-900;
 }
 
 .total-value {
   @include app-price-text;
-  font-size: 40rpx;
+  font-size: 36rpx;
   font-weight: 700;
   color: $theme-gray-900;
 }
