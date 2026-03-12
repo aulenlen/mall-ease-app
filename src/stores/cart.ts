@@ -150,9 +150,14 @@ const parseSkuAttrs = (skuAttrs?: string): { spec: string; size: string } => {
       for (const item of parsed) {
         const name = item.attrName || ''
         const value = item.attrValue || ''
-        if (name.includes('棰滆壊') || name.includes('鏉愯川') || name.toLowerCase().includes('color')) {
+        if (name.includes('颜色') || name.includes('色') || name.toLowerCase().includes('color')) {
           spec = value
-        } else if (name.includes('灏哄') || name.includes('灏虹爜') || name.includes('瑙勬牸') || name.toLowerCase().includes('size')) {
+        } else if (
+          name.includes('尺寸') ||
+          name.includes('尺码') ||
+          name.includes('规格') ||
+          name.toLowerCase().includes('size')
+        ) {
           size = value
         }
       }
@@ -199,7 +204,7 @@ const getPageSlice = (items: CartItem[], pageNum: number, pageSize: number) => {
 }
 
 /**
- * 浠庡悗绔悓姝ヨ喘鐗╄溅
+ * 从后端同步购物车
  */
 const syncFromServer = async (options?: {
   userId?: number | null
@@ -247,7 +252,7 @@ const syncFromServer = async (options?: {
     }
   } catch {
     state.checkedAmount = getLoadedSelectedAmount()
-    // 闈欓粯澶辫触锛屼繚鐣欐湰鍦版暟鎹?
+    // 静默失败，保留本地数据
     return {
       list: getPageSlice(state.items, pageNum, pageSize),
       total: state.total
@@ -337,7 +342,7 @@ const addItem = async (input: AddCartItemInput) => {
   setOwner(getUserId() ?? 'guest')
   persist()
 
-  // 鍚庣鍚屾
+  // 后端同步
   const userId = getUserId()
   if (userId && skuId) {
     try {
@@ -347,7 +352,7 @@ const addItem = async (input: AddCartItemInput) => {
         persist()
       }
     } catch {
-      // 闈欓粯澶辫触
+      // 静默失败
     }
   }
 }
@@ -367,13 +372,13 @@ const addFromProductDetail = (payload: { product: ProductDetail; spec: string; s
   if (skuList.length) {
     const groups = extractSpecOptions(skuList)
     const colorGroup = groups.find(
-      (g) => g.name.includes('棰滆壊') || g.name.includes('鏉愯川') || g.name.toLowerCase().includes('color')
+      (g) => g.name.includes('颜色') || g.name.includes('色') || g.name.toLowerCase().includes('color')
     )
     const sizeGroup = groups.find(
       (g) =>
-        g.name.includes('灏哄') ||
-        g.name.includes('灏虹爜') ||
-        g.name.includes('瑙勬牸') ||
+        g.name.includes('尺寸') ||
+        g.name.includes('尺码') ||
+        g.name.includes('规格') ||
         g.name.toLowerCase().includes('size')
     )
 
@@ -422,12 +427,12 @@ const removeItem = async (key: string) => {
   state.total = Math.max(0, state.total - 1)
   persist()
 
-  // 鍚庣鍚屾
+  // 后端同步
   if (item.id) {
     try {
       await cartApi.deleteCartItem(item.id)
     } catch {
-      // 闂堟瑩绮径杈Е
+      // 静默失败
     }
   }
 }
@@ -441,13 +446,13 @@ const setQty = async (key: string, qty: number) => {
   if (item.selected) patchCheckedAmount(item.price * (item.qty - prevQty))
   persist()
 
-  // 鍚庣鍚屾
+  // 后端同步
   if (item.id && item.skuId) {
     try {
       const res = await cartApi.updateCartQuantity({ id: item.id, skuId: item.skuId, quantity: item.qty })
       state.checkedAmount = Number(res.data?.checkedAmount ?? state.checkedAmount)
     } catch {
-      // 闂堟瑩绮径杈Е
+      // 静默失败
     }
   }
 }
@@ -472,13 +477,13 @@ const toggleSelected = async (key: string) => {
   patchCheckedAmount(item.selected ? item.price * item.qty : -item.price * item.qty)
   persist()
 
-  // 鍚庣鍚屾
+  // 后端同步
   if (item.id) {
     try {
       const res = await cartApi.updateCartChecked({ ids: [item.id], checked: item.selected ? 1 : 0 })
       state.checkedAmount = Number(res.data?.checkedAmount ?? state.checkedAmount)
     } catch {
-      // 闂堟瑩绮径杈Е
+      // 静默失败
     }
   }
 }
@@ -487,14 +492,14 @@ const setAllSelected = async (selected: boolean) => {
   for (const item of state.items) item.selected = selected
   persist()
 
-  // 鍚庣鍚屾
+  // 后端同步
   const userId = getUserId()
   if (userId) {
     try {
       const res = await cartApi.updateCartCheckedAll(selected ? 1 : 0)
       state.checkedAmount = Number(res.data?.checkedAmount ?? state.checkedAmount)
     } catch {
-      // 闂堟瑩绮径杈Е
+      // 静默失败
     }
   }
 }
@@ -505,13 +510,13 @@ const clear = async () => {
   state.checkedAmount = 0
   persist()
 
-  // 鍚庣鍚屾
+  // 后端同步
   const userId = getUserId()
   if (userId) {
     try {
       await cartApi.clearCart()
     } catch {
-      // 闂堟瑩绮径杈Е
+      // 静默失败
     }
   }
 }
