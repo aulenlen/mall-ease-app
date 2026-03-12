@@ -8,24 +8,17 @@
       :duration="1000"
       @change="onChange"
     >
-      <swiper-item v-for="(item, index) in banners" :key="item.id">
+      <swiper-item v-for="item in banners" :key="item.id">
         <view class="swiper-item">
-          <!-- Image -->
-          <image
-            :src="item.pic"
-            mode="aspectFill"
-            class="banner-img"
-          />
-          <!-- Gradient Overlay -->
+          <image :src="item.pic" mode="aspectFill" class="banner-img" />
           <view class="gradient-overlay"></view>
 
-          <!-- Content -->
           <view class="content-wrapper">
             <view class="tag-box">
-               <text class="tag-text">NEW ARRIVAL</text>
+              <text class="tag-text">新品上新</text>
             </view>
             <view class="title-box">
-              <text class="main-title">静谧暖阳</text>
+              <text class="main-title">质感新作</text>
             </view>
             <BasePillButton
               class="banner-cta"
@@ -37,42 +30,38 @@
               color="#000000"
               active-color="#ffffff"
             >
-              <text class="btn-text">EXPLORE</text>
+              <text class="btn-text">立即探索</text>
             </BasePillButton>
           </view>
         </view>
       </swiper-item>
     </swiper>
 
-    <!-- Progress Indicator -->
     <view class="pagination-bar">
       <view class="progress-track">
-        <view
-          class="progress-fill"
-          :style="{ width: ((current + 1) / banners.length * 100) + '%' }"
-        ></view>
+        <view class="progress-fill" :style="{ width: `${((current + 1) / banners.length) * 100}%` }"></view>
       </view>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
-import type { HomeBannerVO } from '@/api/home.types';
-import BasePillButton from '@/components/base/BasePillButton.vue';
+import { ref } from 'vue'
+import BasePillButton from '@/components/base/BasePillButton.vue'
+import type { HomeBannerVO } from '@/api/home.types'
 
 defineProps({
   banners: {
     type: Array as () => HomeBannerVO[],
     default: () => []
   }
-});
+})
 
-const current = ref(0);
+const current = ref(0)
 
 const onChange = (e: any) => {
-  current.value = e.detail.current;
-};
+  current.value = e.detail.current
+}
 </script>
 
 <style lang="scss" scoped>
@@ -86,10 +75,7 @@ const onChange = (e: any) => {
 
 .swiper-box {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   width: 100%;
   height: 100%;
 }
@@ -108,17 +94,8 @@ const onChange = (e: any) => {
 
 .gradient-overlay {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(
-    to bottom,
-    rgba(0,0,0,0.1) 0%,
-    transparent 30%,
-    transparent 50%,
-    rgba(0,0,0,0.5) 100%
-  );
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.1) 0%, transparent 30%, transparent 50%, rgba(0, 0, 0, 0.5) 100%);
 }
 
 .content-wrapper {
@@ -141,7 +118,6 @@ const onChange = (e: any) => {
   font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.2em;
-  text-transform: uppercase;
   color: rgba(255, 255, 255, 0.9);
 }
 
@@ -158,7 +134,6 @@ const onChange = (e: any) => {
 }
 
 .banner-cta {
-  /* 仅让 CTA 居中，不影响标题/Tag 的左对齐排版 */
   align-self: center;
   line-height: 1;
 }
@@ -172,7 +147,6 @@ const onChange = (e: any) => {
   letter-spacing: 0.15em;
 }
 
-/* Progress Bar (参考设计稿样式) */
 .pagination-bar {
   position: absolute;
   bottom: 0;

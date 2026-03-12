@@ -14,7 +14,7 @@
       <view class="content">
         <view class="brand">
           <text class="brand-title font-serif">EASE</text>
-          <text class="brand-subtitle">CREATE YOUR ACCOUNT</text>
+          <text class="brand-subtitle">创建你的账号</text>
         </view>
 
         <view class="form">
@@ -22,7 +22,7 @@
             <BaseInput
               class="field-input"
               v-model="username"
-              placeholder="用户名（4-20位字母数字下划线）"
+              placeholder="用户名（4-20 位字母数字下划线）"
               :customStyle="inputCustomStyle"
             />
           </view>
@@ -52,7 +52,7 @@
               class="field-input"
               v-model="password"
               :type="showPassword ? 'text' : 'password'"
-              placeholder="密码（6-20位）"
+              placeholder="密码（6-20 位）"
               :customStyle="inputCustomStyle"
             />
             <BasePressable class="toggle-btn" :pressed-scale="0.98" @click="showPassword = !showPassword">
@@ -77,7 +77,7 @@
             class="submit"
             :loading="submitting"
             :custom-style="{ borderRadius: '4rpx', height: '88rpx' }"
-            :label-style="{ letterSpacing: '0.22em', textTransform: 'uppercase' }"
+            :label-style="{ letterSpacing: '0.22em' }"
             @click="submit"
           >
             注册
@@ -110,8 +110,8 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
 import BaseNavBar from '@/components/base/BaseNavBar.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
-import { toast, toastSuccess } from '@/utils/feedback'
 import { useUserStore } from '@/stores/user'
+import { toast, toastSuccess } from '@/utils/feedback'
 import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
 
 const props = withDefaults(
@@ -132,7 +132,6 @@ const emit = defineEmits<{
 }>()
 
 const user = useUserStore()
-
 const redirect = ref('/pages/home/index')
 
 onLoad((query) => {
@@ -209,14 +208,13 @@ const pageStyle = computed<Record<string, string>>(() => {
 const submit = async () => {
   if (submitting.value) return
 
-  // 表单验证
   const usernameVal = username.value.trim()
   if (!usernameVal) {
     toast('请输入用户名')
     return
   }
   if (!/^[a-zA-Z0-9_]{4,20}$/.test(usernameVal)) {
-    toast('用户名需为4-20位字母数字下划线')
+    toast('用户名需为 4-20 位字母数字下划线')
     return
   }
 
@@ -225,7 +223,7 @@ const submit = async () => {
     return
   }
   if (password.value.length < 6 || password.value.length > 20) {
-    toast('密码需为6-20位')
+    toast('密码需为 6-20 位')
     return
   }
 
@@ -288,9 +286,7 @@ const handleBack = () => {
       uni.navigateBack()
       return
     }
-  } catch {
-    // ignore
-  }
+  } catch {}
   uni.reLaunch({ url: '/pages/home/index' })
 }
 </script>
@@ -341,9 +337,8 @@ const handleBack = () => {
 .brand-subtitle {
   margin-top: 10rpx;
   font-size: 18rpx;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.18em;
   color: #9ca3af;
-  text-transform: uppercase;
 }
 
 .form {
@@ -375,7 +370,7 @@ const handleBack = () => {
 .toggle-btn-text {
   font-size: 22rpx;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   color: #111827;
 }
 

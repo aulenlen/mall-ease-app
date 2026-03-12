@@ -4,13 +4,11 @@
 
     <scroll-view :scroll-y="verticalScrollEnabled" class="content" :show-scrollbar="false" @scrolltolower="() => {}">
       <view class="content-inner">
-        <!-- 空态 -->
         <view v-if="!loading && list.length === 0" class="empty">
           <text class="empty-text">暂无收货地址</text>
           <text class="empty-sub">点击下方按钮新增地址</text>
         </view>
 
-        <!-- 地址列表 -->
         <view v-for="item in list" :key="item.id" class="address-card">
           <BasePressable :pressed-scale="0.99" @click="handleCardClick(item)">
             <BaseCard padding="32rpx" border="var(--app-border-card)" shadow="var(--app-shadow-md)">
@@ -24,6 +22,7 @@
                   <view v-if="item.label" class="tag">{{ item.label }}</view>
                 </view>
               </view>
+
               <text class="card-address">{{ item.fullAddress }}</text>
 
               <view class="card-actions">
@@ -45,8 +44,8 @@
 
     <BaseActionBar fixed mode="glass" :safe-bottom="true">
       <BaseButton
-        :custom-style="{ flex: '1', height: '96rpx', borderRadius: '0' }"
-        :label-style="{ letterSpacing: '0.2em', textTransform: 'uppercase' }"
+        :custom-style="{ flex: '1', height: '88rpx', borderRadius: '44rpx' }"
+        :label-style="{ letterSpacing: '0.08em' }"
         @click="handleAdd"
       >
         新增地址
@@ -56,7 +55,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import BaseNavBar from '@/components/base/BaseNavBar.vue'
 import BaseActionBar from '@/components/base/BaseActionBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -141,7 +140,7 @@ const handleAdd = () => {
 const handleSetDefault = async (item: AddressModel) => {
   try {
     await setDefaultAddress(item.id)
-    toastSuccess('已设为默认')
+    toastSuccess('已设为默认地址')
     await loadList()
   } catch {
     toast('操作失败')
@@ -151,12 +150,12 @@ const handleSetDefault = async (item: AddressModel) => {
 const handleDelete = async (item: AddressModel) => {
   uni.showModal({
     title: '提示',
-    content: '确定要删除该地址吗？',
+    content: '确定要删除这个地址吗？',
     success: async (res) => {
       if (!res.confirm) return
       try {
         await deleteAddress(item.id)
-        toastSuccess('已删除')
+        toastSuccess('地址已删除')
         await loadList()
       } catch {
         toast('删除失败')
@@ -165,12 +164,12 @@ const handleDelete = async (item: AddressModel) => {
   })
 }
 
-/** 暴露 reload 方法供外部刷新 */
 const reload = () => loadList()
+
 defineExpose({ reload })
 
 onMounted(() => {
-  loadList()
+  void loadList()
 })
 </script>
 

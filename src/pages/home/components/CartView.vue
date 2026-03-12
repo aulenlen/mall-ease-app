@@ -9,13 +9,13 @@
       :hide-empty-view="true"
       :fixed="false"
       :default-page-size="PAGE_SIZE"
-      @query="queryCart"
       class="cart-paging"
+      @query="queryCart"
     >
       <view class="cart-content">
         <view v-if="loaded && visibleItems.length === 0" class="empty">
-          <text class="empty-title">My Bag</text>
-          <text class="empty-desc">购物车是空的，去挑点喜欢的吧。</text>
+          <text class="empty-title">购物车</text>
+          <text class="empty-desc">购物车还是空的，去挑点喜欢的吧。</text>
         </view>
 
         <view v-else class="cart-list">
@@ -41,6 +41,7 @@
             <view class="info" @click="openDetail(item)">
               <text class="name">{{ item.name }}</text>
               <text class="meta">{{ formatMeta(item) }}</text>
+
               <view class="bottom-row" @click.stop>
                 <text class="price">￥{{ formatPrice(item.price) }}</text>
 
@@ -106,11 +107,11 @@
       <BaseButton
         variant="primary"
         :disabled="cart.selectedCount.value === 0"
-        :custom-style="{ flex: '1', height: '80rpx', borderRadius: '40rpx' }"
-        :label-style="{ fontSize: '22rpx', letterSpacing: '0.2em', textTransform: 'uppercase' }"
+        :custom-style="{ flex: '1', height: '84rpx', borderRadius: '42rpx' }"
+        :label-style="{ fontSize: '22rpx', letterSpacing: '0.04em' }"
         @click="handleCheckout"
       >
-        结算 ({{ cart.selectedCount.value }})
+        结算（{{ cart.selectedCount.value }}）
       </BaseButton>
     </BaseActionBar>
 
@@ -128,7 +129,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import type { ProductDetail, RecommendProduct } from '@/api/product.types'
 import { getProductDetail } from '@/api/product.api'
-import { createProductDetailPreview } from '@/api/product.mapper'
+import { convertToProductDetail, createProductDetailPreview } from '@/api/product.mapper'
 import { mockRecommendProducts } from '@/api/product.mock'
 import type { CartItem } from '@/stores/cart'
 import { useCartStore } from '@/stores/cart'
@@ -149,15 +150,31 @@ const user = useUserStore()
 const paging = ref<any>(null)
 const pagingList = ref<CartItem[]>([])
 const loaded = ref(false)
-const PAGE_SIZE = 3
-
-const visibleItems = computed(() => pagingList.value)
+const PAGE_SIZE = 20
 
 const emit = defineEmits<{
   (e: 'checkout'): void
 }>()
 
-const requestReload = async (clearList: boolean = false) => {
+const visibleItems = computed(() => pagingList.value)
+const showDetail = ref(false)
+const detailProduct = ref<ProductDetail>({
+  id: 0,
+  name: '',
+  price: 0,
+  images: [],
+  description: '',
+  categoryName: '',
+  specs: [],
+  sizes: [],
+  params: {},
+  detailSections: [],
+  rating: 4.9,
+  reviewCount: 0
+})
+const recommendProducts = ref<RecommendProduct[]>(mockRecommendProducts)
+
+const requestReload = async (clearList = false) => {
   loaded.value = false
   if (clearList) pagingList.value = []
   await paging.value?.reload?.()
@@ -188,40 +205,20 @@ const queryCart = async (pageNo: number, pageSize: number) => {
 
 const formatPrice = (value: number) => {
   const n = Number(value || 0)
-  if (!Number.isFinite(n)) return '0'
-  return Number.isInteger(n) ? String(n) : n.toFixed(2)
+  if (!Number.isFinite(n)) return '0.00'
+  return n.toFixed(2)
 }
 
 const formatMeta = (item: CartItem) => {
-  const parts = [item.spec, item.size].map((v) => String(v || '').trim()).filter(Boolean)
+  const parts = [item.spec, item.size].map((value) => String(value || '').trim()).filter(Boolean)
   return parts.length ? parts.join(' / ') : '默认规格'
 }
 
-const totalText = computed(() => {
-  const v = Number(cart.selectedTotal.value || 0)
-  return v.toFixed(2)
-})
+const totalText = computed(() => Number(cart.selectedTotal.value || 0).toFixed(2))
 
 const toggleAll = () => {
   cart.setAllSelected(!cart.allSelected.value)
 }
-
-const showDetail = ref(false)
-const detailProduct = ref<ProductDetail>({
-  id: 0,
-  name: '',
-  price: 0,
-  images: [],
-  description: '',
-  categoryName: '',
-  specs: [],
-  sizes: [],
-  params: {},
-  detailSections: [],
-  rating: 4.9,
-  reviewCount: 0
-})
-const recommendProducts = ref<RecommendProduct[]>(mockRecommendProducts)
 
 const openDetail = async (item: CartItem) => {
   if (!item?.spuId) return
@@ -232,14 +229,12 @@ const openDetail = async (item: CartItem) => {
     minPrice: item.price,
     pic: item.pic
   })
+
   try {
     const res = await getProductDetail(item.spuId)
-    if (res.data) {
-      const { convertToProductDetail } = await import('@/api/product.mapper')
-      detailProduct.value = convertToProductDetail(res.data)
-    }
+    if (res.data) detailProduct.value = convertToProductDetail(res.data)
   } catch {
-    toast('加载失败')
+    toast('加载商品详情失败')
   }
 }
 
@@ -276,7 +271,7 @@ const handleCheckout = () => {
 }
 
 .cart-content {
-  padding: 24rpx 32rpx calc(112rpx + var(--app-tabbar-height) + var(--app-bottom-gap));
+  padding: 24rpx 32rpx calc(116rpx + var(--app-tabbar-height) + var(--app-bottom-gap));
   box-sizing: border-box;
 }
 
@@ -286,16 +281,15 @@ const handleCheckout = () => {
 }
 
 .empty-title {
-  font-family: $theme-font-sans;
-  font-size: 44rpx;
-  font-style: normal;
-  color: $theme-black;
   display: block;
+  font-size: 34rpx;
+  font-weight: 700;
+  color: $theme-gray-900;
   margin-bottom: 12rpx;
 }
 
 .empty-desc {
-  font-size: 24rpx;
+  font-size: 22rpx;
   color: $theme-gray-500;
 }
 
@@ -317,7 +311,6 @@ const handleCheckout = () => {
 
 .check-wrap {
   align-self: center;
-  padding-top: 0;
 }
 
 .check {
@@ -331,17 +324,17 @@ const handleCheckout = () => {
   background: #fff;
 
   &.checked {
-    background: #000;
-    border-color: #000;
+    background: #111827;
+    border-color: #111827;
   }
 }
 
 .img-box {
   width: 140rpx;
   height: 168rpx;
+  border-radius: var(--app-radius-sm);
   background: $theme-gray-100;
   overflow: hidden;
-  border-radius: var(--app-radius-sm);
   flex-shrink: 0;
 }
 
@@ -356,27 +349,23 @@ const handleCheckout = () => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8rpx;
+  gap: 10rpx;
 }
 
 .name {
-  font-size: 24rpx;
-  font-weight: 700;
-  color: $theme-black;
-  letter-spacing: 0.04em;
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 26rpx;
+  font-weight: 700;
+  line-height: 1.45;
+  color: $theme-gray-900;
 }
 
 .meta {
-  font-size: 18rpx;
+  font-size: 20rpx;
   color: $theme-gray-400;
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
 }
 
 .bottom-row {
@@ -384,14 +373,14 @@ const handleCheckout = () => {
   align-items: center;
   justify-content: space-between;
   gap: 16rpx;
-  margin-top: 6rpx;
+  margin-top: 4rpx;
 }
 
 .price {
   @include app-price-text;
-  font-size: 30rpx;
+  font-size: 34rpx;
   font-weight: 700;
-  color: $theme-black;
+  color: $theme-gray-900;
 }
 
 .qty-stepper {
@@ -417,8 +406,8 @@ const handleCheckout = () => {
   width: 64rpx;
   text-align: center;
   font-size: 22rpx;
-  font-weight: 700;
-  color: $theme-black;
+  font-weight: 600;
+  color: $theme-gray-900;
 }
 
 .remove {
@@ -437,28 +426,26 @@ const handleCheckout = () => {
 
 .select-all-text {
   font-size: 20rpx;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: $theme-black;
+  font-weight: 600;
+  color: $theme-gray-900;
 }
 
 .total {
   display: flex;
   flex-direction: column;
-  gap: 2rpx;
+  gap: 4rpx;
   min-width: 140rpx;
 }
 
 .total-label {
   font-size: 18rpx;
   color: $theme-gray-500;
-  letter-spacing: 0.12em;
 }
 
 .total-value {
   @include app-price-text;
   font-size: 34rpx;
   font-weight: 700;
-  color: $theme-black;
+  color: $theme-gray-900;
 }
 </style>

@@ -1,43 +1,39 @@
 <template>
   <view class="flash-sale-section">
-    <!-- Header -->
     <view class="section-header">
       <view class="header-left">
         <view class="title-row">
-            <text class="section-title">Limited Offer</text>
-            <AppIcon name="chevron-right" :size="16" />
+          <text class="section-title">限时优惠</text>
+          <AppIcon name="chevron-right" :size="16" />
         </view>
-        <text class="subtitle">FLASH SALE ENDS IN</text>
+        <text class="subtitle">距结束还剩</text>
       </view>
-      
-      <!-- Countdown -->
+
       <view class="countdown-row">
-         <text class="time-digit">{{ timer.h }}</text>
-         <text class="time-sep">:</text>
-         <text class="time-digit">{{ timer.m }}</text>
-         <text class="time-sep">:</text>
-         <text class="time-digit highlight">{{ timer.s }}</text>
+        <text class="time-digit">{{ timer.h }}</text>
+        <text class="time-sep">:</text>
+        <text class="time-digit">{{ timer.m }}</text>
+        <text class="time-sep">:</text>
+        <text class="time-digit highlight">{{ timer.s }}</text>
       </view>
     </view>
 
-    <!-- Scrollable Product List -->
     <scroll-view scroll-x class="product-scroll" :show-scrollbar="false">
       <view class="scroll-inner">
         <BasePressable
-          v-for="product in products" 
+          v-for="product in products"
           :key="product.id"
           class="product-card"
           @click="$emit('click', product)"
         >
           <view class="img-wrapper">
             <image :src="product.spuPic" mode="aspectFill" class="product-img" />
-            
-            <!-- Discount Tag -->
+
             <view class="discount-badge">
-              <text class="badge-text">-{{ Math.round(((product.originalPrice - product.flashPrice)/product.originalPrice)*100) }}%</text>
+              <text class="badge-text">-{{ getDiscountPercent(product) }}%</text>
             </view>
           </view>
-          
+
           <view class="info-box">
             <text class="product-name">{{ product.spuName }}</text>
             <view class="price-row">
@@ -52,12 +48,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
-import type { FlashProductVO } from '@/api/home.types';
-import AppIcon from './AppIcon.vue';
-import BasePressable from '@/components/base/BasePressable.vue';
+import { onMounted, onUnmounted, ref } from 'vue'
+import type { FlashProductVO } from '@/api/home.types'
+import BasePressable from '@/components/base/BasePressable.vue'
+import AppIcon from './AppIcon.vue'
 
-defineProps({
+const props = defineProps({
   products: {
     type: Array as () => FlashProductVO[],
     default: () => []
@@ -66,37 +62,49 @@ defineProps({
     type: Number,
     default: 0
   }
-});
+})
 
-const timer = ref({ h: '00', m: '00', s: '00' });
-let intervalId: any = null;
+defineEmits(['click'])
 
-const padTime = (n: number) => String(n).padStart(2, '0');
+const timer = ref({ h: '00', m: '00', s: '00' })
+let intervalId: number | null = null
+
+const padTime = (n: number) => String(Math.max(0, n)).padStart(2, '0')
+
+const updateTimer = () => {
+  const now = Date.now()
+  const remainMs = Math.max(0, Number(props.endTime || 0) - now)
+  const totalSeconds = Math.floor(remainMs / 1000)
+  const h = Math.floor(totalSeconds / 3600)
+  const m = Math.floor((totalSeconds % 3600) / 60)
+  const s = totalSeconds % 60
+
+  timer.value = {
+    h: padTime(h),
+    m: padTime(m),
+    s: padTime(s)
+  }
+}
 
 const startTimer = () => {
-    let seconds = 7200; 
-    const update = () => {
-        const h = Math.floor(seconds / 3600);
-        const m = Math.floor((seconds % 3600) / 60);
-        const s = seconds % 60;
-        timer.value = {
-            h: padTime(h),
-            m: padTime(m),
-            s: padTime(s)
-        };
-        if (seconds > 0) seconds--;
-    };
-    update();
-    intervalId = setInterval(update, 1000);
-};
+  updateTimer()
+  intervalId = setInterval(updateTimer, 1000) as unknown as number
+}
+
+const getDiscountPercent = (product: FlashProductVO) => {
+  const original = Number(product.originalPrice || 0)
+  const flash = Number(product.flashPrice || 0)
+  if (!Number.isFinite(original) || original <= 0) return 0
+  return Math.max(0, Math.round(((original - flash) / original) * 100))
+}
 
 onMounted(() => {
-    startTimer();
-});
+  startTimer()
+})
 
 onUnmounted(() => {
-    if (intervalId) clearInterval(intervalId);
-});
+  if (intervalId) clearInterval(intervalId)
+})
 </script>
 
 <style lang="scss" scoped>
@@ -138,7 +146,6 @@ onUnmounted(() => {
   color: $theme-gray-400;
   margin-top: 8px;
   letter-spacing: 0.2em;
-  text-transform: uppercase;
 }
 
 .countdown-row {
@@ -157,10 +164,9 @@ onUnmounted(() => {
 }
 
 .highlight {
-  color: #DC2626; /* Red-600 */
+  color: #dc2626;
 }
 
-/* Scroll View Horizontal */
 .product-scroll {
   width: 100%;
   white-space: nowrap;
@@ -175,8 +181,7 @@ onUnmounted(() => {
 .product-card {
   display: inline-block;
   margin-right: 16px;
-  /* Ensure it doesn't shrink in flex */
-  flex-shrink: 0; 
+  flex-shrink: 0;
 }
 
 .img-wrapper {
@@ -237,6 +242,7 @@ onUnmounted(() => {
 }
 
 .original-price {
+  @include app-price-text;
   font-size: 12px;
   color: $theme-gray-400;
   text-decoration: line-through;

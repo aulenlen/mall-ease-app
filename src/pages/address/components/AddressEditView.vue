@@ -36,7 +36,7 @@
             >
               <view class="field-picker">
                 <text :class="regionText ? 'picker-value' : 'picker-placeholder'">
-                  {{ regionText || '请选择省/市/区' }}
+                  {{ regionText || '请选择省 / 市 / 区' }}
                 </text>
                 <text class="picker-arrow">></text>
               </view>
@@ -99,8 +99,8 @@
       <BaseButton
         :loading="saving"
         :disabled="saving"
-        :custom-style="{ flex: '1', height: '96rpx', borderRadius: '0' }"
-        :label-style="{ letterSpacing: '0.2em', textTransform: 'uppercase' }"
+        :custom-style="{ flex: '1', height: '88rpx', borderRadius: '44rpx' }"
+        :label-style="{ letterSpacing: '0.08em' }"
         @click="handleSave"
       >
         {{ saving ? '保存中...' : '保存' }}
@@ -110,7 +110,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref, computed } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import BaseNavBar from '@/components/base/BaseNavBar.vue'
 import BaseActionBar from '@/components/base/BaseActionBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -158,6 +158,12 @@ const form = reactive({
 })
 
 const isCustomLabel = ref(false)
+const pickerIndexes = ref([0, 0, 0])
+const pickerColumns = computed(() => getPickerColumns(pickerIndexes.value[0], pickerIndexes.value[1]))
+const regionText = computed(() => {
+  const parts = [form.province, form.city, form.district].filter(Boolean)
+  return parts.length ? parts.join(' ') : ''
+})
 
 const selectPresetLabel = (item: string) => {
   isCustomLabel.value = false
@@ -169,30 +175,27 @@ const toggleCustomLabel = () => {
   form.label = ''
 }
 
-const pickerIndexes = ref([0, 0, 0])
-const pickerColumns = computed(() => getPickerColumns(pickerIndexes.value[0], pickerIndexes.value[1]))
-const regionText = computed(() => {
-  const parts = [form.province, form.city, form.district].filter(Boolean)
-  return parts.length ? parts.join(' ') : ''
-})
-
 const handleColumnChange = (e: any) => {
   const { column, value } = e.detail || {}
-  const idx = [...pickerIndexes.value]
-  idx[column] = value
-  if (column === 0) { idx[1] = 0; idx[2] = 0 }
-  else if (column === 1) { idx[2] = 0 }
-  pickerIndexes.value = idx
+  const next = [...pickerIndexes.value]
+  next[column] = value
+  if (column === 0) {
+    next[1] = 0
+    next[2] = 0
+  } else if (column === 1) {
+    next[2] = 0
+  }
+  pickerIndexes.value = next
 }
 
 const handleRegionConfirm = (e: any) => {
-  const val = e.detail?.value as number[] | undefined
-  if (!val || val.length < 3) return
-  const cols = getPickerColumns(val[0], val[1])
-  form.province = cols[0][val[0]] || ''
-  form.city = cols[1][val[1]] || ''
-  form.district = cols[2][val[2]] || ''
-  pickerIndexes.value = [...val]
+  const value = e.detail?.value as number[] | undefined
+  if (!value || value.length < 3) return
+  const columns = getPickerColumns(value[0], value[1])
+  form.province = columns[0][value[0]] || ''
+  form.city = columns[1][value[1]] || ''
+  form.district = columns[2][value[2]] || ''
+  pickerIndexes.value = [...value]
 }
 
 const handleBack = () => {
@@ -222,11 +225,23 @@ const loadDetail = async () => {
   }
 }
 
-const validate = (): boolean => {
-  if (!form.name.trim()) { toast('请输入收货人姓名'); return false }
-  if (!form.phone.trim()) { toast('请输入手机号'); return false }
-  if (form.phone.trim().length !== 11) { toast('请输入正确的手机号'); return false }
-  if (!form.detail.trim()) { toast('请输入详细地址'); return false }
+const validate = () => {
+  if (!form.name.trim()) {
+    toast('请输入收货人姓名')
+    return false
+  }
+  if (!form.phone.trim()) {
+    toast('请输入手机号')
+    return false
+  }
+  if (form.phone.trim().length !== 11) {
+    toast('请输入正确的手机号')
+    return false
+  }
+  if (!form.detail.trim()) {
+    toast('请输入详细地址')
+    return false
+  }
   return true
 }
 
@@ -247,7 +262,7 @@ const handleSave = async () => {
       await createAddress(cmd)
     }
 
-    toastSuccess(isEdit.value ? '修改成功' : '新增成功')
+    toastSuccess(isEdit.value ? '地址已更新' : '地址已新增')
     emit('saved')
 
     if (!props.embed) {
@@ -263,7 +278,9 @@ const handleSave = async () => {
 }
 
 onMounted(() => {
-  if (props.addressId) loadDetail()
+  if (props.addressId) {
+    void loadDetail()
+  }
 })
 </script>
 
@@ -304,8 +321,7 @@ onMounted(() => {
   display: block;
   font-size: 20rpx;
   font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: 0.08em;
   color: $theme-gray-400;
   margin-bottom: 8rpx;
 }

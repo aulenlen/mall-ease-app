@@ -130,7 +130,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, nextTick } from 'vue';
+import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import AppHeader from '@/components/ui/AppHeader.vue';
 import AppTabBar from '@/components/ui/AppTabBar.vue';
@@ -203,12 +203,12 @@ const addressListMode = ref<'manage' | 'select'>('manage')
 // Computed
 const pageTitle = computed(() => {
   const titles: Record<string, string> = {
-    'Home': 'MALL-EASE',
-    'Category': 'DISCOVER',
-    'Cart': 'MY BAG',
-    'Account': 'PROFILE'
+    'Home': '首页',
+    'Category': '分类',
+    'Cart': '购物车',
+    'Account': '我的'
   };
-  return titles[activeTab.value] || 'MALL-EASE';
+  return titles[activeTab.value] || '首页';
 });
 
 const cartTotalItems = cart.totalItems;
@@ -232,6 +232,20 @@ const handleSwitchTab = (tab: string) => {
   headerCollapsed.value = false;
   lastScrollTop = 0;
 };
+
+const handleExternalTabSwitch = (tab: string) => {
+  const normalized = String(tab || '').trim()
+  if (!normalized) return
+  handleSwitchTab(normalized)
+}
+
+onMounted(() => {
+  uni.$on('mall-ease:switch-home-tab', handleExternalTabSwitch)
+})
+
+onUnmounted(() => {
+  uni.$off('mall-ease:switch-home-tab', handleExternalTabSwitch)
+})
 
 onLoad((query) => {
   const tab = String((query as any)?.tab ?? '').trim()

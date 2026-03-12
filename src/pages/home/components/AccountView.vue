@@ -1,113 +1,97 @@
 <template>
-    <view class="account-view">
+  <view class="account-view">
     <view class="account-content">
-      <!-- 顶部占位 -->
       <BaseTopSpacer height="24rpx" :animated="false" />
 
-    <!-- 会员卡区域 -->
-    <view class="card-section">
-      <view class="member-card">
-        <!-- 装饰光晕 -->
-        <view class="card-glow" />
+      <view class="card-section">
+        <view class="member-card">
+          <view class="card-glow" />
 
-        <!-- 顶部：头像 + 用户信息 -->
-        <view class="card-header">
-          <view class="user-info">
-            <view class="avatar">
-              <image
-                class="avatar-img"
-                :src="userAvatar"
-                mode="aspectFill"
-              />
+          <view class="card-header">
+            <view class="user-info">
+              <view class="avatar">
+                <image class="avatar-img" :src="userAvatar" mode="aspectFill" />
+              </view>
+              <view class="user-text">
+                <text class="user-name">{{ displayName }}</text>
+                <text class="user-level">金卡会员</text>
+              </view>
             </view>
-            <view class="user-text">
-              <text class="user-name">{{ displayName }}</text>
-              <text class="user-level">Gold Member</text>
+            <view class="card-badge">
+              <AppIcon name="star" :size="14" color="#ca8a04" :fill="true" />
             </view>
           </view>
-          <view class="card-badge">
-            <AppIcon name="star" :size="14" color="#ca8a04" :fill="true" />
-          </view>
-        </view>
 
-        <!-- 底部：积分进度 -->
-        <view class="card-footer">
-          <view class="points-info">
-            <text class="points-label">积分: {{ userPoints.toLocaleString() }}</text>
-            <text class="points-label">成长值: {{ userGrowth.toLocaleString() }}</text>
-          </view>
-          <view class="progress-bar">
-            <view class="progress-fill" :style="{ width: progressPercent + '%' }" />
+          <view class="card-footer">
+            <view class="points-info">
+              <text class="points-label">积分：{{ userPoints.toLocaleString() }}</text>
+              <text class="points-label">成长值：{{ userGrowth.toLocaleString() }}</text>
+            </view>
+            <view class="progress-bar">
+              <view class="progress-fill" :style="{ width: `${progressPercent}%` }" />
+            </view>
           </view>
         </view>
       </view>
-    </view>
 
-    <!-- 订单状态快捷入口 -->
-    <view class="order-section">
-      <view class="order-grid">
+      <view class="order-section">
+        <view class="order-grid">
+          <BasePressable
+            v-for="item in orderStatus"
+            :key="item.id"
+            class="order-item"
+            :pressed-scale="0.96"
+            @click="handleOrderClick(item.id)"
+          >
+            <view class="order-icon-wrap">
+              <AppIcon :name="item.icon" :size="20" :stroke-width="1.5" color="#1f2937" />
+            </view>
+            <text class="order-label">{{ item.label }}</text>
+          </BasePressable>
+        </view>
+      </view>
+
+      <view class="menu-section">
         <BasePressable
-          v-for="item in orderStatus"
+          v-for="(item, idx) in menuItems"
           :key="item.id"
-          class="order-item"
-          :pressed-scale="0.96"
-          @click="handleOrderClick(item.id)"
+          class="menu-item"
+          :class="{ 'is-last': idx === menuItems.length - 1 }"
+          :pressed-scale="0.99"
+          @click="handleMenuClick(item.id)"
         >
-          <view class="order-icon-wrap">
-            <AppIcon :name="item.icon" :size="20" :stroke-width="1.5" color="#1f2937" />
+          <view class="menu-left">
+            <view class="menu-icon">
+              <AppIcon :name="item.icon" :size="16" :stroke-width="1.5" color="#9ca3af" />
+            </view>
+            <text class="menu-text">{{ item.label }}</text>
           </view>
-          <text class="order-label">{{ item.label }}</text>
+          <view class="menu-right">
+            <view v-if="item.badge" class="menu-badge">
+              <text class="menu-badge-text">{{ item.badge }}</text>
+            </view>
+            <AppIcon name="chevron-right" :size="14" color="#d1d5db" />
+          </view>
         </BasePressable>
       </view>
-    </view>
 
-    <!-- 菜单列表 -->
-    <view class="menu-section">
-      <BasePressable
-        v-for="(item, idx) in menuItems"
-        :key="item.id"
-        class="menu-item"
-        :class="{ 'is-last': idx === menuItems.length - 1 }"
-        :pressed-scale="0.99"
-        @click="handleMenuClick(item.id)"
-      >
-        <view class="menu-left">
-          <view class="menu-icon">
-            <AppIcon :name="item.icon" :size="16" :stroke-width="1.5" color="#9ca3af" />
-          </view>
-          <text class="menu-text">{{ item.label }}</text>
-        </view>
-        <view class="menu-right">
-          <view v-if="item.badge" class="menu-badge">
-            <text class="menu-badge-text">{{ item.badge }}</text>
-          </view>
-          <AppIcon name="chevron-right" :size="14" color="#d1d5db" />
-        </view>
-      </BasePressable>
-    </view>
-
-    <!-- 退出登录 -->
-    <view class="logout-section">
-      <BasePressable
-        class="logout-btn"
-        :pressed-scale="0.98"
-        @click="handleLogout"
-      >
-        <text class="logout-text">LOG OUT</text>
-      </BasePressable>
-    </view>
+      <view class="logout-section">
+        <BasePressable class="logout-btn" :pressed-scale="0.98" @click="handleLogout">
+          <text class="logout-text">退出登录</text>
+        </BasePressable>
+      </view>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import AppIcon from '@/components/ui/AppIcon.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import BaseTopSpacer from '@/components/base/BaseTopSpacer.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import { quickEntryToOrderTab, type OrderTabKey } from '@/api/order.mapper'
 import { useUserStore } from '@/stores/user'
 import { toast } from '@/utils/feedback'
-import { quickEntryToOrderTab, type OrderTabKey } from '@/api/order.mapper'
 
 const emit = defineEmits<{
   (e: 'open-orders', tab?: OrderTabKey): void
@@ -116,28 +100,24 @@ const emit = defineEmits<{
 
 const user = useUserStore()
 
-const displayName = computed(() => user.nickname.value || 'Guest')
-const userAvatar = computed(() => user.userInfo.value?.icon || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200')
+const displayName = computed(() => user.nickname.value || '访客')
+const userAvatar = computed(
+  () => user.userInfo.value?.icon || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200'
+)
 const userPoints = computed(() => user.userInfo.value?.integration ?? 0)
 const userGrowth = computed(() => user.userInfo.value?.growth ?? 0)
-const progressPercent = computed(() => {
-  const growth = userGrowth.value
-  const nextLevel = 2000
-  return Math.min(100, Math.round((growth / nextLevel) * 100))
-})
+const progressPercent = computed(() => Math.min(100, Math.round((userGrowth.value / 2000) * 100)))
 
-// 订单状态数据
 const orderStatus = [
-  { id: 'unpaid', label: '待付款', icon: 'wallet' },
+  { id: 'unpaid', label: '待支付', icon: 'wallet' },
   { id: 'processing', label: '处理中', icon: 'package' },
   { id: 'shipped', label: '已发货', icon: 'truck' },
-  { id: 'returns', label: '退换', icon: 'rotate-ccw' }
+  { id: 'returns', label: '退换/售后', icon: 'rotate-ccw' }
 ]
 
-// 菜单项数据
 const menuItems = [
   { id: 'orders', label: '我的订单', icon: 'package', badge: '' },
-  { id: 'coupons', label: '优惠券', icon: 'ticket', badge: 'NEW' },
+  { id: 'coupons', label: '优惠券', icon: 'ticket', badge: '新' },
   { id: 'address', label: '收货地址', icon: 'map-pin', badge: '' },
   { id: 'settings', label: '设置', icon: 'settings', badge: '' },
   { id: 'service', label: '客服', icon: 'headphones', badge: '' }
@@ -158,7 +138,7 @@ const handleMenuClick = (id: string) => {
     return
   }
 
-  toast(`菜单: ${id}`)
+  toast('功能开发中')
 }
 
 const handleLogout = async () => {
@@ -181,7 +161,6 @@ const handleLogout = async () => {
   min-height: calc(100% + 100rpx);
 }
 
-// 会员卡区域
 .card-section {
   background: $app-surface;
   padding: 32rpx 32rpx 48rpx;
@@ -261,12 +240,7 @@ const handleLogout = async () => {
   font-size: 20rpx;
   font-weight: 500;
   color: #ca8a04;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-
-.card-badge {
-  opacity: 0.8;
+  letter-spacing: 0.12em;
 }
 
 .card-footer {
@@ -282,9 +256,8 @@ const handleLogout = async () => {
 
 .points-label {
   font-size: 20rpx;
-  color: rgba(255, 255, 255, 0.4);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+  letter-spacing: 0.08em;
 }
 
 .progress-bar {
@@ -302,7 +275,6 @@ const handleLogout = async () => {
   transition: width 0.3s ease;
 }
 
-// 订单状态区域
 .order-section {
   background: $app-surface;
   padding: 0 32rpx 40rpx;
@@ -322,7 +294,6 @@ const handleLogout = async () => {
 }
 
 .order-icon-wrap {
-  position: relative;
   width: 80rpx;
   height: 80rpx;
   display: flex;
@@ -345,11 +316,9 @@ const handleLogout = async () => {
   font-size: 20rpx;
   font-weight: 500;
   color: $theme-gray-500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
-// 菜单列表
 .menu-section {
   background: $app-surface;
   margin-top: 24rpx;
@@ -381,10 +350,6 @@ const handleLogout = async () => {
   gap: 24rpx;
 }
 
-.menu-icon {
-  transition: color 0.2s ease;
-}
-
 .menu-item.base-pressable--pressed .menu-icon :deep(svg) {
   color: #1a1a1a !important;
 }
@@ -393,8 +358,7 @@ const handleLogout = async () => {
   font-size: 24rpx;
   font-weight: 500;
   color: $theme-gray-600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
   transition: color 0.2s ease;
 }
 
@@ -418,10 +382,9 @@ const handleLogout = async () => {
   font-size: 18rpx;
   font-weight: 700;
   color: #ffffff;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
 }
 
-// 退出登录
 .logout-section {
   padding: 64rpx 32rpx;
   padding-bottom: calc(120rpx + var(--app-tabbar-height) + var(--app-safe-bottom));
@@ -446,7 +409,7 @@ const handleLogout = async () => {
   font-size: 24rpx;
   font-weight: 700;
   color: #1a1a1a;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.12em;
   transition: color 0.2s ease;
 }
 

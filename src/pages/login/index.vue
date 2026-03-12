@@ -14,7 +14,7 @@
       <view class="content">
         <view class="brand">
           <text class="brand-title font-serif">EASE</text>
-          <text class="brand-subtitle">MINIMALIST LIFESTYLE</text>
+          <text class="brand-subtitle">简约生活方式</text>
         </view>
 
         <view class="tabs">
@@ -60,7 +60,7 @@
               <BaseInput
                 class="field-input"
                 v-model="account"
-                placeholder="请输入账号/手机号"
+                placeholder="请输入账号或手机号"
                 :customStyle="inputCustomStyle"
               />
             </view>
@@ -82,7 +82,7 @@
             class="submit"
             :loading="submitting"
             :custom-style="{ borderRadius: '4rpx', height: '88rpx' }"
-            :label-style="{ letterSpacing: '0.22em', textTransform: 'uppercase' }"
+            :label-style="{ letterSpacing: '0.22em' }"
             @click="submit"
           >
             登录
@@ -117,8 +117,8 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
 import BaseNavBar from '@/components/base/BaseNavBar.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
-import { toast, toastSuccess } from '@/utils/feedback'
 import { useUserStore } from '@/stores/user'
+import { toast, toastSuccess } from '@/utils/feedback'
 import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
 
 const props = withDefaults(
@@ -139,7 +139,6 @@ const emit = defineEmits<{
 }>()
 
 const user = useUserStore()
-
 const redirect = ref('/pages/home/index')
 
 onLoad((query) => {
@@ -173,8 +172,6 @@ const submitting = ref(false)
 const dragOffsetX = ref(0)
 const isEdgeTracking = ref(false)
 const isEdgeSwiping = ref(false)
-
-const isDev = Boolean(import.meta.env.DEV)
 
 const inputCustomStyle = computed<Record<string, string>>(() => ({
   backgroundColor: 'transparent',
@@ -243,18 +240,9 @@ const normalizeTarget = (raw: string) => {
   let target = String(raw || '').trim()
   if (!target) target = '/pages/home/index'
 
-  if (/^https?:\/\//i.test(target)) {
-    return '/pages/home/index'
-  }
-
-  if (!target.startsWith('/')) {
-    target = `/${target}`
-  }
-
-  if (target.startsWith('/pages/login/index')) {
-    return '/pages/home/index'
-  }
-
+  if (/^https?:\/\//i.test(target)) return '/pages/home/index'
+  if (!target.startsWith('/')) target = `/${target}`
+  if (target.startsWith('/pages/login/index')) return '/pages/home/index'
   return target
 }
 
@@ -276,14 +264,11 @@ const forceNavigateAfterLogin = async (rawTarget: string) => {
 
   const ok1 = await runNav('reLaunch', target)
   if (ok1) return
-
   const ok2 = await runNav('redirectTo', target)
   if (ok2) return
-
   const ok3 = await runNav('reLaunch', '/pages/home/index')
   if (ok3) return
 
-  // H5 最后兜底
   if (typeof window !== 'undefined') {
     const hash = target.startsWith('/') ? `#${target}` : target
     window.location.replace(hash)
@@ -298,7 +283,6 @@ const submit = async () => {
     return
   }
 
-  // 表单验证
   if (!account.value.trim()) {
     toast('请输入账号')
     return
@@ -311,8 +295,8 @@ const submit = async () => {
   submitting.value = true
   try {
     const result = await user.login({
-      username: mode.value === 'password' ? account.value.trim() : mobile.value.trim(),
-      password: mode.value === 'password' ? password.value : code.value.trim()
+      username: account.value.trim(),
+      password: password.value
     })
 
     if (result.success) {
@@ -321,7 +305,6 @@ const submit = async () => {
 
       if (props.embed) {
         emit('success', target)
-        // 事件链丢失时兜底；正常情况下父层会处理跳转
         setTimeout(() => {
           forceNavigateAfterLogin(target)
         }, 36)
@@ -353,9 +336,7 @@ const handleBack = () => {
       uni.navigateBack()
       return
     }
-  } catch {
-    // ignore
-  }
+  } catch {}
   uni.reLaunch({ url: '/pages/home/index' })
 }
 
@@ -422,9 +403,8 @@ onUnmounted(() => {
 .brand-subtitle {
   margin-top: 10rpx;
   font-size: 18rpx;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.18em;
   color: #9ca3af;
-  text-transform: uppercase;
 }
 
 .tabs {
@@ -490,7 +470,7 @@ onUnmounted(() => {
 .code-btn-text {
   font-size: 22rpx;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   color: #111827;
 }
 
