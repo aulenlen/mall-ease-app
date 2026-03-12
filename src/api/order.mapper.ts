@@ -1,4 +1,4 @@
-import type { OrderConfirmVO, OrderItemVO, OrderStatus, OrderVO } from '@/api/order.types'
+import type { OrderConfirmVO, OrderItemVO, OrderStatus, OrderVO, PaymentPageBootstrap } from '@/api/order.types'
 import { ORDER_STATUS_TEXT } from '@/api/order.types'
 
 export type OrderTabKey =
@@ -12,6 +12,70 @@ export type OrderTabKey =
 
 export type OrderQuickEntryKey = 'unpaid' | 'processing' | 'shipped' | 'returns'
 
+export interface OrderTabOption {
+  key: OrderTabKey
+  label: string
+  status?: OrderStatus
+}
+
+export interface OrderConfirmItemModel extends OrderItemVO {
+  meta: string
+}
+
+export interface OrderConfirmModel extends Omit<OrderConfirmVO, 'items'> {
+  items: OrderConfirmItemModel[]
+}
+
+export interface OrderCardItemModel {
+  skuPic: string
+  spuName: string
+  meta: string
+  quantity: number
+  subtotalText: string
+}
+
+export interface OrderCardModel {
+  orderNo: string
+  createTimeText: string
+  status: OrderStatus
+  statusText: string
+  statusCountdownText: string
+  payAmountText: string
+  payExpireTime?: string
+  totalQuantity: number
+  totalQuantityText: string
+  displayMode: 'single' | 'multiple'
+  singleItem?: OrderCardItemModel
+  previewImages: string[]
+  canPay: boolean
+  canCancel: boolean
+  canTrack: boolean
+}
+
+export interface OrderDetailModel {
+  orderNo: string
+  createTimeText: string
+  status: OrderStatus
+  statusText: string
+  summaryStatusText: string
+  payExpireTime?: string
+  serverTime?: string
+  receiverName: string
+  receiverPhone: string
+  receiverAddressText: string
+  totalAmountText: string
+  freightAmountText: string
+  discountAmountText: string
+  payAmountText: string
+  totalQuantity: number
+  totalQuantityText: string
+  items: OrderCardItemModel[]
+  canPay: boolean
+  canCancel: boolean
+}
+
+const pad2 = (value: number) => String(value).padStart(2, '0')
+
 export function quickEntryToOrderTab(key: string): OrderTabKey {
   switch (key) {
     case 'unpaid':
@@ -23,12 +87,6 @@ export function quickEntryToOrderTab(key: string): OrderTabKey {
     default:
       return 'all'
   }
-}
-
-export interface OrderTabOption {
-  key: OrderTabKey
-  label: string
-  status?: OrderStatus
 }
 
 export function getOrderTabs(): OrderTabOption[] {
@@ -56,14 +114,7 @@ export function isOrderTabKey(value: string): value is OrderTabKey {
 }
 
 export function tabToStatus(tab: OrderTabKey): OrderStatus | undefined {
-  return getOrderTabs().find((t) => t.key === tab)?.status
-}
-
-export function tabToStatusList(tab: OrderTabKey): OrderStatus[] {
-  const status = tabToStatus(tab)
-  if (status !== undefined) return [status]
-
-  return [5, 1, 2, 3, 4, 6]
+  return getOrderTabs().find((item) => item.key === tab)?.status
 }
 
 export function normalizeOrderNo(order: Partial<OrderVO> & Record<string, any>): string {
@@ -77,31 +128,29 @@ export function normalizeOrderNo(order: Partial<OrderVO> & Record<string, any>):
   ]
 
   for (const value of candidates) {
-    const v = String(value || '').trim()
-    if (v) return v
+    const normalized = String(value || '').trim()
+    if (normalized) return normalized
   }
   return ''
 }
-
-const pad2 = (n: number) => String(n).padStart(2, '0')
 
 export function formatDateTime(value: string): string {
   const raw = String(value || '').trim()
   if (!raw) return ''
 
-  const t = Date.parse(raw)
-  if (!Number.isFinite(t)) return raw
+  const timestamp = Date.parse(raw)
+  if (!Number.isFinite(timestamp)) return raw
 
-  const d = new Date(t)
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(
-    d.getMinutes()
+  const date = new Date(timestamp)
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(
+    date.getMinutes()
   )}`
 }
 
 export function formatMoney(value: number): string {
-  const n = Number(value || 0)
-  if (!Number.isFinite(n)) return '0.00'
-  return n.toFixed(2)
+  const normalized = Number(value || 0)
+  if (!Number.isFinite(normalized)) return '0.00'
+  return normalized.toFixed(2)
 }
 
 export function formatSkuAttrs(skuAttrs?: string): string {
@@ -113,26 +162,26 @@ export function formatSkuAttrs(skuAttrs?: string): string {
       const parsed = JSON.parse(raw)
       if (Array.isArray(parsed)) {
         const parts = parsed
-          .map((it) => {
-            const name = String(it?.attrName || '').trim()
-            const value = String(it?.attrValue || '').trim()
+          .map((item) => {
+            const name = String(item?.attrName || '').trim()
+            const value = String(item?.attrValue || '').trim()
             if (!name && !value) return ''
             if (!name) return value
             if (!value) return name
-            return `${name}:${value}`
+            return `${name}：${value}`
           })
           .filter(Boolean)
         return parts.length ? parts.join(' / ') : '默认规格'
       }
     } catch {
-      // ignore
+      return raw
     }
   }
 
   if (raw.includes(';')) {
     return raw
       .split(';')
-      .map((s) => s.trim())
+      .map((segment) => segment.trim())
       .filter(Boolean)
       .join(' / ')
   }
@@ -140,93 +189,91 @@ export function formatSkuAttrs(skuAttrs?: string): string {
   return raw
 }
 
-export interface OrderConfirmItemModel extends OrderItemVO {
-  meta: string
+export function resolveServerOffsetMs(serverTime?: string, clientNowMs = Date.now()): number {
+  const serverMs = Date.parse(String(serverTime || '').trim())
+  if (!Number.isFinite(serverMs)) return 0
+  return serverMs - clientNowMs
 }
 
-export interface OrderConfirmModel extends Omit<OrderConfirmVO, 'items'> {
-  items: OrderConfirmItemModel[]
+export function getOrderCountdownSeconds(payExpireTime?: string, serverOffsetMs = 0, nowMs = Date.now()): number {
+  const expireMs = Date.parse(String(payExpireTime || '').trim())
+  if (!Number.isFinite(expireMs)) return 0
+  return Math.max(0, Math.floor((expireMs - (nowMs + serverOffsetMs)) / 1000))
+}
+
+export function formatOrderCountdown(payExpireTime?: string, serverOffsetMs = 0, nowMs = Date.now()): string {
+  const seconds = getOrderCountdownSeconds(payExpireTime, serverOffsetMs, nowMs)
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  const remainSeconds = seconds % 60
+  if (hours > 0) return `${pad2(hours)}:${pad2(minutes)}:${pad2(remainSeconds)}`
+  return `${pad2(minutes)}:${pad2(remainSeconds)}`
 }
 
 export function convertToOrderConfirmModel(confirm: OrderConfirmVO): OrderConfirmModel {
   return {
     ...confirm,
-    items: (confirm.items || []).map((it) => ({
-      ...it,
-      meta: formatSkuAttrs(it.skuAttrs)
+    items: (confirm.items || []).map((item) => ({
+      ...item,
+      meta: formatSkuAttrs(item.skuAttrs)
     }))
   }
 }
 
-export interface OrderCardItemModel {
-  skuPic: string
-  spuName: string
-  meta: string
+function resolveOrderItems(order: OrderVO): OrderCardItemModel[] {
+  return (order.items || []).map((item) => ({
+    skuPic: item.skuPic,
+    spuName: item.spuName,
+    meta: formatSkuAttrs(item.skuAttrs),
+    quantity: Number(item.quantity || 0),
+    subtotalText: formatMoney(item.subtotal)
+  }))
 }
 
-export interface OrderCardModel {
-  orderNo: string
-  createTimeText: string
-  status: OrderStatus
-  statusText: string
-  payAmountText: string
-  items: OrderCardItemModel[]
-  canPay: boolean
-  canCancel: boolean
-  canTrack: boolean
+function resolveTotalQuantity(order: OrderVO, items: OrderCardItemModel[]): number {
+  const apiQuantity = Number(order.totalQuantity)
+  if (Number.isFinite(apiQuantity) && apiQuantity > 0) return apiQuantity
+
+  const quantityFromItems = items.reduce((sum, item) => sum + Number(item.quantity || 0), 0)
+  if (quantityFromItems > 0) return quantityFromItems
+  return items.length
 }
 
 export function convertToOrderCard(order: OrderVO): OrderCardModel {
-  const orderNo = normalizeOrderNo(order as any)
+  const orderNo = normalizeOrderNo(order as Record<string, any>)
   const status = order.status
   const statusText = String(order.statusDesc || ORDER_STATUS_TEXT[status] || '').trim()
+  const items = resolveOrderItems(order)
+  const totalQuantity = resolveTotalQuantity(order, items)
+  const displayMode = items.length <= 1 ? 'single' : 'multiple'
 
   return {
     orderNo,
     createTimeText: formatDateTime(order.createTime),
     status,
     statusText,
+    statusCountdownText: status === 5 ? '等待付款' : statusText,
     payAmountText: formatMoney(order.payAmount),
-    items: (order.items || []).map((it) => ({
-      skuPic: it.skuPic,
-      spuName: it.spuName,
-      meta: formatSkuAttrs(it.skuAttrs)
-    })),
+    payExpireTime: String(order.payExpireTime || '').trim() || undefined,
+    totalQuantity,
+    totalQuantityText: `共 ${totalQuantity} 件`,
+    displayMode,
+    singleItem: displayMode === 'single' ? items[0] : undefined,
+    previewImages: items.slice(0, 2).map((item) => item.skuPic),
     canPay: status === 5,
     canCancel: status === 5,
     canTrack: status === 2
   }
 }
 
-export interface OrderDetailModel {
-  orderNo: string
-  createTimeText: string
-  status: OrderStatus
-  statusText: string
-  receiverName: string
-  receiverPhone: string
-  receiverAddressText: string
-  totalAmountText: string
-  freightAmountText: string
-  discountAmountText: string
-  payAmountText: string
-  items: Array<{
-    skuPic: string
-    spuName: string
-    meta: string
-    quantity: number
-    subtotalText: string
-  }>
-  canPay: boolean
-  canCancel: boolean
-}
-
 export function convertToOrderDetail(order: OrderVO): OrderDetailModel {
-  const orderNo = normalizeOrderNo(order as any)
+  const orderNo = normalizeOrderNo(order as Record<string, any>)
   const status = order.status
   const statusText = String(order.statusDesc || ORDER_STATUS_TEXT[status] || '').trim()
+  const items = resolveOrderItems(order)
+  const totalQuantity = resolveTotalQuantity(order, items)
   const addressText = [order.receiverProvince, order.receiverCity, order.receiverDistrict, order.receiverAddress]
-    .map((v) => String(v || '').trim())
+    .map((value) => String(value || '').trim())
     .filter(Boolean)
     .join(' ')
 
@@ -235,6 +282,9 @@ export function convertToOrderDetail(order: OrderVO): OrderDetailModel {
     createTimeText: formatDateTime(order.createTime),
     status,
     statusText,
+    summaryStatusText: status === 5 ? '等待付款' : statusText,
+    payExpireTime: String(order.payExpireTime || '').trim() || undefined,
+    serverTime: String(order.serverTime || '').trim() || undefined,
     receiverName: order.receiverName,
     receiverPhone: order.receiverPhone,
     receiverAddressText: addressText,
@@ -242,14 +292,20 @@ export function convertToOrderDetail(order: OrderVO): OrderDetailModel {
     freightAmountText: formatMoney(order.freightAmount),
     discountAmountText: formatMoney(order.discountAmount),
     payAmountText: formatMoney(order.payAmount),
-    items: (order.items || []).map((it: OrderItemVO) => ({
-      skuPic: it.skuPic,
-      spuName: it.spuName,
-      meta: formatSkuAttrs(it.skuAttrs),
-      quantity: it.quantity,
-      subtotalText: formatMoney(it.subtotal)
-    })),
+    totalQuantity,
+    totalQuantityText: `共 ${totalQuantity} 件`,
+    items,
     canPay: status === 5,
     canCancel: status === 5
+  }
+}
+
+export function buildPaymentBootstrapFromOrder(order: OrderVO): PaymentPageBootstrap {
+  return {
+    orderNo: normalizeOrderNo(order as Record<string, any>),
+    payAmount: Number(order.payAmount || 0),
+    orderStatus: order.status,
+    payExpireTime: String(order.payExpireTime || '').trim() || undefined,
+    serverTime: String(order.serverTime || '').trim() || undefined
   }
 }

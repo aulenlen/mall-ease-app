@@ -18,17 +18,10 @@ export function getPaymentChannelOptions(): PaymentChannelOption[] {
 }
 
 export function normalizePaymentNo(payment: Partial<PaymentVO> & Record<string, any>): string {
-  const candidates = [
-    payment?.paymentNo,
-    payment?.payNo,
-    payment?.payment_no,
-    payment?.pay_no,
-    payment?.paymentSn
-  ]
-
+  const candidates = [payment?.paymentNo, payment?.payNo, payment?.payment_no, payment?.pay_no, payment?.paymentSn]
   for (const value of candidates) {
-    const v = String(value || '').trim()
-    if (v) return v
+    const normalized = String(value || '').trim()
+    if (normalized) return normalized
   }
   return ''
 }
@@ -36,9 +29,14 @@ export function normalizePaymentNo(payment: Partial<PaymentVO> & Record<string, 
 export function normalizePaymentStatus(payment: Partial<PaymentVO> & Record<string, any>): PaymentStatus | undefined {
   const candidates = [payment?.status, payment?.paymentStatus, payment?.payStatus]
   for (const value of candidates) {
-    const n = Number(value)
-    if (n === PAYMENT_STATUS.PENDING || n === PAYMENT_STATUS.SUCCESS || n === PAYMENT_STATUS.CLOSED || n === PAYMENT_STATUS.FAILED) {
-      return n
+    const normalized = Number(value)
+    if (
+      normalized === PAYMENT_STATUS.PENDING ||
+      normalized === PAYMENT_STATUS.SUCCESS ||
+      normalized === PAYMENT_STATUS.CLOSED ||
+      normalized === PAYMENT_STATUS.FAILED
+    ) {
+      return normalized
     }
   }
   return undefined
@@ -47,8 +45,8 @@ export function normalizePaymentStatus(payment: Partial<PaymentVO> & Record<stri
 export function normalizePayForm(payment: Partial<PaymentVO> & Record<string, any>): string {
   const candidates = [payment?.payForm, payment?.pay_form, payment?.form]
   for (const value of candidates) {
-    const v = String(value || '').trim()
-    if (v) return v
+    const normalized = String(value || '').trim()
+    if (normalized) return normalized
   }
   return ''
 }

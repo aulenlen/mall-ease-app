@@ -1,10 +1,5 @@
-/**
- * 收货地址数据映射层
- * VO -> AddressModel / Model -> AddressCmd / Model -> 订单地址字段
- */
 import type { AddressVO, AddressCmd } from './address.types'
 
-/** UI 层地址模型 */
 export interface AddressModel {
   id: number
   name: string
@@ -18,7 +13,6 @@ export interface AddressModel {
   label: string
 }
 
-/** VO -> AddressModel */
 export function convertToAddressModel(vo: AddressVO): AddressModel {
   const province = String(vo.province || '').trim()
   const city = String(vo.city || '').trim()
@@ -41,7 +35,6 @@ export function convertToAddressModel(vo: AddressVO): AddressModel {
   }
 }
 
-/** AddressModel -> AddressCmd（提交用） */
 export function toAddressCmd(model: Partial<AddressModel>, isDefault?: boolean): AddressCmd {
   return {
     id: model.id,
@@ -56,7 +49,6 @@ export function toAddressCmd(model: Partial<AddressModel>, isDefault?: boolean):
   }
 }
 
-/** AddressModel -> SubmitOrderCmd 地址字段 */
 export function toOrderReceiverFields(model: AddressModel) {
   return {
     receiverName: model.name,
@@ -68,7 +60,6 @@ export function toOrderReceiverFields(model: AddressModel) {
   }
 }
 
-/** 手机号脱敏 */
 export function maskPhone(phone: string): string {
   const raw = String(phone || '').trim()
   if (raw.length < 7) return raw

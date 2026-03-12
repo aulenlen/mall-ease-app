@@ -12,14 +12,17 @@ export type ProductPreview = {
   brandName?: string
 }
 
+const DEFAULT_RECOMMEND_TITLE = '设计亮点'
+const DEFAULT_RECOMMEND_TEXT = '用更轻松的方式，把日常穿搭整理得更舒服。'
+
 export function createProductDetailPreview(preview: ProductPreview): ProductDetail {
   return {
     id: preview.spuId,
     name: preview.name || '',
     price: preview.minPrice ?? 0,
     images: preview.pic ? [preview.pic] : [],
-    description: preview.subTitle || '加载中...',
-    categoryName: preview.categoryName || '精选',
+    description: preview.subTitle || '正在加载商品信息...',
+    categoryName: preview.categoryName || '精选商品',
     specs: [],
     sizes: [],
     params: {},
@@ -36,16 +39,17 @@ export function convertToProductDetail(vo: ProductVO): ProductDetail {
   const { spuBasic, spuDetail, brand, category, skuList } = vo
 
   const specOptions = extractSpecOptions(skuList || [])
-  const colorSpec = specOptions.find((s) => s.name.includes('颜色') || s.name.includes('材质') || s.name.includes('Color'))
-  const sizeSpec = specOptions.find((s) =>
-    s.name.includes('尺码') || s.name.includes('尺寸') || s.name.includes('规格') || s.name.includes('Size')
+  const colorSpec = specOptions.find((item) =>
+    item.name.includes('颜色') || item.name.includes('材质') || item.name.toLowerCase().includes('color')
+  )
+  const sizeSpec = specOptions.find((item) =>
+    item.name.includes('尺码') || item.name.includes('尺寸') || item.name.includes('规格') || item.name.toLowerCase().includes('size')
   )
 
   const specs = (colorSpec?.values || ['默认']).map((name) => ({
     name,
     colorHex: getColorHex(name)
   }))
-
   const sizes = sizeSpec?.values || ['均码']
 
   const firstSkuPrice = skuList?.[0]?.price?.price || 0
@@ -55,24 +59,24 @@ export function convertToProductDetail(vo: ProductVO): ProductDetail {
   const totalStock = spuDetail?.totalStock
 
   const params: Record<string, string> = {
-    '品牌': brand?.name || '自营',
-    '单位': spuBasic?.unit || '件',
-    '重量': spuBasic?.weight ? `${spuBasic.weight}g` : '-',
-    '总销量': totalSale ? `${totalSale}+` : '-'
+    品牌: brand?.name || '自营',
+    单位: spuBasic?.unit || '件',
+    重量: spuBasic?.weight ? `${spuBasic.weight}g` : '-',
+    总销量: totalSale ? `${totalSale}+` : '-'
   }
 
   const detailSections = [
     {
       type: 'header' as const,
       img: spuBasic?.albumPicList?.[1] || spuBasic?.pic || '',
-      title: 'DESIGN PHILOSOPHY',
-      text: spuDetail?.detailTitle || 'Designed for the modern lifestyle.'
+      title: spuDetail?.detailTitle || DEFAULT_RECOMMEND_TITLE,
+      text: spuBasic?.subTitle || DEFAULT_RECOMMEND_TEXT
     },
     {
       type: 'feature' as const,
       img: spuBasic?.albumPicList?.[2] || spuBasic?.pic || '',
-      title: 'MATERIAL & CRAFTSMANSHIP',
-      text: spuDetail?.detailDesc || 'Premium quality materials and meticulous craftsmanship.'
+      title: '材质与做工',
+      text: spuDetail?.detailDesc || '精选面料，细节工艺更利落，适合日常反复穿着。'
     }
   ]
 
@@ -82,8 +86,8 @@ export function convertToProductDetail(vo: ProductVO): ProductDetail {
     price: minPrice,
     originalPrice: skuList?.[0]?.price?.originalPrice,
     images: spuBasic?.albumPicList?.length ? spuBasic.albumPicList : [spuBasic?.pic || ''],
-    description: spuBasic?.description || spuBasic?.subTitle || '精选好物',
-    categoryName: category?.name || '精选',
+    description: spuBasic?.description || spuBasic?.subTitle || '精选好物，兼顾舒适和日常搭配。',
+    categoryName: category?.name || '精选商品',
     specs,
     sizes,
     params,
