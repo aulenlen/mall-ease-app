@@ -428,7 +428,7 @@ watch(
 .gallery-section {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  height: min(calc(var(--app-viewport-height) * 0.5), 88vw);
   background: var(--app-field-bg);
 }
 

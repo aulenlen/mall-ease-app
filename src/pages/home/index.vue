@@ -85,6 +85,7 @@
         :orderNo="paymentOrderNo"
         @close="closePayment"
         @success="handlePaymentSuccess"
+        @cancelled="handlePaymentCancelled"
       />
     </BaseOverlay>
     <!-- 地址列表 Overlay -->
@@ -155,7 +156,7 @@ import { UI_Z_INDEX } from '@/utils/ui'
 import { useCartStore } from '@/stores/cart';
 import { useUserStore } from '@/stores/user';
 import { useAuthOverlayStore } from '@/stores/authOverlay'
-import { buildUrl, checkLogin } from '@/utils/auth';
+import { buildUrl, checkLogin, replaceH5PageUrl } from '@/utils/auth';
 import type { HomeRecommendVO } from '@/api/home.types';
 import type { AddressModel } from '@/api/address.mapper'
 
@@ -247,11 +248,74 @@ onUnmounted(() => {
   uni.$off('mall-ease:switch-home-tab', handleExternalTabSwitch)
 })
 
+const consumeHomeOverlayUrl = () => {
+  replaceH5PageUrl('/pages/home/index', { tab: activeTab.value })
+}
+
 onLoad((query) => {
   const tab = String((query as any)?.tab ?? '').trim()
   const overlay = String((query as any)?.overlay ?? '').trim()
   const orderTab = String((query as any)?.orderTab ?? '').trim()
   const orderNo = String((query as any)?.orderNo ?? '').trim()
+
+  if (overlay === 'checkout') {
+    const redirectUrl = buildUrl('/pages/home/index', { tab: 'Cart', overlay: 'checkout' })
+    if (!checkLogin({ redirectUrl, silent: true })) return
+    handleSwitchTab('Cart')
+    showCheckout.value = true
+    consumeHomeOverlayUrl()
+    return
+  }
+
+  if (overlay === 'orders') {
+    const redirectUrl = buildUrl('/pages/home/index', { tab: 'Account', overlay: 'orders', orderTab, orderNo })
+    if (!checkLogin({ redirectUrl, silent: true })) return
+    handleSwitchTab('Account')
+    ordersInitialTab.value = isOrderTabKey(orderTab) ? orderTab : 'all'
+    activeOrderNo.value = orderNo || ''
+    showOrders.value = true
+    consumeHomeOverlayUrl()
+    return
+  }
+
+  if (overlay === 'payment') {
+    const redirectUrl = buildUrl('/pages/home/index', { tab: 'Account', overlay: 'payment', orderNo })
+    if (!checkLogin({ redirectUrl, silent: true })) return
+
+    handleSwitchTab('Account')
+    if (!orderNo) {
+      consumeHomeOverlayUrl()
+      return
+    }
+    paymentOrderNo.value = orderNo
+    showPayment.value = true
+    consumeHomeOverlayUrl()
+    return
+  }
+
+  if (overlay === 'address-list') {
+    const addrMode = String((query as any)?.mode ?? '').trim()
+    const redirectUrl = buildUrl('/pages/home/index', { tab: 'Account', overlay: 'address-list', mode: addrMode })
+    if (!checkLogin({ redirectUrl, silent: true })) return
+
+    handleSwitchTab('Account')
+    addressListMode.value = addrMode === 'select' ? 'select' : 'manage'
+    showAddressList.value = true
+    consumeHomeOverlayUrl()
+    return
+  }
+
+  if (overlay === 'address-edit') {
+    const addrId = Number((query as any)?.id ?? 0)
+    const redirectUrl = buildUrl('/pages/home/index', { tab: 'Account', overlay: 'address-edit', id: addrId || '' })
+    if (!checkLogin({ redirectUrl, silent: true })) return
+
+    handleSwitchTab('Account')
+    addressEditId.value = addrId
+    showAddressEdit.value = true
+    consumeHomeOverlayUrl()
+    return
+  }
 
   const allowed = new Set(['Home', 'Category', 'Cart', 'Account'])
   if (tab && allowed.has(tab)) {
@@ -260,53 +324,6 @@ onLoad((query) => {
       if (!checkLogin({ redirectUrl, silent: true })) return
     }
     activeTab.value = tab
-  }
-
-  if (overlay === 'checkout') {
-    handleSwitchTab('Cart')
-    const redirectUrl = buildUrl('/pages/home/index', { tab: 'Cart', overlay: 'checkout' })
-    if (!checkLogin({ redirectUrl, silent: true })) return
-    showCheckout.value = true
-  }
-
-  if (overlay === 'orders') {
-    handleSwitchTab('Account')
-    const redirectUrl = buildUrl('/pages/home/index', { tab: 'Account', overlay: 'orders', orderTab, orderNo })
-    if (!checkLogin({ redirectUrl, silent: true })) return
-
-    ordersInitialTab.value = isOrderTabKey(orderTab) ? orderTab : 'all'
-    activeOrderNo.value = orderNo || ''
-    showOrders.value = true
-  }
-
-  if (overlay === 'payment') {
-    handleSwitchTab('Account')
-    const redirectUrl = buildUrl('/pages/home/index', { tab: 'Account', overlay: 'payment', orderNo })
-    if (!checkLogin({ redirectUrl, silent: true })) return
-
-    if (!orderNo) return
-    paymentOrderNo.value = orderNo
-    showPayment.value = true
-  }
-
-  if (overlay === 'address-list') {
-    handleSwitchTab('Account')
-    const addrMode = String((query as any)?.mode ?? '').trim()
-    const redirectUrl = buildUrl('/pages/home/index', { tab: 'Account', overlay: 'address-list', mode: addrMode })
-    if (!checkLogin({ redirectUrl, silent: true })) return
-
-    addressListMode.value = addrMode === 'select' ? 'select' : 'manage'
-    showAddressList.value = true
-  }
-
-  if (overlay === 'address-edit') {
-    handleSwitchTab('Account')
-    const addrId = Number((query as any)?.id ?? 0)
-    const redirectUrl = buildUrl('/pages/home/index', { tab: 'Account', overlay: 'address-edit', id: addrId || '' })
-    if (!checkLogin({ redirectUrl, silent: true })) return
-
-    addressEditId.value = addrId
-    showAddressEdit.value = true
   }
 })
 
@@ -435,6 +452,19 @@ const handlePaymentSuccess = (orderNo: string) => {
 
   orderListRef.value?.reload?.()
   if (PAYMENT_SUCCESS_POLICY.overlayTarget === 'detail') {
+    orderDetailRef.value?.reload?.()
+  }
+}
+
+const handlePaymentCancelled = (orderNo: string) => {
+  closePayment()
+  handleSwitchTab('Account')
+  showOrders.value = true
+  activeOrderNo.value = ''
+  ordersInitialTab.value = 'all'
+  orderListRef.value?.reload?.()
+
+  if (String(orderNo || '').trim()) {
     orderDetailRef.value?.reload?.()
   }
 }

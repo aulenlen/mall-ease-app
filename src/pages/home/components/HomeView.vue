@@ -147,7 +147,7 @@ const onScroll = (e: any) => {
 }
 
 const queryList = async (pageNo: number) => {
-  if (!isHomeDataLoaded.value) {
+  if (pageNo === 1 || !isHomeDataLoaded.value) {
     await loadHomeData()
   }
 

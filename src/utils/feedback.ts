@@ -27,14 +27,14 @@ const ensureH5ToastStyle = () => {
       z-index: 99999;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       width: max-content;
       max-width: min(calc(100vw - 40px), 320px);
-      padding: 8px 12px;
-      border-radius: 16px;
+      padding: 6px 10px;
+      border-radius: 14px;
       background: rgba(255, 255, 255, 0.96);
       color: #111827;
-      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
       border: 1px solid rgba(229, 231, 235, 0.9);
       transform: translate(-50%, -10px) scale(0.98);
       opacity: 0;
@@ -51,8 +51,8 @@ const ensureH5ToastStyle = () => {
     .mall-ease-toast__icon {
       display: none;
       flex-shrink: 0;
-      width: 20px;
-      height: 20px;
+      width: 18px;
+      height: 18px;
       border-radius: 999px;
       align-items: center;
       justify-content: center;
@@ -64,7 +64,7 @@ const ensureH5ToastStyle = () => {
     }
     .mall-ease-toast__text {
       font-size: 12px;
-      line-height: 1.3;
+      line-height: 1.15;
       font-weight: 500;
       word-break: break-word;
       text-align: center;

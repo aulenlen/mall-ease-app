@@ -127,6 +127,7 @@ const props = withDefaults(
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'success', orderNo: string): void
+  (e: 'cancelled', orderNo: string): void
 }>()
 
 const channels = getPaymentChannelOptions()
@@ -390,8 +391,12 @@ const closeCancelSheet = () => {
 }
 
 const redirectAfterCancel = () => {
+  if (props.embed) {
+    emit('cancelled', normalizedOrderNo.value)
+    return
+  }
   uni.reLaunch({
-    url: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'orders', orderNo: normalizedOrderNo.value })
+    url: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'orders', orderTab: 'all' })
   })
 }
 

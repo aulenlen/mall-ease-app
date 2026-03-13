@@ -39,6 +39,24 @@ export function buildUrl(path: string, query?: Record<string, any>) {
   return qs ? `${path}?${qs}` : path
 }
 
+export function replaceH5PageUrl(path: string, query?: Record<string, any>) {
+  if (typeof window === 'undefined') return false
+
+  const safePath = String(path || '').trim()
+  if (!safePath) return false
+
+  const normalizedPath = safePath.startsWith('/') ? safePath : `/${safePath}`
+  const nextHash = `#${buildUrl(normalizedPath, query)}`
+
+  try {
+    const base = window.location.href.split('#')[0]
+    window.history.replaceState(window.history.state, '', `${base}${nextHash}`)
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function hasPageHistory() {
   try {
     const pages = getCurrentPages?.() as any[]

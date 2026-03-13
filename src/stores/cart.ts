@@ -47,7 +47,7 @@ const normalizeOwner = (value?: string | number | null) => {
 const clampQty = (qty?: number) => {
   const n = Number(qty ?? 1)
   if (!Number.isFinite(n)) return 1
-  return Math.max(1, Math.min(99, Math.floor(n)))
+  return Math.max(1, Math.floor(n))
 }
 
 const buildKey = (spuId: number, spec: string, size: string, skuId?: number) => {
@@ -252,7 +252,6 @@ const syncFromServer = async (options?: {
     }
   } catch {
     state.checkedAmount = getLoadedSelectedAmount()
-    // 静默失败，保留本地数据
     return {
       list: getPageSlice(state.items, pageNum, pageSize),
       total: state.total
@@ -314,7 +313,7 @@ const addItem = async (input: AddCartItemInput) => {
   const size = String(input.size ?? '').trim()
   const key = buildKey(spuId, spec, size, skuId)
 
-  // 鏈湴鏇存柊
+  // 本地更新
   let item = state.items.find((i) => i.key === key)
   if (item) {
     const wasSelected = item.selected
@@ -342,7 +341,6 @@ const addItem = async (input: AddCartItemInput) => {
   setOwner(getUserId() ?? 'guest')
   persist()
 
-  // 后端同步
   const userId = getUserId()
   if (userId && skuId) {
     try {
@@ -372,13 +370,13 @@ const addFromProductDetail = (payload: { product: ProductDetail; spec: string; s
   if (skuList.length) {
     const groups = extractSpecOptions(skuList)
     const colorGroup = groups.find(
-      (g) => g.name.includes('颜色') || g.name.includes('色') || g.name.toLowerCase().includes('color')
+      (g) => g.name.includes('\u989c\u8272') || g.name.includes('\u8272') || g.name.toLowerCase().includes('color')
     )
     const sizeGroup = groups.find(
       (g) =>
-        g.name.includes('尺寸') ||
-        g.name.includes('尺码') ||
-        g.name.includes('规格') ||
+        g.name.includes('\u5c3a\u5bf8') ||
+        g.name.includes('\u5c3a\u7801') ||
+        g.name.includes('\u89c4\u683c') ||
         g.name.toLowerCase().includes('size')
     )
 
@@ -419,44 +417,53 @@ const addFromProductCard = (product: ProductCardLike, qty: number = 1) => {
 
 const removeItem = async (key: string) => {
   const idx = state.items.findIndex((i) => i.key === key)
-  if (idx < 0) return
+  if (idx < 0) return false
 
   const item = state.items[idx]
+  const rollbackItem = { ...item }
   if (item.selected) patchCheckedAmount(-item.price * item.qty)
   state.items.splice(idx, 1)
   state.total = Math.max(0, state.total - 1)
   persist()
 
-  // 后端同步
   if (item.id) {
     try {
       await cartApi.deleteCartItem(item.id)
     } catch {
-      // 静默失败
+      state.items.splice(idx, 0, rollbackItem)
+      state.total += 1
+      if (rollbackItem.selected) patchCheckedAmount(rollbackItem.price * rollbackItem.qty)
+      persist()
+      return false
     }
   }
-}
 
+  return true
+}
 const setQty = async (key: string, qty: number) => {
   const item = state.items.find((i) => i.key === key)
-  if (!item) return
+  if (!item) return false
 
   const prevQty = item.qty
+  const prevCheckedAmount = state.checkedAmount
   item.qty = clampQty(qty)
   if (item.selected) patchCheckedAmount(item.price * (item.qty - prevQty))
   persist()
 
-  // 后端同步
   if (item.id && item.skuId) {
     try {
       const res = await cartApi.updateCartQuantity({ id: item.id, skuId: item.skuId, quantity: item.qty })
       state.checkedAmount = Number(res.data?.checkedAmount ?? state.checkedAmount)
     } catch {
-      // 静默失败
+      item.qty = prevQty
+      state.checkedAmount = prevCheckedAmount
+      persist()
+      return false
     }
   }
-}
 
+  return true
+}
 const incQty = (key: string) => {
   const item = state.items.find((i) => i.key === key)
   if (!item) return
@@ -477,7 +484,6 @@ const toggleSelected = async (key: string) => {
   patchCheckedAmount(item.selected ? item.price * item.qty : -item.price * item.qty)
   persist()
 
-  // 后端同步
   if (item.id) {
     try {
       const res = await cartApi.updateCartChecked({ ids: [item.id], checked: item.selected ? 1 : 0 })
@@ -492,7 +498,6 @@ const setAllSelected = async (selected: boolean) => {
   for (const item of state.items) item.selected = selected
   persist()
 
-  // 后端同步
   const userId = getUserId()
   if (userId) {
     try {
@@ -510,7 +515,6 @@ const clear = async () => {
   state.checkedAmount = 0
   persist()
 
-  // 后端同步
   const userId = getUserId()
   if (userId) {
     try {
