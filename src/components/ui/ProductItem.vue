@@ -1,12 +1,6 @@
 <template>
   <BasePressable class="product-item" @click="$emit('click', product)">
-    <view class="img-box">
-      <image 
-        :src="product.pic" 
-        mode="aspectFill" 
-        class="prod-img"
-      />
-    </view>
+    <BaseImage :src="product.pic" mode="aspectFill" radius-preset="thumb" class="img-box" />
     
     <view class="info-row">
       <view class="left-info">
@@ -20,6 +14,7 @@
 
 <script setup lang="ts">
 import type { HomeRecommendVO } from '@/api/home.types';
+import BaseImage from '@/components/base/BaseImage.vue';
 import BasePressable from '@/components/base/BasePressable.vue';
 
 defineProps({
@@ -44,14 +39,7 @@ defineEmits(['click'])
   /* Aspect Ratio 1:1.2 roughly */
   height: 200px; 
   background-color: $theme-gray-50;
-  position: relative;
-  overflow: hidden;
   margin-bottom: 12px;
-}
-
-.prod-img {
-  width: 100%;
-  height: 100%;
 }
 
 .info-row {

@@ -13,7 +13,7 @@
       <view class="gallery-section">
         <swiper class="product-swiper" :current="currentSlide" circular :autoplay="false" @change="onSwiperChange">
           <swiper-item v-for="(img, idx) in normalizedImages" :key="`${img}-${idx}`">
-            <image class="product-image" :src="img" mode="aspectFill" />
+            <BaseImage class="product-image" :src="img" mode="aspectFill" radius-preset="none" />
           </swiper-item>
         </swiper>
 
@@ -151,7 +151,7 @@
 
         <view v-for="(section, idx) in product.detailSections" :key="`${section.title}-${idx}`" class="detail-block">
           <view class="detail-image-container">
-            <image class="detail-image" :src="section.img" mode="aspectFill" />
+            <BaseImage class="detail-image" :src="section.img" mode="aspectFill" radius-preset="none" />
             <view class="image-overlay" />
             <view class="image-text">
               <text class="image-title">{{ section.title }}</text>
@@ -183,9 +183,13 @@
         <scroll-view class="recommend-scroll" scroll-x>
           <view class="recommend-list">
             <view v-for="item in recommendProducts" :key="item.id" class="recommend-item">
-              <view class="recommend-image-wrap">
-                <image class="recommend-image" :src="item.image" mode="aspectFill" />
-              </view>
+              <BaseImage
+                :src="item.image"
+                mode="aspectFill"
+                radius-preset="card"
+                blend-mode="multiply"
+                class="recommend-image-wrap"
+              />
               <text class="recommend-name">{{ item.name }}</text>
               <text class="recommend-price">￥{{ formatPrice(item.price) }}</text>
             </view>
@@ -239,6 +243,7 @@ import AppIcon from './AppIcon.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseActionBar from '@/components/base/BaseActionBar.vue'
 import BaseChip from '@/components/base/BaseChip.vue'
+import BaseImage from '@/components/base/BaseImage.vue'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import BaseTextButton from '@/components/base/BaseTextButton.vue'
 import type { ProductDetail, RecommendProduct } from '@/api/product.types'
@@ -823,15 +828,7 @@ watch(
   width: 220rpx;
   height: 300rpx;
   margin-bottom: 14rpx;
-  border-radius: var(--app-radius-md);
-  overflow: hidden;
   background: $theme-gray-100;
-}
-
-.recommend-image {
-  width: 100%;
-  height: 100%;
-  mix-blend-mode: multiply;
 }
 
 .recommend-name {

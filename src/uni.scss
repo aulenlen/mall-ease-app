@@ -151,6 +151,10 @@ page {
   --app-radius-lg: 24rpx;
   --app-radius-pill: 9999px;
 
+  /* Media Radius */
+  --app-media-radius-thumb: var(--app-radius-sm);
+  --app-media-radius-card: var(--app-radius-md);
+
   /* Shadow */
   --app-shadow-xs: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
   --app-shadow-sm: 0 4rpx 12rpx rgba(0, 0, 0, 0.04);

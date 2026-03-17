@@ -375,10 +375,9 @@
             pressed-bg-color="var(--app-press-bg-soft)"
             @click="selectProduct(product)"
           >
-            <view class="item-image-wrapper">
-              <image class="product-image" :src="product.pic" mode="aspectFill" />
+            <BaseImage :src="product.pic" mode="aspectFill" radius-preset="thumb" class="item-image-wrapper">
               <view v-if="product.spuId % 3 === 0" class="item-tag hot">热销</view>
-            </view>
+            </BaseImage>
             <view class="product-info">
               <view class="info-header">
                 <text class="category-tag">{{ product.categoryName || '精选' }}</text>
@@ -427,8 +426,7 @@
             :pressed-scale="0.98"
             @click="selectProduct(product)"
           >
-            <view class="grid-image-wrapper">
-              <image class="grid-image" :src="product.pic" mode="aspectFill" />
+            <BaseImage :src="product.pic" mode="aspectFill" radius-preset="none" class="grid-image-wrapper">
               <!-- 左上角标签 Mock -->
               <view v-if="product.spuId % 3 === 0" class="tag-badge hot">热销</view>
               <view v-if="product._matchType === 'spec'" class="tag-badge match">规格匹配</view>
@@ -445,7 +443,7 @@
               >
                 <AppIcon name="heart" :size="14" :color="isFavorite(product.spuId) ? '#ef4444' : '#333'" />
               </BaseIconButton>
-            </view>
+            </BaseImage>
             <view class="grid-info">
               <view class="brand-row">
                  <text class="brand-name">{{ product.brandName || '自营' }}</text>
@@ -521,6 +519,7 @@ import { checkLogin } from '@/utils/auth'
 import { UI_Z_INDEX } from '@/utils/ui'
 import { useCartStore } from '@/stores/cart'
 import AppIcon from './AppIcon.vue'
+import BaseImage from '@/components/base/BaseImage.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseChip from '@/components/base/BaseChip.vue'
@@ -1487,15 +1486,9 @@ watch(() => props.visible, async (val) => {
   position: relative;
   width: 200rpx;
   height: 200rpx;
-  border-radius: var(--app-radius-sm);
   overflow: hidden;
   background: var(--app-field-bg);
   flex-shrink: 0;
-}
-
-.product-image {
-  width: 100%;
-  height: 100%;
 }
 
 .item-tag {
@@ -1796,7 +1789,7 @@ watch(() => props.visible, async (val) => {
   // 固定两列，每列略小于50%留出间距
   width: 48%;
   background: $app-surface;
-  border-radius: var(--app-radius-sm);
+  border-radius: var(--app-media-radius-thumb);
   overflow: hidden;
 }
 
@@ -1813,14 +1806,6 @@ watch(() => props.visible, async (val) => {
   position: absolute;
   top: 12rpx;
   right: 12rpx;
-}
-
-.grid-image {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
 }
 
 .grid-badge {

@@ -34,14 +34,24 @@
                 </div>
                 <div class="cat-preview-grid">
                   <template v-if="cat.recommends && cat.recommends.length > 0">
-                    <div v-for="prod in cat.recommends.slice(0, 2)" :key="prod.spuId" class="preview-img-box">
-                      <image :src="prod.pic" mode="aspectFill" class="preview-img" />
-                    </div>
+                    <BaseImage
+                      v-for="prod in cat.recommends.slice(0, 2)"
+                      :key="prod.spuId"
+                      :src="prod.pic"
+                      mode="aspectFill"
+                      radius-preset="thumb"
+                      blend-mode="multiply"
+                      class="preview-img-box"
+                    />
                   </template>
                   <template v-else-if="cat.image">
-                    <div class="preview-img-box">
-                      <image :src="cat.image" mode="aspectFill" class="preview-img" />
-                    </div>
+                    <BaseImage
+                      :src="cat.image"
+                      mode="aspectFill"
+                      radius-preset="thumb"
+                      blend-mode="multiply"
+                      class="preview-img-box"
+                    />
                   </template>
                   <template v-else-if="cat.icon">
                     <div class="preview-img-box">
@@ -55,7 +65,13 @@
 
           <div v-else-if="currentCategoryData" class="single-category-view animate-fade-in">
             <div class="category-banner">
-              <image :src="currentCategoryData.banner" mode="aspectFill" class="banner-img" />
+              <BaseImage
+                :src="currentCategoryData.banner"
+                mode="aspectFill"
+                radius-preset="none"
+                opacity="0.8"
+                class="banner-img"
+              />
               <div class="banner-overlay"></div>
               <div class="banner-text">
                 <h2 class="banner-title">{{ currentCategoryData.enName }}</h2>
@@ -67,10 +83,18 @@
               <h3 class="section-subtitle"><span class="line-marker"></span>分类</h3>
               <div class="sub-grid">
                 <div v-for="sub in currentCategoryData.subs" :key="sub.id" class="sub-item">
-                  <div class="sub-img-box">
-                    <image v-if="sub.img" :src="sub.img" mode="aspectFill" class="sub-img" />
+                  <BaseImage
+                    v-if="sub.img"
+                    :src="sub.img"
+                    mode="aspectFill"
+                    shape="circle"
+                    blend-mode="multiply"
+                    opacity="0.9"
+                    class="sub-img-box"
+                  />
+                  <div v-else class="sub-img-box">
                     <IconifyIcon
-                      v-else-if="sub.iconName"
+                      v-if="sub.iconName"
                       :icon="sub.iconName"
                       :size="28"
                       color="#4b5563"
@@ -92,9 +116,13 @@
                   :pressed-scale="0.98"
                   @click="handleProductClick(product)"
                 >
-                  <div class="prod-img-box">
-                    <image :src="product.pic" mode="aspectFill" class="prod-img" />
-                  </div>
+                  <BaseImage
+                    :src="product.pic"
+                    mode="aspectFill"
+                    radius-preset="thumb"
+                    blend-mode="multiply"
+                    class="prod-img-box"
+                  />
                   <div class="prod-info">
                     <h4 class="prod-title">{{ product.name }}</h4>
                     <p class="prod-desc">{{ product.subTitle || product.brandName || '精选好物' }}</p>
@@ -133,6 +161,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
+import BaseImage from '@/components/base/BaseImage.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import { IconifyIcon } from '@/components/common'
 import ProductDetailView from '@/components/ui/ProductDetailView.vue'
@@ -377,17 +406,9 @@ const quickAddToCart = (product: HomeRecommendVO) => {
       .preview-img-box {
         aspect-ratio: 1;
         background-color: white;
-        overflow: hidden;
         display: flex;
         align-items: center;
         justify-content: center;
-
-        .preview-img {
-          width: 100%;
-          height: 100%;
-          border-radius: 0;
-          mix-blend-mode: multiply;
-        }
 
         .preview-icon {
           font-size: 24px;
@@ -410,7 +431,6 @@ const quickAddToCart = (product: HomeRecommendVO) => {
     .banner-img {
       width: 100%;
       height: 100%;
-      opacity: 0.8;
     }
 
     .banner-overlay {
@@ -484,20 +504,11 @@ const quickAddToCart = (product: HomeRecommendVO) => {
       .sub-img-box {
         width: 64px;
         height: 64px;
-        border-radius: 50%;
         background-color: $theme-gray-50;
-        overflow: hidden;
         border: 1px solid $theme-gray-100;
         display: flex;
         align-items: center;
         justify-content: center;
-
-        .sub-img {
-          width: 100%;
-          height: 100%;
-          mix-blend-mode: multiply;
-          opacity: 0.9;
-        }
 
         .sub-icon {
           font-size: 28px;
@@ -530,12 +541,6 @@ const quickAddToCart = (product: HomeRecommendVO) => {
         height: 96px;
         background-color: $theme-gray-100;
         flex-shrink: 0;
-
-        .prod-img {
-          width: 100%;
-          height: 100%;
-          mix-blend-mode: multiply;
-        }
       }
 
       .prod-info {

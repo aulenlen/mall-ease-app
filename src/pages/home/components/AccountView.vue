@@ -9,9 +9,7 @@
 
           <view class="card-header">
             <view class="user-info">
-              <view class="avatar">
-                <image class="avatar-img" :src="userAvatar" mode="aspectFill" />
-              </view>
+              <BaseImage class="avatar" :src="userAvatar" mode="aspectFill" shape="circle" filter="grayscale(100%)" />
               <view class="user-text">
                 <text class="user-name">{{ displayName }}</text>
                 <text class="user-level">金卡会员</text>
@@ -86,6 +84,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import BaseImage from '@/components/base/BaseImage.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import BaseTopSpacer from '@/components/base/BaseTopSpacer.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -211,15 +210,7 @@ const handleLogout = async () => {
 .avatar {
   width: 88rpx;
   height: 88rpx;
-  border-radius: 50%;
   border: 1rpx solid rgba(255, 255, 255, 0.1);
-  overflow: hidden;
-}
-
-.avatar-img {
-  width: 100%;
-  height: 100%;
-  filter: grayscale(100%);
 }
 
 .user-text {

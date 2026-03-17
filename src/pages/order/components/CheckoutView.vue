@@ -44,7 +44,7 @@
           </view>
 
           <view v-for="item in orderItems" :key="item.skuId" class="item">
-            <image :src="item.skuPic" class="item-img" mode="aspectFill" />
+            <BaseImage :src="item.skuPic" class="item-img" mode="aspectFill" radius-preset="thumb" />
             <view class="item-info">
               <view class="item-row">
                 <text class="item-name">{{ item.spuName }}</text>
@@ -102,6 +102,7 @@ import { PAYMENT_BOOTSTRAP_STORAGE_KEY, type SubmitOrderVO } from '@/api/order.t
 import BaseActionBar from '@/components/base/BaseActionBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
+import BaseImage from '@/components/base/BaseImage.vue'
 import BaseNavBar from '@/components/base/BaseNavBar.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -372,7 +373,6 @@ onMounted(() => {
 .item-img {
   width: 120rpx;
   height: 120rpx;
-  border-radius: var(--app-radius-sm);
   background: $theme-gray-100;
   flex-shrink: 0;
 }

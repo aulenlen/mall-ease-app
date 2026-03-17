@@ -51,7 +51,7 @@
             </view>
 
             <view v-for="(item, index) in detail.items" :key="index" class="item">
-              <image :src="item.skuPic" class="item-img" mode="aspectFill" />
+              <BaseImage :src="item.skuPic" class="item-img" mode="aspectFill" radius-preset="thumb" />
               <view class="item-info">
                 <view class="item-row">
                   <text class="item-name">{{ item.spuName }}</text>
@@ -143,6 +143,7 @@ import {
 import BaseActionBar from '@/components/base/BaseActionBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
+import BaseImage from '@/components/base/BaseImage.vue'
 import BaseNavBar from '@/components/base/BaseNavBar.vue'
 import CancelOrderSheet from './CancelOrderSheet.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -440,7 +441,6 @@ defineExpose({
 .item-img {
   width: 120rpx;
   height: 120rpx;
-  border-radius: var(--app-radius-sm);
   background: $theme-gray-100;
   flex-shrink: 0;
 }

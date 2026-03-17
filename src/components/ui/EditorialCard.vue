@@ -7,10 +7,9 @@
 
     <view class="content-box group">
       <BasePressable class="card" :pressed-scale="1" @click="$emit('click', editorial)">
-        <view class="img-container">
-          <image :src="editorial.coverPic" mode="aspectFill" class="card-img" />
+        <BaseImage :src="editorial.coverPic" mode="aspectFill" radius-preset="card" class="img-container">
           <view class="overlay"></view>
-        </view>
+        </BaseImage>
 
         <view class="text-group">
           <text class="card-title">{{ displayTitle }}</text>
@@ -26,6 +25,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import BaseImage from '@/components/base/BaseImage.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import type { HomeEditorialVO } from '@/api/home.types'
 
@@ -89,16 +89,10 @@ const displayTitle = computed(() => {
   height: 220px;
   background-color: $theme-gray-100;
   margin-bottom: 24px;
-  overflow: hidden;
-}
-
-.card-img {
-  width: 100%;
-  height: 100%;
   transition: transform 0.7s ease;
 }
 
-.card.base-pressable--pressed .card-img {
+.card.base-pressable--pressed .img-container {
   transform: scale(1.05);
 }
 

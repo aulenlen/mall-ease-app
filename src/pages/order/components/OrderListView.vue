@@ -56,7 +56,7 @@
             </view>
 
             <view v-if="card.displayMode === 'single' && card.singleItem" class="order-body single-body">
-              <image :src="card.singleItem.skuPic" class="single-item-img" mode="aspectFill" />
+              <BaseImage :src="card.singleItem.skuPic" class="single-item-img" mode="aspectFill" radius-preset="thumb" />
 
               <view class="single-item-main">
                 <text class="single-item-name">{{ card.singleItem.spuName }}</text>
@@ -72,12 +72,13 @@
 
             <view v-else class="order-body multi-body">
               <view class="multi-preview">
-                <image
+                <BaseImage
                   v-for="(image, index) in card.previewImages"
                   :key="`${card.orderNo}-${index}`"
                   :src="image"
                   class="multi-preview-img"
                   mode="aspectFill"
+                  radius-preset="thumb"
                 />
               </view>
 
@@ -130,6 +131,7 @@ import {
   type OrderTabKey
 } from '@/api/order.mapper'
 import BaseCard from '@/components/base/BaseCard.vue'
+import BaseImage from '@/components/base/BaseImage.vue'
 import BaseNavBar from '@/components/base/BaseNavBar.vue'
 import BasePagingView from '@/components/base/BasePagingView.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
@@ -469,7 +471,6 @@ onUnmounted(() => {
 .single-item-img {
   width: 144rpx;
   height: 144rpx;
-  border-radius: var(--app-radius-sm);
   background: $theme-gray-100;
   flex-shrink: 0;
 }
@@ -515,7 +516,6 @@ onUnmounted(() => {
 .multi-preview-img {
   width: 132rpx;
   height: 132rpx;
-  border-radius: var(--app-radius-sm);
   background: $theme-gray-100;
 }
 

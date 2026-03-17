@@ -26,13 +26,11 @@
           class="product-card"
           @click="$emit('click', product)"
         >
-          <view class="img-wrapper">
-            <image :src="product.spuPic" mode="aspectFill" class="product-img" />
-
+          <BaseImage :src="product.spuPic" mode="aspectFill" radius-preset="thumb" class="img-wrapper">
             <view class="discount-badge">
               <text class="badge-text">-{{ getDiscountPercent(product) }}%</text>
             </view>
-          </view>
+          </BaseImage>
 
           <view class="info-box">
             <text class="product-name">{{ product.spuName }}</text>
@@ -50,6 +48,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import type { FlashProductVO } from '@/api/home.types'
+import BaseImage from '@/components/base/BaseImage.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import AppIcon from './AppIcon.vue'
 
@@ -189,13 +188,6 @@ onUnmounted(() => {
   height: 220px;
   background-color: $theme-gray-50;
   margin-bottom: 16px;
-  position: relative;
-  overflow: hidden;
-}
-
-.product-img {
-  width: 100%;
-  height: 100%;
 }
 
 .discount-badge {

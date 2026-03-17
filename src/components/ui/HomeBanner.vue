@@ -10,7 +10,7 @@
     >
       <swiper-item v-for="item in banners" :key="item.id">
         <view class="swiper-item">
-          <image :src="item.pic" mode="aspectFill" class="banner-img" />
+          <BaseImage :src="item.pic" mode="aspectFill" radius-preset="none" filter="brightness(0.9)" class="banner-img" />
           <view class="gradient-overlay"></view>
 
           <view class="content-wrapper">
@@ -47,6 +47,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import BaseImage from '@/components/base/BaseImage.vue'
 import BasePillButton from '@/components/base/BasePillButton.vue'
 import type { HomeBannerVO } from '@/api/home.types'
 
@@ -89,7 +90,6 @@ const onChange = (e: any) => {
 .banner-img {
   width: 100%;
   height: 100%;
-  filter: brightness(0.9);
 }
 
 .gradient-overlay {

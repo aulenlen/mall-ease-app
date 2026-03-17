@@ -70,9 +70,14 @@
                   </view>
                 </BasePressable>
 
-                <view class="img-box" @click="openDetail(item)">
-                  <image :src="item.pic" class="img" mode="aspectFill" />
-                </view>
+                <BaseImage
+                  :src="item.pic"
+                  mode="aspectFill"
+                  radius-preset="thumb"
+                  blend-mode="multiply"
+                  class="img-box"
+                  @click="openDetail(item)"
+                />
 
                 <view class="info" @click="openDetail(item)">
                   <text class="name">{{ item.name }}</text>
@@ -176,6 +181,7 @@ import { useUserStore } from '@/stores/user'
 import BaseActionBar from '@/components/base/BaseActionBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
+import BaseImage from '@/components/base/BaseImage.vue'
 import BasePagingView from '@/components/base/BasePagingView.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -903,16 +909,8 @@ const handleCheckout = () => {
 .img-box {
   width: 140rpx;
   height: 168rpx;
-  border-radius: var(--app-radius-sm);
   background: $theme-gray-100;
-  overflow: hidden;
   flex-shrink: 0;
-}
-
-.img {
-  width: 100%;
-  height: 100%;
-  mix-blend-mode: multiply;
 }
 
 .info {
