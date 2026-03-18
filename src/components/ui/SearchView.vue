@@ -366,105 +366,63 @@
 
         <!-- 单列列表视图 -->
         <view v-if="filteredProducts.length && viewMode === 'list'" class="result-list">
-          <BasePressable
+          <ProductItem
             v-for="product in filteredProducts"
             :key="product.spuId"
-            class="result-item"
-            :pressed-scale="1"
-            radius="var(--app-radius-md)"
-            pressed-bg-color="var(--app-press-bg-soft)"
+            :product="product"
+            layout="list"
+            :highlight-parts="highlightName(product.name)"
+            :original-price="product.minPrice < 500 ? (product.minPrice * 1.2).toFixed(0) : ''"
             @click="selectProduct(product)"
           >
-            <BaseImage :src="product.pic" mode="aspectFill" radius-preset="thumb" class="item-image-wrapper">
-              <view v-if="product.spuId % 3 === 0" class="item-tag hot">热销</view>
-            </BaseImage>
-            <view class="product-info">
-              <view class="info-header">
-                <text class="category-tag">{{ product.categoryName || '精选' }}</text>
-                <BaseIconButton
-                  size="40rpx"
-                  radius="var(--app-radius-pill)"
-                  bg-color="transparent"
-                  active-bg-color="var(--app-press-bg-strong)"
-                  @click.stop="toggleFavorite(product)"
-                >
-                  <AppIcon name="heart" :size="14" :color="isFavorite(product.spuId) ? '#ef4444' : '#999'" />
-                </BaseIconButton>
-              </view>
-              <text class="product-name">
-                <template v-for="(part, idx) in highlightName(product.name)" :key="idx">
-                  <text :class="{ highlight: part.isMatch }">{{ part.text }}</text>
-                </template>
-              </text>
-              <view class="product-bottom">
-                 <view class="price-row">
-                    <text class="currency">￥</text>
-                    <text class="price">{{ product.minPrice }}</text>
-                    <text class="original-price" v-if="product.minPrice < 500">￥{{ (product.minPrice * 1.2).toFixed(0) }}</text>
-                 </view>
-                  <BaseIconButton
-                    size="56rpx"
-                    radius="var(--app-radius-pill)"
-                    bg-color="#000"
-                    active-bg-color="#111"
-                    :pressed-scale="0.95"
-                    @click.stop="quickAddToCart(product)"
-                  >
-                     <AppIcon name="shopping-bag" :size="14" color="#fff" />
-                  </BaseIconButton>
-              </view>
-            </view>
-          </BasePressable>
+            <template #image-badges>
+              <view v-if="product.spuId % 3 === 0" class="search-card-badge">热销</view>
+            </template>
+            <template #footer-action>
+              <BaseIconButton
+                size="56rpx"
+                radius="var(--app-radius-pill)"
+                bg-color="#000"
+                active-bg-color="#111"
+                :pressed-scale="0.95"
+                @click.stop="quickAddToCart(product)"
+              >
+                <AppIcon name="shopping-bag" :size="14" color="#fff" />
+              </BaseIconButton>
+            </template>
+          </ProductItem>
         </view>
 
         <!-- 双列网格视图 -->
         <view v-if="filteredProducts.length && viewMode === 'grid'" class="result-grid">
-          <BasePressable
+          <ProductItem
             v-for="product in filteredProducts"
             :key="product.spuId"
-            class="grid-item"
-            :pressed-scale="0.98"
+            :product="product"
+            layout="grid"
             @click="selectProduct(product)"
           >
-            <BaseImage :src="product.pic" mode="aspectFill" radius-preset="none" class="grid-image-wrapper">
-              <!-- 左上角标签 Mock -->
-              <view v-if="product.spuId % 3 === 0" class="tag-badge hot">热销</view>
-              <view v-if="product._matchType === 'spec'" class="tag-badge match">规格匹配</view>
-              
-              <!-- 右上角收藏 -->
-              <BaseIconButton
-                class="grid-like"
-                size="56rpx"
-                radius="var(--app-radius-pill)"
-                bg-color="rgba(255, 255, 255, 0.9)"
-                active-bg-color="rgba(255, 255, 255, 1)"
-                :pressed-scale="0.95"
-                @click.stop="toggleFavorite(product)"
+            <template #image-badges>
+              <view
+                v-if="product.spuId % 3 === 0 || product._matchType === 'spec'"
+                class="search-card-badge-stack"
               >
-                <AppIcon name="heart" :size="14" :color="isFavorite(product.spuId) ? '#ef4444' : '#333'" />
+                <view v-if="product.spuId % 3 === 0" class="search-card-badge">热销</view>
+                <view v-if="product._matchType === 'spec'" class="search-card-badge search-card-badge--match">规格匹配</view>
+              </view>
+            </template>
+            <template #footer-action>
+              <BaseIconButton
+                size="48rpx"
+                radius="var(--app-radius-pill)"
+                bg-color="#000"
+                active-bg-color="#111"
+                @click.stop="quickAddToCart(product)"
+              >
+                <AppIcon name="plus" :size="14" color="#fff" />
               </BaseIconButton>
-            </BaseImage>
-            <view class="grid-info">
-              <view class="brand-row">
-                 <text class="brand-name">{{ product.brandName || '自营' }}</text>
-                 <text class="grid-category">{{ product.categoryName || '精选' }}</text>
-              </view>
-              <text class="grid-name">{{ product.name }}</text>
-              <view class="grid-bottom">
-                 <text class="grid-price">￥{{ product.minPrice }}</text>
-                  <BaseIconButton
-                    class="grid-add"
-                    size="48rpx"
-                    radius="var(--app-radius-pill)"
-                    bg-color="#000"
-                    active-bg-color="#111"
-                    @click.stop="quickAddToCart(product)"
-                  >
-                   <AppIcon name="plus" :size="14" color="#fff" />
-                  </BaseIconButton>
-              </view>
-            </view>
-          </BasePressable>
+            </template>
+          </ProductItem>
         </view>
 
       </view>
@@ -515,11 +473,9 @@
 import { ref, computed, watch, nextTick } from 'vue'
 import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
 import { toast, toastSuccess } from '@/utils/feedback'
-import { checkLogin } from '@/utils/auth'
 import { UI_Z_INDEX } from '@/utils/ui'
 import { useCartStore } from '@/stores/cart'
 import AppIcon from './AppIcon.vue'
-import BaseImage from '@/components/base/BaseImage.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseChip from '@/components/base/BaseChip.vue'
@@ -528,7 +484,7 @@ import BaseSheet from '@/components/base/BaseSheet.vue'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import BasePillButton from '@/components/base/BasePillButton.vue'
 import BaseTextButton from '@/components/base/BaseTextButton.vue'
-import BasePressable from '@/components/base/BasePressable.vue'
+import ProductItem from '@/components/ui/ProductItem.vue'
 import { searchProducts, getHotSearches } from '@/api/search'
 import { convertHomeRecommendToSearchProduct } from '@/api/search.mapper'
 import type { SearchProductVO, ActiveFilters, SearchRequest, SearchFilterVO } from '@/api/search.types'
@@ -598,25 +554,6 @@ const DEFAULT_RECOMMEND_LIMIT = 10
 const viewMode = ref<'list' | 'grid'>('grid')
 
 const cart = useCartStore()
-
-const favoriteSpuIds = ref<Set<number>>(new Set())
-const isFavorite = (spuId: number) => favoriteSpuIds.value.has(Number(spuId))
-
-const toggleFavorite = (product: SearchProductVO) => {
-  if (!checkLogin()) return
-  const spuId = Number(product.spuId)
-  if (!spuId) return
-
-  const next = new Set(favoriteSpuIds.value)
-  if (next.has(spuId)) {
-    next.delete(spuId)
-    toast('已取消收藏')
-  } else {
-    next.add(spuId)
-    toastSuccess('已收藏')
-  }
-  favoriteSpuIds.value = next
-}
 
 const quickAddToCart = (product: SearchProductVO) => {
   const spuId = Number(product.spuId)
@@ -1467,118 +1404,27 @@ watch(() => props.visible, async (val) => {
 .result-list {
   display: flex;
   flex-direction: column;
-  gap: 32rpx;
-  padding: 0 32rpx 32rpx;
+  padding: 0 32rpx 40rpx;
 }
 
-.result-item {
-  display: flex;
-  gap: 24rpx;
-  padding-bottom: 32rpx;
-  border-bottom: 1rpx solid var(--app-field-bg);
-
-  &:last-child {
-    border-bottom: none;
-  }
-}
-
-.item-image-wrapper {
-  position: relative;
-  width: 200rpx;
-  height: 200rpx;
-  overflow: hidden;
-  background: var(--app-field-bg);
-  flex-shrink: 0;
-}
-
-.item-tag {
-  position: absolute;
-  top: 12rpx;
-  left: 12rpx;
-  font-size: 20rpx;
-  padding: 4rpx 12rpx;
-  background: #000;
-  color: #fff;
-  border-radius: var(--app-radius-xxs);
-  
-  &.hot {
-    background: #000;
-  }
-}
-
-.product-info {
-  flex: 1;
+.search-card-badge-stack {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  padding: 8rpx 0;
+  gap: 8rpx;
 }
 
-.info-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-}
-
-.category-tag {
+.search-card-badge {
+  align-self: flex-start;
+  padding: 4rpx 12rpx;
+  border-radius: var(--app-radius-xxs);
+  background: #000;
+  color: #fff;
   font-size: 20rpx;
-  color: $app-text-muted;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  line-height: 1.2;
 }
 
-.product-name {
-  font-size: 28rpx;
-  font-weight: 700;
-  color: #1a1a1a;
-  line-height: 1.4;
-  margin: 8rpx 0 auto;
-  
-  // line-clamp
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-
-  .highlight {
-    color: #000;
-    text-decoration: underline;
-    text-decoration-thickness: 4rpx;
-    text-underline-offset: 4rpx;
-  }
-}
-
-.product-bottom {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 16rpx;
-}
-
-.price-row {
-  display: flex;
-  align-items: baseline;
-  gap: 4rpx;
-}
-
-.currency {
-  font-size: 24rpx;
-  font-weight: 700;
-  color: #1a1a1a;
-}
-
-.price {
-  font-size: 32rpx;
-  font-weight: 700;
-  @include app-price-text;
-}
-
-.original-price {
-  font-size: 22rpx;
-  color: #ccc;
-  text-decoration: line-through;
-  margin-left: 8rpx;
+.search-card-badge--match {
+  background: rgba(17, 24, 39, 0.72);
 }
 
 // 空状态
@@ -1781,89 +1627,12 @@ watch(() => props.visible, async (val) => {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  padding: 0 32rpx 32rpx;
-  gap: 20rpx 0;
+  padding: 0 32rpx 40rpx;
+  gap: 24rpx 0;
 }
 
-.grid-item {
-  // 固定两列，每列略小于50%留出间距
+.result-grid > .product-item {
   width: 48%;
-  background: $app-surface;
-  border-radius: var(--app-media-radius-thumb);
-  overflow: hidden;
-}
-
-.grid-image-wrapper {
-  position: relative;
-  width: 100%;
-  // 使用 padding-bottom 实现正方形，兼容性更好
-  padding-bottom: 100%;
-  background: var(--app-field-bg);
-  overflow: hidden;
-}
-
-.grid-like {
-  position: absolute;
-  top: 12rpx;
-  right: 12rpx;
-}
-
-.grid-badge {
-  position: absolute;
-  top: 12rpx;
-  left: 12rpx;
-  font-size: 18rpx;
-  padding: 4rpx 12rpx;
-  background: rgba(0, 0, 0, 0.6);
-  color: #fff;
-  border-radius: var(--app-radius-xxs);
-  backdrop-filter: blur(4px);
-}
-
-.grid-info {
-  padding: 16rpx 12rpx 20rpx;
-  display: flex;
-  flex-direction: column;
-  gap: 6rpx;
-}
-
-.grid-name {
-  font-size: 26rpx;
-  font-weight: 600;
-  color: #1a1a1a;
-  line-height: 1.3;
-  // 限制两行显示
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.grid-category {
-  font-size: 20rpx;
-  color: $app-text-muted;
-}
-
-.grid-price {
-  font-size: 28rpx;
-  font-weight: 700;
-  color: #1a1a1a;
-  @include app-price-text;
-  margin-top: 4rpx;
-}
-
-// 颜色筛选网格
-.grid-bottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12rpx;
-}
-
-.grid-add {
-  flex-shrink: 0;
 }
 
 .color-grid {

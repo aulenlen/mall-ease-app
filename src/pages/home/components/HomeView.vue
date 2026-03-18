@@ -27,18 +27,32 @@
 
     <view class="collection-header">
       <text class="collection-title">精选推荐</text>
-      <BaseIconButton size="36px" radius="var(--app-radius-pill)" @click="toggleViewMode">
+      <BaseIconButton size="64rpx" radius="var(--app-radius-pill)" @click="toggleViewMode">
         <AppIcon :name="viewMode === 'grid' ? 'layout-grid' : 'list'" :size="20" :strokeWidth="1.5" />
       </BaseIconButton>
     </view>
 
     <view class="product-grid" :class="{ 'single-column': viewMode === 'list' }">
       <ProductItem
-        v-for="(item, index) in dataList"
-        :key="index"
+        v-for="item in dataList"
+        :key="item.spuId"
         :product="item"
+        :layout="viewMode"
         @click="onProductClick(item)"
-      />
+      >
+        <template #footer-action>
+          <BaseIconButton
+            :size="viewMode === 'list' ? '56rpx' : '48rpx'"
+            radius="var(--app-radius-pill)"
+            bg-color="#000"
+            active-bg-color="#111"
+            :pressed-scale="0.95"
+            @click.stop="quickAddToCart(item)"
+          >
+            <AppIcon :name="viewMode === 'list' ? 'shopping-bag' : 'plus'" :size="14" color="#fff" />
+          </BaseIconButton>
+        </template>
+      </ProductItem>
     </view>
   </BasePagingView>
 
@@ -121,6 +135,13 @@ const flashEndTime = computed(() => {
 
 const toggleViewMode = () => {
   viewMode.value = viewMode.value === 'grid' ? 'list' : 'grid'
+}
+
+const quickAddToCart = (product: HomeRecommendVO) => {
+  const spuId = Number(product.spuId)
+  if (!spuId) return
+  cart.addFromProductCard(product, 1)
+  toastSuccess('已加入购物车')
 }
 
 const loadHomeData = async () => {
@@ -211,27 +232,31 @@ defineExpose({ openProductDetail, getHomeRecommendProducts })
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 24px 20px 16px;
-  background-color: $app-surface;
+  padding: 32rpx 32rpx 24rpx;
+  background: $app-surface;
 }
 
 .collection-title {
-  font-family: $theme-font-sans;
-  font-size: 22px;
-  font-style: normal;
-  font-weight: 500;
-  color: $theme-black;
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #333;
 }
 
 .product-grid {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 16px;
-  padding: 0 20px 24px;
+  gap: 24rpx 0;
+  padding: 0 32rpx 40rpx;
 
   > .product-item {
-    width: calc(50% - 8px);
+    width: 48%;
+  }
+
+  &.single-column {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
   }
 
   &.single-column > .product-item {
