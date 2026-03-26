@@ -35,7 +35,12 @@
           </view>
           <view class="price-block">
             <text class="product-price">￥{{ priceText }}</text>
-            <text v-if="originalPriceText" class="product-price-origin">￥{{ originalPriceText }}</text>
+            <text
+              class="product-price-origin"
+              :class="{ 'product-price-origin--placeholder': !originalPriceText }"
+            >
+              {{ originalPriceText ? `￥${originalPriceText}` : '￥0.00' }}
+            </text>
           </view>
         </view>
 
@@ -46,57 +51,28 @@
           <text class="rating-text">{{ ratingText }}</text>
         </view>
 
-        <view v-if="typeof product.totalStock === 'number'" class="stock-row">
+        <view v-if="stockText" class="stock-row">
           <text class="stock-label">库存</text>
-          <text class="stock-value">{{ product.totalStock }}</text>
+          <text class="stock-value">{{ stockText }}</text>
         </view>
 
         <text class="product-desc">{{ product.description }}</text>
 
-        <view v-if="hasSpecs" class="divider" />
+        <view v-if="showSkuEntry" class="divider" />
 
-        <view v-if="hasSpecs" class="spec-section">
-          <view v-if="product.specs.length" class="spec-group">
-            <view class="spec-head">
-              <text class="spec-label">颜色</text>
-              <text class="spec-value">{{ selectedSpecName }}</text>
-            </view>
-            <view class="color-options">
-              <BaseIconButton
-                v-for="(spec, idx) in product.specs"
-                :key="`${spec.name}-${idx}`"
-                class="color-btn"
-                :class="{ active: selectedSpec === idx }"
-                size="64rpx"
-                radius="var(--app-radius-pill)"
-                bg-color="transparent"
-                active-bg-color="transparent"
-                :pressed-scale="0.95"
-                @click="selectedSpec = idx"
-              >
-                <view class="color-inner" :style="getColorStyle(spec.colorHex)" />
-              </BaseIconButton>
-            </view>
+        <BasePressable
+          v-if="showSkuEntry"
+          class="sku-entry"
+          :pressed-scale="1"
+          pressed-bg-color="var(--app-press-bg-soft)"
+          @click="openSkuSheet"
+        >
+          <view class="sku-entry__meta">
+            <text class="sku-entry__label">已选</text>
+            <text class="sku-entry__value">{{ selectedSummaryText }}</text>
           </view>
-
-          <view v-if="product.sizes.length" class="spec-group">
-            <view class="spec-head">
-              <text class="spec-label">尺码</text>
-              <text class="spec-value">{{ selectedSizeName }}</text>
-            </view>
-            <view class="size-options">
-              <BaseChip
-                v-for="(size, idx) in product.sizes"
-                :key="`${size}-${idx}`"
-                variant="outline"
-                :selected="selectedSize === idx"
-                @click="selectedSize = idx"
-              >
-                {{ size }}
-              </BaseChip>
-            </view>
-          </view>
-        </view>
+          <AppIcon name="chevron-right" :size="16" color="#9ca3af" />
+        </BasePressable>
 
         <view class="divider" />
 
@@ -220,11 +196,124 @@
         variant="primary"
         :custom-style="{ flex: '1', height: '84rpx', borderRadius: '42rpx' }"
         :label-style="{ fontSize: '24rpx', letterSpacing: '0.04em' }"
-        @click="handleAddToCart"
+        @click="handlePrimaryAction"
       >
         加入购物车
       </BaseButton>
     </BaseActionBar>
+
+    <BaseSheet
+      v-model:open="skuSheetOpen"
+      placement="bottom"
+      :max-height-ratio="0.82"
+      :show-close="false"
+    >
+      <view class="sku-sheet">
+        <view class="sku-sheet__head">
+          <BaseImage
+            class="sku-sheet__image"
+            :src="currentDisplayImage"
+            mode="aspectFill"
+            radius-preset="thumb"
+          />
+
+          <view class="sku-sheet__summary">
+            <text class="sku-sheet__price">￥{{ priceText }}</text>
+            <text
+              class="sku-sheet__origin"
+              :class="{ 'sku-sheet__origin--placeholder': !originalPriceText }"
+            >
+              {{ originalPriceText ? `￥${originalPriceText}` : '￥0.00' }}
+            </text>
+            <text class="sku-sheet__selected">已选：{{ selectedSummaryText }}</text>
+            <text v-if="stockText" class="sku-sheet__stock">库存：{{ stockText }}</text>
+          </view>
+
+        </view>
+
+        <view v-if="hasColorOptions" class="spec-group spec-group--sheet">
+          <view class="spec-head">
+            <text class="spec-label">颜色</text>
+          </view>
+          <view class="color-options">
+            <BaseChip
+              v-for="(spec, idx) in product.specs"
+              :key="`${spec.name}-${idx}`"
+              class="sku-option-chip"
+              size="sm"
+              variant="outline"
+              :selected="selectedSpec === idx"
+              @click="selectedSpec = idx"
+            >
+              {{ spec.name }}
+            </BaseChip>
+          </view>
+        </view>
+
+        <view v-if="hasSizeOptions" class="spec-group spec-group--sheet">
+          <view class="spec-head">
+            <text class="spec-label">尺码</text>
+          </view>
+          <view class="size-options">
+            <BaseChip
+              v-for="(size, idx) in product.sizes"
+              :key="`${size}-${idx}`"
+              class="sku-option-chip"
+              size="sm"
+              variant="outline"
+              :selected="selectedSize === idx"
+              @click="selectedSize = idx"
+            >
+              {{ size }}
+            </BaseChip>
+          </view>
+        </view>
+
+        <view class="spec-group spec-group--sheet">
+          <view class="spec-head">
+            <text class="spec-label">数量</text>
+          </view>
+          <view class="qty-stepper">
+            <BaseIconButton
+              class="qty-btn"
+              size="64rpx"
+              radius="var(--app-radius-sm)"
+              bg-color="var(--app-field-bg)"
+              active-bg-color="var(--app-press-bg-soft)"
+              :disabled="purchaseQty <= 1"
+              @click="decreaseQty"
+            >
+              <AppIcon name="minus" :size="16" color="#4b5563" />
+            </BaseIconButton>
+            <text class="qty-value">{{ purchaseQty }}</text>
+            <BaseIconButton
+              class="qty-btn"
+              size="64rpx"
+              radius="var(--app-radius-sm)"
+              bg-color="var(--app-field-bg)"
+              active-bg-color="var(--app-press-bg-soft)"
+              :disabled="purchaseQty >= maxPurchaseQty"
+              @click="increaseQty"
+            >
+              <AppIcon name="plus" :size="16" color="#4b5563" />
+            </BaseIconButton>
+          </view>
+        </view>
+      </view>
+
+      <template #footer>
+        <view class="sku-sheet__footer">
+          <BaseButton
+            variant="primary"
+            :custom-style="{ width: '100%', height: '88rpx', borderRadius: '44rpx' }"
+            :label-style="{ fontSize: '26rpx', fontWeight: '700' }"
+            @click="confirmAddToCart"
+          >
+            加入购物车
+          </BaseButton>
+        </view>
+      </template>
+    </BaseSheet>
 
     <view
       v-if="isEdgeTracking"
@@ -245,9 +334,12 @@ import BaseActionBar from '@/components/base/BaseActionBar.vue'
 import BaseChip from '@/components/base/BaseChip.vue'
 import BaseImage from '@/components/base/BaseImage.vue'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
+import BasePressable from '@/components/base/BasePressable.vue'
+import BaseSheet from '@/components/base/BaseSheet.vue'
 import BaseTextButton from '@/components/base/BaseTextButton.vue'
 import type { ProductDetail, RecommendProduct } from '@/api/product.types'
-import { isGradient } from '@/utils/color'
+import { findSkuBySelection, getSkuDisplayPrice, getSkuOptionGroups, getSkuOriginalPrice, getSkuStock } from '@/api/product.api'
+import { toast } from '@/utils/feedback'
 import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
 import { checkLogin } from '@/utils/auth'
 import { useCartStore } from '@/stores/cart'
@@ -273,23 +365,90 @@ const scrollTop = ref(0)
 const currentSlide = ref(0)
 const selectedSpec = ref(0)
 const selectedSize = ref(0)
+const purchaseQty = ref(1)
+const skuSheetOpen = ref(false)
 const activeAccordion = ref<string>('')
 
 const normalizedImages = computed(() => {
   const images = Array.isArray(props.product.images) ? props.product.images.filter(Boolean) : []
   return images.length ? images : ['']
 })
+const skuList = computed(() => props.product.skuList ?? [])
+const skuOptionGroups = computed(() => getSkuOptionGroups(skuList.value))
+const hasColorOptions = computed(() => !!skuOptionGroups.value.colorGroup && props.product.specs.length > 0)
+const hasSizeOptions = computed(() => !!skuOptionGroups.value.sizeGroup && props.product.sizes.length > 0)
 const selectedSpecName = computed(() => props.product.specs[selectedSpec.value]?.name || '默认')
 const selectedSizeName = computed(() => props.product.sizes[selectedSize.value] || '均码')
 const recommendProducts = computed(() => props.recommendProducts || [])
-const hasSpecs = computed(() => props.product.specs.length > 0 || props.product.sizes.length > 0)
+const showSkuEntry = computed(() => hasColorOptions.value || hasSizeOptions.value || skuList.value.length > 0)
 const paramsEntries = computed(() =>
   Object.entries(props.product.params || {}).filter(([key, value]) => String(key || '').trim() && String(value || '').trim())
 )
-const priceText = computed(() => formatPrice(props.product.price))
+const currentSku = computed(() => {
+  if (!skuList.value.length) return undefined
+
+  return findSkuBySelection(skuList.value, {
+    spec: skuOptionGroups.value.colorGroup ? selectedSpecName.value : undefined,
+    size: skuOptionGroups.value.sizeGroup ? selectedSizeName.value : undefined
+  })
+})
+const currentPrice = computed(() => getSkuDisplayPrice(currentSku.value))
+const currentDisplayImage = computed(() => currentSku.value?.basic?.pic || normalizedImages.value[0] || '')
+const currentStockCount = computed(() => {
+  const skuStock = getSkuStock(currentSku.value)
+  if (typeof skuStock === 'number') return skuStock
+
+  const totalStock = Number(props.product.totalStock)
+  if (Number.isFinite(totalStock) && totalStock >= 0) return Math.floor(totalStock)
+
+  return undefined
+})
+const isOutOfStock = computed(() => typeof currentStockCount.value === 'number' && currentStockCount.value <= 0)
+const maxPurchaseQty = computed(() => {
+  if (typeof currentStockCount.value === 'number') {
+    if (currentStockCount.value <= 0) return 1
+    return currentStockCount.value
+  }
+  return 99
+})
+const stockText = computed(() => {
+  if (typeof currentStockCount.value !== 'number') return ''
+  return String(currentStockCount.value)
+})
+const selectedSummaryText = computed(() => {
+  const parts: string[] = []
+  if (hasColorOptions.value) parts.push(selectedSpecName.value)
+  if (hasSizeOptions.value) parts.push(selectedSizeName.value)
+  parts.push(`${purchaseQty.value}件`)
+  return parts.join(' / ')
+})
+const priceText = computed(() => {
+  if (typeof currentPrice.value === 'number') {
+    return formatPrice(currentPrice.value)
+  }
+
+  const minPrice = Number(props.product.minPrice)
+  const maxPrice = Number(props.product.maxPrice)
+  if (skuList.value.length && Number.isFinite(minPrice) && Number.isFinite(maxPrice) && maxPrice > minPrice) {
+    return `${formatPrice(minPrice)} ~ ${formatPrice(maxPrice)}`
+  }
+
+  return formatPrice(Number(props.product.price ?? 0))
+})
 const originalPriceText = computed(() => {
+  if (currentSku.value) {
+    const originalPrice = getSkuOriginalPrice(currentSku.value)
+    if (typeof currentPrice.value !== 'number' || typeof originalPrice !== 'number' || originalPrice <= currentPrice.value) {
+      return ''
+    }
+    return formatPrice(originalPrice)
+  }
+
+  if (skuList.value.length) return ''
+
   const value = Number(props.product.originalPrice)
-  if (!Number.isFinite(value) || value <= Number(props.product.price || 0)) return ''
+  const current = Number(props.product.price || 0)
+  if (!Number.isFinite(value) || value <= current) return ''
   return formatPrice(value)
 })
 const ratingText = computed(() => `${props.product.rating} 分 · ${props.product.reviewCount} 条评价`)
@@ -366,23 +525,60 @@ const handleAccordionClose = (activeNames: string | any[]) => {
   activeAccordion.value = ''
 }
 
-const getColorStyle = (colorHex: string) => {
-  if (isGradient(colorHex)) return { background: colorHex }
-  return { backgroundColor: colorHex }
-}
-
 const toggleFavorite = () => {
   if (!checkLogin()) return
   isFavorite.value = !isFavorite.value
 }
 
-const handleAddToCart = () => {
+const openSkuSheet = () => {
+  if (!showSkuEntry.value) return
+  skuSheetOpen.value = true
+}
+
+const closeSkuSheet = () => {
+  skuSheetOpen.value = false
+}
+
+const decreaseQty = () => {
+  purchaseQty.value = Math.max(1, purchaseQty.value - 1)
+}
+
+const increaseQty = () => {
+  purchaseQty.value = Math.min(maxPurchaseQty.value, purchaseQty.value + 1)
+}
+
+const emitAddToCart = () => {
   emit('addToCart', {
     product: props.product,
     spec: selectedSpecName.value,
     size: selectedSizeName.value,
-    qty: 1
+    qty: purchaseQty.value
   })
+}
+
+const confirmAddToCart = () => {
+  if (isOutOfStock.value) {
+    toast('当前规格已售罄')
+    return
+  }
+  emitAddToCart()
+  closeSkuSheet()
+}
+
+const handlePrimaryAction = () => {
+  if (!showSkuEntry.value && isOutOfStock.value) {
+    toast('当前商品已售罄')
+    return
+  }
+  if (!skuList.value.length) {
+    toast('规格加载中')
+    return
+  }
+  if (showSkuEntry.value) {
+    openSkuSheet()
+    return
+  }
+  emitAddToCart()
 }
 
 const goToCart = () => {
@@ -399,6 +595,8 @@ watch(
     currentSlide.value = 0
     selectedSpec.value = 0
     selectedSize.value = 0
+    purchaseQty.value = 1
+    skuSheetOpen.value = false
     activeAccordion.value = ''
     await nextTick()
     requestAnimationFrame(() => {
@@ -406,6 +604,13 @@ watch(
     })
   }
 )
+
+watch(maxPurchaseQty, (nextQty) => {
+  if (!Number.isFinite(nextQty) || nextQty < 1) return
+  if (purchaseQty.value > nextQty) {
+    purchaseQty.value = nextQty
+  }
+})
 </script>
 
 <style lang="scss" scoped>
@@ -517,6 +722,10 @@ watch(
   text-decoration: line-through;
 }
 
+.product-price-origin--placeholder {
+  visibility: hidden;
+}
+
 .meta-row {
   display: flex;
   align-items: center;
@@ -561,16 +770,46 @@ watch(
   margin: 28rpx 0;
 }
 
-.spec-section {
+.sku-entry {
   display: flex;
-  flex-direction: column;
-  gap: 28rpx;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+  padding: 8rpx 0;
+}
+
+.sku-entry__meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.sku-entry__label {
+  font-size: 22rpx;
+  font-weight: 600;
+  color: $theme-gray-900;
+}
+
+.sku-entry__value {
+  flex: 1;
+  min-width: 0;
+  font-size: 20rpx;
+  color: $theme-gray-500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .spec-group {
   display: flex;
   flex-direction: column;
   gap: 16rpx;
+}
+
+.spec-group--sheet + .spec-group--sheet {
+  margin-top: 32rpx;
 }
 
 .spec-head {
@@ -586,35 +825,114 @@ watch(
   color: $theme-gray-900;
 }
 
-.spec-value {
-  font-size: 20rpx;
-  color: $theme-gray-500;
-}
-
 .color-options {
   display: flex;
-  gap: 24rpx;
-}
-
-.color-btn {
-  transition: box-shadow 0.16s ease;
-
-  &.active {
-    box-shadow: 0 0 0 4rpx #fff, 0 0 0 6rpx #111827;
-  }
-}
-
-.color-inner {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  border: 1rpx solid $theme-gray-200;
+  flex-wrap: wrap;
+  gap: 16rpx;
 }
 
 .size-options {
   display: flex;
   flex-wrap: wrap;
   gap: 16rpx;
+}
+
+.sku-sheet {
+  display: flex;
+  flex-direction: column;
+  padding: 0 12rpx;
+}
+
+.sku-sheet__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 24rpx;
+  margin-bottom: 36rpx;
+}
+
+.sku-sheet__image {
+  width: 160rpx;
+  height: 160rpx;
+  flex-shrink: 0;
+  background: var(--app-field-bg);
+}
+
+.sku-sheet__summary {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10rpx;
+  min-height: 160rpx;
+  padding: 4rpx 0;
+}
+
+.sku-sheet__price {
+  @include app-price-text;
+  font-size: 40rpx;
+  line-height: 1;
+  font-weight: 700;
+  color: $theme-gray-900;
+}
+
+.sku-sheet__origin {
+  @include app-price-text;
+  font-size: 20rpx;
+  line-height: 1.1;
+  color: $theme-gray-400;
+  text-decoration: line-through;
+}
+
+.sku-sheet__origin--placeholder {
+  visibility: hidden;
+}
+
+.sku-sheet__selected,
+.sku-sheet__stock {
+  font-size: 20rpx;
+  line-height: 1.35;
+  color: $theme-gray-500;
+}
+
+.sku-sheet__footer {
+  padding: 0 12rpx;
+}
+
+.sku-option-chip {
+  flex: 0 0 auto;
+}
+
+.sku-option-chip:deep(.u-tag) {
+  min-width: 124rpx;
+  justify-content: center;
+  padding: 8rpx 22rpx !important;
+  border-radius: var(--app-radius-sm) !important;
+}
+
+.sku-option-chip:deep(.base-chip__text) {
+  font-size: 20rpx;
+}
+
+.qty-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 0 6rpx;
+}
+
+.qty-btn {
+  flex-shrink: 0;
+}
+
+.qty-value {
+  min-width: 56rpx;
+  padding: 0 8rpx;
+  text-align: center;
+  line-height: 1.2;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: $theme-gray-900;
 }
 
 .accordion-section :deep(.u-cell__body) {

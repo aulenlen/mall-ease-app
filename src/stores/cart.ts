@@ -1,6 +1,6 @@
 import { computed, reactive, ref } from 'vue'
 import type { ProductDetail } from '@/api/product.types'
-import { extractSpecOptions, findMatchingSku } from '@/api/product.api'
+import { findSkuBySelection, getSkuDisplayPrice } from '@/api/product.api'
 import * as cartApi from '@/api/cart.api'
 import type { CartItemVO } from '@/api/cart.types'
 
@@ -368,25 +368,13 @@ const addFromProductDetail = (payload: { product: ProductDetail; spec: string; s
 
   const skuList = payload.product?.skuList ?? []
   if (skuList.length) {
-    const groups = extractSpecOptions(skuList)
-    const colorGroup = groups.find(
-      (g) => g.name.includes('\u989c\u8272') || g.name.includes('\u8272') || g.name.toLowerCase().includes('color')
-    )
-    const sizeGroup = groups.find(
-      (g) =>
-        g.name.includes('\u5c3a\u5bf8') ||
-        g.name.includes('\u5c3a\u7801') ||
-        g.name.includes('\u89c4\u683c') ||
-        g.name.toLowerCase().includes('size')
-    )
-
-    const selected: Record<string, string> = {}
-    if (colorGroup?.name && specValue) selected[colorGroup.name] = specValue
-    if (sizeGroup?.name && sizeValue) selected[sizeGroup.name] = sizeValue
-
-    const matched = findMatchingSku(skuList, selected)
+    const matched = findSkuBySelection(skuList, {
+      spec: specValue,
+      size: sizeValue
+    })
     if (matched?.basic?.id) skuId = Number(matched.basic.id)
-    if (typeof matched?.price?.price === 'number') price = matched.price.price
+    const matchedPrice = getSkuDisplayPrice(matched)
+    if (typeof matchedPrice === 'number') price = matchedPrice
     if (matched?.basic?.pic) pic = matched.basic.pic
   }
 

@@ -5,8 +5,6 @@
     :topOffset="resolvedTopOffset"
     :top-offset-animated="false"
     :default-page-size="10"
-    :auto-show-back-to-top="true"
-    :back-to-top-style="{ bottom: 'calc(var(--app-tabbar-height) + 12px)' }"
     class="home-view"
     @query="queryList"
     @scroll="onScroll"

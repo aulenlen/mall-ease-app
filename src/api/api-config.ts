@@ -7,6 +7,8 @@
 export const API_SERVICES = {
     // BFF 聚合层
     APP: '/mall-ease-bff/bff',
+    // 商品详情聚合路由
+    DETAIL: '/mall-ease-detail',
     // 用户服务
     UMS: '/mall-ease-user/user',
     // 商品服务

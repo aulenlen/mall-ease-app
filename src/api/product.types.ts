@@ -7,6 +7,7 @@ export interface SkuBasicInfo {
   skuCode?: string
   attrValues?: string
   pic?: string
+  stock?: number
   enableStatus: number
 }
 
@@ -30,11 +31,13 @@ export interface SkuBenefitInfo {
 
 export interface SkuConfigInfo {
   lowStock?: number
+  stock?: number
 }
 
 export interface SkuInfo {
   basic: SkuBasicInfo
   price: SkuPriceInfo
+  stock?: number
   promotion?: SkuPromotionInfo
   benefit?: SkuBenefitInfo
   config?: SkuConfigInfo
