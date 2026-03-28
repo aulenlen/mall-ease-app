@@ -27,10 +27,10 @@
 import { computed } from 'vue'
 import BaseImage from '@/components/base/BaseImage.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
-import type { HomeEditorialVO } from '@/api/home.types'
+import type { HomeEditorialModel } from '@/api/home.mapper'
 
 const props = defineProps<{
-  editorial?: HomeEditorialVO
+  editorial?: HomeEditorialModel
 }>()
 
 defineEmits(['click'])

@@ -25,14 +25,14 @@
 </template>
 
 <script setup lang="ts">
-import type { HomeCategoryVO } from '@/api/home.types';
+import type { HomeCategoryModel } from '@/api/home.mapper';
 import { IconifyIcon } from '@/components/common';
 import BaseIconButton from '@/components/base/BaseIconButton.vue';
 import BasePressable from '@/components/base/BasePressable.vue';
 
 defineProps({
   categories: {
-    type: Array as () => HomeCategoryVO[],
+    type: Array as () => HomeCategoryModel[],
     default: () => []
   }
 });

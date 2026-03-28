@@ -2,14 +2,14 @@ import { computed, reactive, ref } from 'vue'
 import { getToken, removeToken, setToken } from '@/utils/request'
 import { login as apiLogin, register as apiRegister, logout as apiLogout } from '@/api/auth'
 import { getCurrentMember } from '@/api/user.api'
+import type { MemberProfileModel } from '@/api/user.mapper'
 import { useCartStore } from '@/stores/cart'
-import type { LoginCmd, MemberRegisterCmd } from '@/api/auth.types'
-import type { MemberVO } from '@/api/user.types'
+import type { MemberLoginReqVO, MemberRegisterReqVO } from '@/api/auth.types'
 import { onAuthExpired } from '@/utils/authEvents'
 
 interface UserState {
   token: string | null
-  userInfo: MemberVO | null
+  userInfo: MemberProfileModel | null
 }
 
 const state = reactive<UserState>({
@@ -39,7 +39,7 @@ onAuthExpired(() => {
 /**
  * 设置用户信息
  */
-const setUserInfo = (info: MemberVO) => {
+const setUserInfo = (info: MemberProfileModel) => {
   state.userInfo = info
   uni.setStorageSync('userInfo', info)
 }
@@ -51,9 +51,10 @@ const fetchUserInfo = async () => {
   if (!state.token) return null
   try {
     const res = await getCurrentMember()
-    if (res.data) {
-      setUserInfo(res.data)
-      return res.data
+    const userInfo = res.data
+    if (userInfo) {
+      setUserInfo(userInfo)
+      return userInfo
     }
   } catch {
     // 静默失败
@@ -64,7 +65,7 @@ const fetchUserInfo = async () => {
 /**
  * 登录
  */
-const login = async (data: LoginCmd) => {
+const login = async (data: MemberLoginReqVO) => {
   loading.value = true
   try {
     const res = await apiLogin(data)
@@ -91,7 +92,7 @@ const login = async (data: LoginCmd) => {
 /**
  * 注册（注册成功后自动登录）
  */
-const register = async (data: MemberRegisterCmd) => {
+const register = async (data: MemberRegisterReqVO) => {
   loading.value = true
   try {
     const res = await apiRegister(data)

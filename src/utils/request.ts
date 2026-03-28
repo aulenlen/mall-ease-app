@@ -47,7 +47,7 @@ interface RequestConfig {
 /**
  * 响应数据接口
  */
-interface ResponseData<T = any> {
+export interface ResponseData<T = any> {
     code: number
     message: string
     data: T

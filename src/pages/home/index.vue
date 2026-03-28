@@ -157,12 +157,12 @@ import { useCartStore } from '@/stores/cart';
 import { useUserStore } from '@/stores/user';
 import { useAuthOverlayStore } from '@/stores/authOverlay'
 import { buildUrl, checkLogin, replaceH5PageUrl } from '@/utils/auth';
-import type { HomeRecommendVO } from '@/api/home.types';
+import type { HomeRecommendModel } from '@/api/home.mapper';
 import type { AddressModel } from '@/api/address.mapper'
 
 // Refs
 type HomeViewExpose = InstanceType<typeof HomeView> & {
-  getHomeRecommendProducts?: () => HomeRecommendVO[]
+  getHomeRecommendProducts?: () => HomeRecommendModel[]
 }
 const homeViewRef = ref<HomeViewExpose | null>(null);
 
@@ -181,7 +181,7 @@ type CheckoutViewExpose = InstanceType<typeof CheckoutView> & {
 const checkoutViewRef = ref<CheckoutViewExpose | null>(null)
 const showOrders = ref(false)
 const showPayment = ref(false)
-const homeRecommendProducts = ref<HomeRecommendVO[]>([]);
+const homeRecommendProducts = ref<HomeRecommendModel[]>([]);
 
 type OrderListExpose = InstanceType<typeof OrderListView> & {
   reload?: () => void

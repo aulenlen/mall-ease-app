@@ -1,4 +1,4 @@
-import type { ProductDetail, ProductVO } from './product.types'
+import type { ProductDetail, ProductDetailRespVO } from './product.types'
 import { extractSpecOptions } from './product.api'
 import { getColorHex } from '@/utils/color'
 
@@ -35,7 +35,7 @@ export function createProductDetailPreview(preview: ProductPreview): ProductDeta
   }
 }
 
-export function convertToProductDetail(vo: ProductVO): ProductDetail {
+export function convertToProductDetail(vo: ProductDetailRespVO): ProductDetail {
   const { spuBasic, spuDetail, brand, category, skuList } = vo
 
   const specOptions = extractSpecOptions(skuList || [])
@@ -52,11 +52,12 @@ export function convertToProductDetail(vo: ProductVO): ProductDetail {
   }))
   const sizes = sizeSpec?.values || ['均码']
 
-  const firstSkuPrice = skuList?.[0]?.price?.price || 0
+  const firstSkuPrice = Number(skuList?.[0]?.price?.promotionPrice ?? skuList?.[0]?.price?.basePrice ?? 0)
   const minPrice = spuDetail?.minPrice ?? firstSkuPrice
   const maxPrice = spuDetail?.maxPrice ?? firstSkuPrice
   const totalSale = spuDetail?.totalSale ?? 0
-  const totalStock = spuDetail?.totalStock
+  const totalStock = spuDetail?.inStock === false ? 0 : undefined
+  const originalPrice = Number(skuList?.[0]?.price?.compareAtPrice)
 
   const params: Record<string, string> = {
     品牌: brand?.name || '自营',
@@ -84,7 +85,7 @@ export function convertToProductDetail(vo: ProductVO): ProductDetail {
     id: spuBasic?.id || 0,
     name: spuBasic?.name || '',
     price: minPrice,
-    originalPrice: skuList?.[0]?.price?.originalPrice,
+    originalPrice: Number.isFinite(originalPrice) ? originalPrice : undefined,
     images: spuBasic?.albumPicList?.length ? spuBasic.albumPicList : [spuBasic?.pic || ''],
     description: spuBasic?.description || spuBasic?.subTitle || '精选好物，兼顾舒适和日常搭配。',
     categoryName: category?.name || '精选商品',

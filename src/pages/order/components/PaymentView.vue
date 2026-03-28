@@ -104,9 +104,9 @@ import {
   ORDER_STATUS,
   ORDER_STATUS_TEXT,
   PAYMENT_BOOTSTRAP_STORAGE_KEY,
-  type OrderStatus,
-  type PaymentPageBootstrap
+  type OrderStatus
 } from '@/api/order.types'
+import type { PaymentPageBootstrap } from '@/api/order.mapper'
 import { PAY_CHANNEL, PAYMENT_STATUS, type PayChannel, type PaymentStatus } from '@/api/payment.types'
 import { PAYMENT_SUCCESS_POLICY } from '@/pages/order/payment.config'
 import { buildUrl, navigateBackOrReLaunch } from '@/utils/auth'

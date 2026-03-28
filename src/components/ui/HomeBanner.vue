@@ -49,11 +49,11 @@
 import { ref } from 'vue'
 import BaseImage from '@/components/base/BaseImage.vue'
 import BasePillButton from '@/components/base/BasePillButton.vue'
-import type { HomeBannerVO } from '@/api/home.types'
+import type { HomeBannerModel } from '@/api/home.mapper'
 
 defineProps({
   banners: {
-    type: Array as () => HomeBannerVO[],
+    type: Array as () => HomeBannerModel[],
     default: () => []
   }
 })

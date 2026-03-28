@@ -67,8 +67,6 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { HomeRecommendVO } from '@/api/home.types'
-import type { SearchProductVO } from '@/api/search.types'
 import BaseImage from '@/components/base/BaseImage.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 
@@ -77,8 +75,14 @@ interface HighlightPart {
   isMatch: boolean
 }
 
-type ProductCardItem = Pick<HomeRecommendVO, 'spuId' | 'name' | 'pic' | 'brandName' | 'minPrice'> &
-  Partial<Pick<SearchProductVO, 'categoryName'>>
+type ProductCardItem = {
+  spuId: number
+  name: string
+  pic: string
+  brandName?: string
+  minPrice: number
+  categoryName?: string
+}
 
 const props = withDefaults(defineProps<{
   product: ProductCardItem

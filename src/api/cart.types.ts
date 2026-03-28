@@ -2,12 +2,12 @@
  * 购物车相关类型
  */
 
-export interface AddCartItemCmd {
+export interface CartItemAddReqVO {
   skuId: number
   quantity?: number
 }
 
-export interface CartItemVO {
+export interface CartPageItemRespVO {
   id: number
   skuId: number
   spuId: number
@@ -27,31 +27,31 @@ export interface CartItemVO {
   createTime: string
 }
 
-export interface PageCartPageItemVO {
+export interface PageCartPageItemRespVO {
   pageNum: number
   pageSize: number
   totalPage: number
   total: number
-  list: CartItemVO[]
+  list: CartPageItemRespVO[]
 }
 
-export interface CartSummaryVO {
+export interface CartSummaryRespVO {
   checkedAmount: number
 }
 
-export interface CartPageVO {
-  page: PageCartPageItemVO
-  summary: CartSummaryVO
+export interface CartPageRespVO {
+  page: PageCartPageItemRespVO
+  summary: CartSummaryRespVO
 }
 
-export interface CartItemCmd {
+export interface CartItemQuantityUpdateReqVO {
   id: number
   skuId: number
   quantity: number
   checked?: number
 }
 
-export interface CartCheckedCmd {
+export interface CartCheckedUpdateReqVO {
   ids: number[]
   checked: number
 }

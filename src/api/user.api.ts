@@ -1,15 +1,19 @@
 /**
  * 用户 API
- * 对接后端 User 服务
+ * 对接后端 /portal/account 接口
  */
-import { get } from '@/utils/request'
+import { get, type ResponseData } from '@/utils/request'
 import { buildApiPath } from './api-config'
-import type { MemberVO } from './user.types'
+import { toMemberProfileModel, type MemberProfileModel } from './user.mapper'
+import type { MemberRespVO } from './user.types'
 
 /**
  * 获取当前登录会员信息
- * GET /member/portal/me
+ * GET /api/v1/portal/account/profile
  */
 export function getCurrentMember() {
-    return get<MemberVO>(buildApiPath('UMS', '/member/portal/me'))
+    return get<MemberRespVO>(buildApiPath('UMS', '/profile')).then((res): ResponseData<MemberProfileModel | null> => ({
+        ...res,
+        data: toMemberProfileModel(res.data)
+    }))
 }

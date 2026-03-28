@@ -97,8 +97,8 @@ import { computed, onMounted, ref } from 'vue'
 import { getDefaultAddress } from '@/api/address.api'
 import { convertToAddressModel, maskPhone, toOrderReceiverFields, type AddressModel } from '@/api/address.mapper'
 import { getOrderConfirm, submitOrder } from '@/api/order.api'
-import { convertToOrderConfirmModel, type OrderConfirmModel } from '@/api/order.mapper'
-import { PAYMENT_BOOTSTRAP_STORAGE_KEY, type SubmitOrderVO } from '@/api/order.types'
+import type { OrderConfirmModel, PaymentPageBootstrap } from '@/api/order.mapper'
+import { PAYMENT_BOOTSTRAP_STORAGE_KEY } from '@/api/order.types'
 import BaseActionBar from '@/components/base/BaseActionBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
@@ -150,7 +150,7 @@ const formatPrice = (value: number) => {
   return n.toFixed(2)
 }
 
-const cacheSubmitOrderBootstrap = (payload: SubmitOrderVO) => {
+const cacheSubmitOrderBootstrap = (payload: PaymentPageBootstrap) => {
   const orderNo = String(payload?.orderNo || '').trim()
   if (!orderNo) return
   uni.setStorageSync(PAYMENT_BOOTSTRAP_STORAGE_KEY, payload)
@@ -190,7 +190,7 @@ const loadConfirmData = async () => {
   pageLoading.value = true
   try {
     const res = await getOrderConfirm()
-    if (res.data) confirmData.value = convertToOrderConfirmModel(res.data)
+    if (res.data) confirmData.value = res.data
     await loadDefaultAddress()
   } catch {
     toast('加载订单信息失败')

@@ -1,10 +1,10 @@
 /**
  * 收货地址类型定义
- * 对接后端 UMS 服务 /address/portal 接口
+ * 根据后端 OpenAPI 规范定义 (/v3/api-docs)
  */
 
 /** 收货地址 VO（后端返回） */
-export interface AddressVO {
+export interface AddressRespVO {
   id: number
   receiverName: string
   receiverPhone: string
@@ -18,7 +18,7 @@ export interface AddressVO {
 }
 
 /** 新增/修改收货地址请求体 */
-export interface AddressCmd {
+export interface AddressReqVO {
   id?: number
   receiverName: string
   receiverPhone: string

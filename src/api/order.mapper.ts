@@ -1,4 +1,4 @@
-import type { OrderConfirmVO, OrderItemVO, OrderStatus, OrderVO, PaymentPageBootstrap } from '@/api/order.types'
+import type { OrderConfirmRespVO, OrderItemRespVO, OrderPageRespVO, OrderRespVO, OrderStatus, OrderSubmitRespVO } from '@/api/order.types'
 import { ORDER_STATUS_TEXT } from '@/api/order.types'
 
 export type OrderTabKey =
@@ -18,11 +18,11 @@ export interface OrderTabOption {
   status?: OrderStatus
 }
 
-export interface OrderConfirmItemModel extends OrderItemVO {
+export interface OrderConfirmItemModel extends OrderItemRespVO {
   meta: string
 }
 
-export interface OrderConfirmModel extends Omit<OrderConfirmVO, 'items'> {
+export interface OrderConfirmModel extends Omit<OrderConfirmRespVO, 'items'> {
   items: OrderConfirmItemModel[]
 }
 
@@ -40,6 +40,7 @@ export interface OrderCardModel {
   status: OrderStatus
   statusText: string
   statusCountdownText: string
+  payAmount: number
   payAmountText: string
   payExpireTime?: string
   totalQuantity: number
@@ -58,6 +59,7 @@ export interface OrderDetailModel {
   status: OrderStatus
   statusText: string
   summaryStatusText: string
+  payAmount: number
   payExpireTime?: string
   serverTime?: string
   receiverName: string
@@ -72,6 +74,23 @@ export interface OrderDetailModel {
   items: OrderCardItemModel[]
   canPay: boolean
   canCancel: boolean
+}
+
+export interface PaymentPageBootstrap {
+  orderNo: string
+  payAmount: number
+  orderStatus: OrderStatus
+  payExpireTime?: string
+  serverTime?: string
+}
+
+export interface OrderPageModel {
+  pageNum: number
+  pageSize: number
+  totalPage: number
+  total: number
+  list: OrderCardModel[]
+  serverTime?: string
 }
 
 const pad2 = (value: number) => String(value).padStart(2, '0')
@@ -117,7 +136,7 @@ export function tabToStatus(tab: OrderTabKey): OrderStatus | undefined {
   return getOrderTabs().find((item) => item.key === tab)?.status
 }
 
-export function normalizeOrderNo(order: Partial<OrderVO> & Record<string, any>): string {
+export function normalizeOrderNo(order: Partial<OrderRespVO> & Record<string, any>): string {
   const candidates = [
     order?.orderNo,
     (order as any)?.orderSn,
@@ -210,7 +229,7 @@ export function formatOrderCountdown(payExpireTime?: string, serverOffsetMs = 0,
   return `${pad2(minutes)}:${pad2(remainSeconds)}`
 }
 
-export function convertToOrderConfirmModel(confirm: OrderConfirmVO): OrderConfirmModel {
+export function convertToOrderConfirmModel(confirm: OrderConfirmRespVO): OrderConfirmModel {
   return {
     ...confirm,
     items: (confirm.items || []).map((item) => ({
@@ -220,7 +239,7 @@ export function convertToOrderConfirmModel(confirm: OrderConfirmVO): OrderConfir
   }
 }
 
-function resolveOrderItems(order: OrderVO): OrderCardItemModel[] {
+function resolveOrderItems(order: OrderRespVO): OrderCardItemModel[] {
   return (order.items || []).map((item) => ({
     skuPic: item.skuPic,
     spuName: item.spuName,
@@ -230,7 +249,7 @@ function resolveOrderItems(order: OrderVO): OrderCardItemModel[] {
   }))
 }
 
-function resolveTotalQuantity(order: OrderVO, items: OrderCardItemModel[]): number {
+function resolveTotalQuantity(order: OrderRespVO, items: OrderCardItemModel[]): number {
   const apiQuantity = Number(order.totalQuantity)
   if (Number.isFinite(apiQuantity) && apiQuantity > 0) return apiQuantity
 
@@ -239,7 +258,7 @@ function resolveTotalQuantity(order: OrderVO, items: OrderCardItemModel[]): numb
   return items.length
 }
 
-export function convertToOrderCard(order: OrderVO): OrderCardModel {
+export function convertToOrderCard(order: OrderRespVO): OrderCardModel {
   const orderNo = normalizeOrderNo(order as Record<string, any>)
   const status = order.status
   const statusText = String(order.statusDesc || ORDER_STATUS_TEXT[status] || '').trim()
@@ -253,6 +272,7 @@ export function convertToOrderCard(order: OrderVO): OrderCardModel {
     status,
     statusText,
     statusCountdownText: status === 5 ? '等待付款' : statusText,
+    payAmount: Number(order.payAmount || 0),
     payAmountText: formatMoney(order.payAmount),
     payExpireTime: String(order.payExpireTime || '').trim() || undefined,
     totalQuantity,
@@ -266,7 +286,7 @@ export function convertToOrderCard(order: OrderVO): OrderCardModel {
   }
 }
 
-export function convertToOrderDetail(order: OrderVO): OrderDetailModel {
+export function convertToOrderDetail(order: OrderRespVO): OrderDetailModel {
   const orderNo = normalizeOrderNo(order as Record<string, any>)
   const status = order.status
   const statusText = String(order.statusDesc || ORDER_STATUS_TEXT[status] || '').trim()
@@ -283,6 +303,7 @@ export function convertToOrderDetail(order: OrderVO): OrderDetailModel {
     status,
     statusText,
     summaryStatusText: status === 5 ? '等待付款' : statusText,
+    payAmount: Number(order.payAmount || 0),
     payExpireTime: String(order.payExpireTime || '').trim() || undefined,
     serverTime: String(order.serverTime || '').trim() || undefined,
     receiverName: order.receiverName,
@@ -300,12 +321,59 @@ export function convertToOrderDetail(order: OrderVO): OrderDetailModel {
   }
 }
 
-export function buildPaymentBootstrapFromOrder(order: OrderVO): PaymentPageBootstrap {
+export function convertToOrderPageModel(page: OrderPageRespVO): OrderPageModel {
   return {
-    orderNo: normalizeOrderNo(order as Record<string, any>),
-    payAmount: Number(order.payAmount || 0),
-    orderStatus: order.status,
-    payExpireTime: String(order.payExpireTime || '').trim() || undefined,
-    serverTime: String(order.serverTime || '').trim() || undefined
+    pageNum: Number(page.pageNum || 1),
+    pageSize: Number(page.pageSize || 20),
+    totalPage: Number(page.totalPage || 0),
+    total: Number(page.total || 0),
+    serverTime: String(page.serverTime || '').trim() || undefined,
+    list: (page.list || []).map(convertToOrderCard)
   }
+}
+
+function normalizePaymentBootstrap(source: {
+  orderNo: string
+  payAmount: number | string
+  orderStatus: OrderStatus
+  payExpireTime?: string
+  serverTime?: string
+}): PaymentPageBootstrap {
+  return {
+    orderNo: String(source.orderNo || '').trim(),
+    payAmount: Number(source.payAmount || 0),
+    orderStatus: source.orderStatus,
+    payExpireTime: String(source.payExpireTime || '').trim() || undefined,
+    serverTime: String(source.serverTime || '').trim() || undefined
+  }
+}
+
+export function buildPaymentBootstrapFromOrderCard(order: Pick<OrderCardModel, 'orderNo' | 'payAmount' | 'status' | 'payExpireTime'>, serverTime?: string): PaymentPageBootstrap {
+  return normalizePaymentBootstrap({
+    orderNo: order.orderNo,
+    payAmount: order.payAmount,
+    orderStatus: order.status,
+    payExpireTime: order.payExpireTime,
+    serverTime
+  })
+}
+
+export function buildPaymentBootstrapFromOrderDetail(order: Pick<OrderDetailModel, 'orderNo' | 'payAmount' | 'status' | 'payExpireTime' | 'serverTime'>): PaymentPageBootstrap {
+  return normalizePaymentBootstrap({
+    orderNo: order.orderNo,
+    payAmount: order.payAmount,
+    orderStatus: order.status,
+    payExpireTime: order.payExpireTime,
+    serverTime: order.serverTime
+  })
+}
+
+export function buildPaymentBootstrapFromSubmitOrder(order: OrderSubmitRespVO): PaymentPageBootstrap {
+  return normalizePaymentBootstrap({
+    orderNo: order.orderNo,
+    payAmount: order.payAmount,
+    orderStatus: order.orderStatus,
+    payExpireTime: order.payExpireTime,
+    serverTime: order.serverTime
+  })
 }

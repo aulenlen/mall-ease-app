@@ -486,9 +486,9 @@ import BasePillButton from '@/components/base/BasePillButton.vue'
 import BaseTextButton from '@/components/base/BaseTextButton.vue'
 import ProductItem from '@/components/ui/ProductItem.vue'
 import { searchProducts, getHotSearches } from '@/api/search'
-import { convertHomeRecommendToSearchProduct } from '@/api/search.mapper'
-import type { SearchProductVO, ActiveFilters, SearchRequest, SearchFilterVO } from '@/api/search.types'
-import type { HomeRecommendVO } from '@/api/home.types'
+import { convertHomeRecommendToSearchProduct, type SearchFiltersModel, type SearchProductModel } from '@/api/search.mapper'
+import type { ActiveFilters, SearchRequest } from '@/api/search.types'
+import type { HomeRecommendModel } from '@/api/home.mapper'
 import ProductDetailView from '@/components/ui/ProductDetailView.vue'
 import type { ProductDetail, RecommendProduct } from '@/api/product.types'
 import { getProductDetail } from '@/api/product.api'
@@ -498,7 +498,7 @@ import { mockRecommendProducts } from '@/api/product.mock'
 
 const props = defineProps<{
   visible: boolean
-  homeRecommendProducts?: HomeRecommendVO[]
+  homeRecommendProducts?: HomeRecommendModel[]
 }>()
 
 const emit = defineEmits<{
@@ -555,7 +555,7 @@ const viewMode = ref<'list' | 'grid'>('grid')
 
 const cart = useCartStore()
 
-const quickAddToCart = (product: SearchProductVO) => {
+const quickAddToCart = (product: SearchProductModel) => {
   const spuId = Number(product.spuId)
   if (!spuId) return
   cart.addFromProductCard(product, 1)
@@ -602,7 +602,7 @@ const hotSearches = ref<string[]>([])
 const searchHistory = ref<string[]>([])
 
 // 后端聚合筛选项（随搜索结果动态变化）
-const availableFilters = ref<SearchFilterVO>({})
+const availableFilters = ref<SearchFiltersModel>({})
 const filterCategories = computed(() => availableFilters.value.categories ?? [])
 const filterBrands = computed(() => availableFilters.value.brands ?? [])
 const filterAttrs = computed(() => (availableFilters.value.attrs ?? []).filter(attr => attr.values?.length))
@@ -614,7 +614,7 @@ const labelCache = ref({
   attrs: {} as Record<string, string>
 })
 
-const mergeFiltersIntoLabelCache = (filters?: SearchFilterVO) => {
+const mergeFiltersIntoLabelCache = (filters?: SearchFiltersModel) => {
   if (!filters) return
 
   for (const item of filters.categories ?? []) {
@@ -699,7 +699,7 @@ const ensureAggregatedFilters = async () => {
 const activeFilters = ref<ActiveFilters>({})
 
 // 商品数据(从 API 获取)
-const allProducts = ref<SearchProductVO[]>([])
+const allProducts = ref<SearchProductModel[]>([])
 const totalProducts = ref(0)
 
 // 是否有激活的筛选器
@@ -972,7 +972,7 @@ const queryList = async (pageNo: number, pageSize: number) => {
     const result = await searchProducts(searchParams)
     if (currentSessionId !== searchSessionId) return
 
-    const list = (result.data.products?.list ?? []) as SearchProductVO[]
+    const list = result.data.products?.list ?? []
     const total = Number(result.data.products?.total ?? 0)
 
     totalProducts.value = total
@@ -1205,7 +1205,7 @@ const detailProduct = ref<ProductDetail>({
 })
 const detailRecommendProducts = ref<RecommendProduct[]>(mockRecommendProducts)
 
-const selectProduct = async (product: SearchProductVO) => {
+const selectProduct = async (product: SearchProductModel) => {
   const keyword = query.value.trim()
   if (keyword) addToHistory(keyword)
 

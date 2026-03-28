@@ -2,7 +2,7 @@ import { computed, reactive, ref } from 'vue'
 import type { ProductDetail } from '@/api/product.types'
 import { findSkuBySelection, getSkuDisplayPrice } from '@/api/product.api'
 import * as cartApi from '@/api/cart.api'
-import type { CartItemVO } from '@/api/cart.types'
+import type { CartPageItemRespVO } from '@/api/cart.types'
 
 export interface CartItem {
   id?: number
@@ -172,7 +172,7 @@ const parseSkuAttrs = (skuAttrs?: string): { spec: string; size: string } => {
   return { spec, size }
 }
 
-const convertServerItem = (item: CartItemVO): CartItem => {
+const convertServerItem = (item: CartPageItemRespVO): CartItem => {
   const { spec, size } = parseSkuAttrs(item.skuAttrs)
   return {
     id: item.id,

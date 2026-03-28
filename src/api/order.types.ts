@@ -1,4 +1,4 @@
-export interface OrderItemVO {
+export interface OrderItemRespVO {
   id: number
   spuId: number
   skuId: number
@@ -10,16 +10,16 @@ export interface OrderItemVO {
   subtotal: number
 }
 
-export interface OrderConfirmVO {
+export interface OrderConfirmRespVO {
   requestId: string
-  items: OrderItemVO[]
+  items: OrderItemRespVO[]
   totalAmount: number
   freightAmount: number
   discountAmount: number
   payAmount: number
 }
 
-export interface SubmitOrderCmd {
+export interface OrderSubmitReqVO {
   requestId: string
   receiverName: string
   receiverPhone: string
@@ -32,20 +32,12 @@ export interface SubmitOrderCmd {
 
 export type OrderStatus = 1 | 2 | 3 | 4 | 5 | 6
 
-export interface SubmitOrderVO {
+export interface OrderSubmitRespVO {
   orderNo: string
   payAmount: number
   payExpireTime: string
   orderStatus: OrderStatus
   serverTime: string
-}
-
-export interface PaymentPageBootstrap {
-  orderNo: string
-  payAmount: number
-  orderStatus: OrderStatus
-  payExpireTime?: string
-  serverTime?: string
 }
 
 export const PAYMENT_BOOTSTRAP_STORAGE_KEY = 'mall-ease:payment-bootstrap'
@@ -68,7 +60,7 @@ export const ORDER_STATUS_TEXT: Record<OrderStatus, string> = {
   6: '已支付'
 }
 
-export interface OrderVO {
+export interface OrderRespVO {
   id: number
   orderNo: string
   userId?: number | null
@@ -89,14 +81,14 @@ export interface OrderVO {
   createTime: string
   totalQuantity?: number
   serverTime?: string
-  items: OrderItemVO[]
+  items: OrderItemRespVO[]
 }
 
-export interface PageOrderVO {
+export interface OrderPageRespVO {
   pageNum: number
   pageSize: number
   totalPage: number
   total: number
-  list: OrderVO[]
+  list: OrderRespVO[]
   serverTime?: string
 }

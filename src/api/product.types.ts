@@ -7,39 +7,22 @@ export interface SkuBasicInfo {
   skuCode?: string
   attrValues?: string
   pic?: string
-  stock?: number
   enableStatus: number
 }
 
 export interface SkuPriceInfo {
-  price: number
-  originalPrice?: number
-}
-
-export interface SkuPromotionInfo {
-  type: number
-  price?: number
-  startTime?: string
-  endTime?: string
-  perLimit?: number
-}
-
-export interface SkuBenefitInfo {
-  giftPoint?: number
-  giftGrowth?: number
+  basePrice: number
+  compareAtPrice?: number
+  promotionPrice?: number | null
 }
 
 export interface SkuConfigInfo {
   lowStock?: number
-  stock?: number
 }
 
 export interface SkuInfo {
   basic: SkuBasicInfo
   price: SkuPriceInfo
-  stock?: number
-  promotion?: SkuPromotionInfo
-  benefit?: SkuBenefitInfo
   config?: SkuConfigInfo
 }
 
@@ -64,11 +47,10 @@ export interface SpuDetailInfo {
   detailTitle?: string
   detailDesc?: string
   serviceList?: string[]
-  freightTemplateId?: number
   totalSale?: number
   minPrice: number
   maxPrice?: number
-  totalStock?: number
+  inStock?: boolean
 }
 
 export interface BrandInfo {
@@ -88,13 +70,12 @@ export interface FullReductionInfo {
   reducePrice: number
 }
 
-export interface ProductVO {
+export interface ProductDetailRespVO {
   spuBasic: SpuBasicInfo
   spuDetail: SpuDetailInfo
   brand?: BrandInfo
   category?: CategoryInfo
   skuList: SkuInfo[]
-  fullReductionList?: FullReductionInfo[]
   cacheTime?: number
   version?: number
   id?: number

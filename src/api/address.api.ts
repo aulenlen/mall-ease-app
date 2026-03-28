@@ -1,42 +1,46 @@
 /**
  * 收货地址 API
- * 对接后端 UMS 服务 /address/portal 接口
+ * 对接后端 /portal/account/addresses 接口
  */
 import { get, post, put, del } from '@/utils/request'
 import { buildApiPath } from './api-config'
-import type { AddressVO, AddressCmd } from './address.types'
+import type { AddressRespVO, AddressReqVO } from './address.types'
 
-/** GET /address/portal/list */
+/** GET /api/v1/portal/account/addresses */
 export function getAddressList() {
-  return get<AddressVO[]>(buildApiPath('UMS', '/address/portal/list'))
+  return get<AddressRespVO[]>(buildApiPath('UMS', '/addresses'))
 }
 
-/** GET /address/portal/detail?id= */
+/** GET /api/v1/portal/account/addresses/{id} */
 export function getAddressDetail(id: number) {
-  return get<AddressVO>(buildApiPath('UMS', '/address/portal/detail'), { id })
+  return get<AddressRespVO>(buildApiPath('UMS', `/addresses/${id}`))
 }
 
-/** GET /address/portal/default */
+/** GET /api/v1/portal/account/addresses/default */
 export function getDefaultAddress() {
-  return get<AddressVO>(buildApiPath('UMS', '/address/portal/default'), undefined, { showError: false })
+  return get<AddressRespVO>(buildApiPath('UMS', '/addresses/default'), undefined, { showError: false })
 }
 
-/** POST /address/portal/create */
-export function createAddress(data: AddressCmd) {
-  return post<boolean>(buildApiPath('UMS', '/address/portal/create'), data)
+/** POST /api/v1/portal/account/addresses */
+export function createAddress(data: AddressReqVO) {
+  return post<number>(buildApiPath('UMS', '/addresses'), data)
 }
 
-/** PUT /address/portal/update */
-export function updateAddress(data: AddressCmd) {
-  return put<boolean>(buildApiPath('UMS', '/address/portal/update'), data)
+/** PUT /api/v1/portal/account/addresses/{id} */
+export function updateAddress(data: AddressReqVO) {
+  const id = Number(data.id)
+  if (!Number.isFinite(id) || id <= 0) {
+    throw new Error('更新地址缺少有效 id')
+  }
+  return put<void>(buildApiPath('UMS', `/addresses/${id}`), data)
 }
 
-/** PUT /address/portal/setDefault?id= */
+/** PUT /api/v1/portal/account/addresses/{id}/default */
 export function setDefaultAddress(id: number) {
-  return put<boolean>(`${buildApiPath('UMS', '/address/portal/setDefault')}?id=${id}`)
+  return put<void>(buildApiPath('UMS', `/addresses/${id}/default`))
 }
 
-/** DELETE /address/portal/delete?id= */
+/** DELETE /api/v1/portal/account/addresses/{id} */
 export function deleteAddress(id: number) {
-  return del<boolean>(`${buildApiPath('UMS', '/address/portal/delete')}?id=${id}`)
+  return del<void>(buildApiPath('UMS', `/addresses/${id}`))
 }

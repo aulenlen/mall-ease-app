@@ -36,7 +36,7 @@
             <text class="product-name">{{ product.spuName }}</text>
             <view class="price-row">
               <text class="flash-price">￥{{ product.flashPrice }}</text>
-              <text class="original-price">￥{{ product.originalPrice }}</text>
+              <text class="original-price">￥{{ product.compareAtPrice }}</text>
             </view>
           </view>
         </BasePressable>
@@ -47,14 +47,14 @@
 
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
-import type { FlashProductVO } from '@/api/home.types'
+import type { HomeFlashProductModel } from '@/api/home.mapper'
 import BaseImage from '@/components/base/BaseImage.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import AppIcon from './AppIcon.vue'
 
 const props = defineProps({
   products: {
-    type: Array as () => FlashProductVO[],
+    type: Array as () => HomeFlashProductModel[],
     default: () => []
   },
   endTime: {
@@ -90,8 +90,8 @@ const startTimer = () => {
   intervalId = setInterval(updateTimer, 1000) as unknown as number
 }
 
-const getDiscountPercent = (product: FlashProductVO) => {
-  const original = Number(product.originalPrice || 0)
+const getDiscountPercent = (product: HomeFlashProductModel) => {
+  const original = Number(product.compareAtPrice || 0)
   const flash = Number(product.flashPrice || 0)
   if (!Number.isFinite(original) || original <= 0) return 0
   return Math.max(0, Math.round(((original - flash) / original) * 100))

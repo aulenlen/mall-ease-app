@@ -4,7 +4,7 @@
  */
 
 // ==================== Banner 轮播图 ====================
-export interface HomeBannerVO {
+export interface HomeBannerRespVO {
     id: number
     pic: string
     type?: number       // 跳转类型：0-无跳转 1-活动页 2-商品详情 3-专题页 4-外链 5-优选专区
@@ -13,36 +13,36 @@ export interface HomeBannerVO {
 }
 
 // ==================== 金刚区分类 ====================
-export interface HomeCategoryVO {
+export interface HomeCategoryRespVO {
     id: number
     name: string
     icon: string
 }
 
 // ==================== 秒杀商品 ====================
-export interface FlashProductVO {
+export interface FlashProductRespVO {
     id: number
     spuId: number
     spuName: string
     spuPic: string
-    originalPrice: number
+    compareAtPrice: number
     flashPrice: number
     discountPercent?: number
 }
 
 // ==================== 首页秒杀数据 ====================
-export interface HomeFlashVO {
+export interface HomeFlashRespVO {
     sessionId: number
     name: string
     startTime: string       // ISO 日期时间字符串
     endTime: string
-    status: number          // 0-未开始 1-进行中 2-已结束
+    timeStatus: number      // 0-未开始 1-进行中 2-已结束
     serverTime: number      // 服务器时间戳
-    products: FlashProductVO[]
+    products: FlashProductRespVO[]
 }
 
 // ==================== 编辑精选 ====================
-export interface HomeEditorialVO {
+export interface HomeEditorialRespVO {
     id: number
     seriesName?: string
     volumeNo?: number
@@ -55,7 +55,7 @@ export interface HomeEditorialVO {
 }
 
 // ==================== 推荐商品 ====================
-export interface HomeRecommendVO {
+export interface RecommendProductRespVO {
     spuId: number
     name: string
     subTitle?: string
@@ -70,18 +70,10 @@ export interface HomeRecommendVO {
 }
 
 // ==================== 首页聚合数据 ====================
-export interface HomePageVO {
-    banners: HomeBannerVO[]
-    navCategories: HomeCategoryVO[]
-    flashData?: HomeFlashVO
-    editorials?: HomeEditorialVO[]
-    recommendProducts?: HomeRecommendVO[]
-}
-
-// ==================== 推荐商品分页（用于加载更多） ====================
-export interface RecommendProductPage {
-    pageNum: number
-    pageSize: number
-    total: number
-    list: HomeRecommendVO[]
+export interface HomePageRespVO {
+    banners: HomeBannerRespVO[]
+    navCategories: HomeCategoryRespVO[]
+    flashData?: HomeFlashRespVO
+    editorials?: HomeEditorialRespVO[]
+    recommendProducts?: RecommendProductRespVO[]
 }

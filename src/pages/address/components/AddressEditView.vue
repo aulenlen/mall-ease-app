@@ -119,7 +119,7 @@ import BaseInput from '@/components/base/BaseInput.vue'
 import BaseChip from '@/components/base/BaseChip.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import { getAddressDetail, createAddress, updateAddress } from '@/api/address.api'
-import { convertToAddressModel, toAddressCmd } from '@/api/address.mapper'
+import { convertToAddressModel, toAddressReqVO } from '@/api/address.mapper'
 import { ADDRESS_LABELS } from '@/api/address.types'
 import { toast, toastSuccess } from '@/utils/feedback'
 import { buildUrl, navigateBackOrReLaunch } from '@/utils/auth'
@@ -251,7 +251,7 @@ const handleSave = async () => {
 
   saving.value = true
   try {
-    const cmd = toAddressCmd(
+    const cmd = toAddressReqVO(
       { ...form, id: props.addressId || undefined },
       form.isDefault
     )

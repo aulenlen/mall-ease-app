@@ -4,7 +4,7 @@
  */
 import { post } from '@/utils/request'
 import { buildApiPath } from './api-config'
-import { convertToApiQuery } from './search.mapper'
+import { convertToApiQuery, toSearchProductModel, toSearchResultModel, type SearchProductModel, type SearchResultModel } from './search.mapper'
 import type {
     ProductSearchResultVO,
     SearchRequest,
@@ -17,28 +17,28 @@ const USE_MOCK = false
 
 /**
  * 搜索商品
- * POST /search/portal/product
+ * POST /api/v1/portal/search/products
  * @param params 搜索参数
  */
-export async function searchProducts(params: SearchRequest): Promise<{ data: ProductSearchResultVO }> {
+export async function searchProducts(params: SearchRequest): Promise<{ data: SearchResultModel }> {
     if (USE_MOCK) {
         return searchProductsMock(params)
     }
 
     const apiQuery = convertToApiQuery(params)
     const response = await post<ProductSearchResultVO>(
-        buildApiPath('SEARCH', '/portal/product'),
+        buildApiPath('SEARCH', '/products'),
         apiQuery
     )
 
-    return { data: response.data }
+    return { data: toSearchResultModel(response.data) }
 }
 
 /**
  * 搜索商品（Mock 实现）
  * @param params 搜索参数
  */
-async function searchProductsMock(params: SearchRequest): Promise<{ data: ProductSearchResultVO }> {
+async function searchProductsMock(params: SearchRequest): Promise<{ data: SearchResultModel }> {
     // 模拟网络延迟
     await new Promise(resolve => setTimeout(resolve, 200))
 
@@ -105,7 +105,7 @@ async function searchProductsMock(params: SearchRequest): Promise<{ data: Produc
     const paged = result.slice(start, start + pageSize)
 
     return {
-        data: {
+        data: toSearchResultModel({
             products: {
                 list: paged,
                 total: result.length,
@@ -113,7 +113,7 @@ async function searchProductsMock(params: SearchRequest): Promise<{ data: Produc
                 pageSize,
                 totalPage: Math.ceil(result.length / pageSize)
             }
-        }
+        })
     }
 }
 
@@ -128,6 +128,6 @@ export async function getHotSearches(): Promise<{ data: string[] }> {
 /**
  * 获取所有商品（用于本地搜索）
  */
-export function getAllSearchProducts(): SearchProductVO[] {
-    return mockSearchProducts
+export function getAllSearchProducts(): SearchProductModel[] {
+    return mockSearchProducts.map((item) => toSearchProductModel(item))
 }

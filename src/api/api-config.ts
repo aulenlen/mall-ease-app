@@ -1,32 +1,19 @@
 /**
- * API 服务配置
- * 通过 Gateway（9051）路由到各微服务
+ * 当前项目实际用到的 portal API 前缀
  */
-
-// 微服务 Gateway 路由前缀
 export const API_SERVICES = {
-    // BFF 聚合层
-    APP: '/mall-ease-bff/bff',
-    // 商品详情聚合路由
-    DETAIL: '/mall-ease-detail',
-    // 用户服务
-    UMS: '/mall-ease-user/user',
-    // 商品服务
-    PMS: '/mall-ease-product/product',
-    // 营销服务
-    SMS: '/mall-ease-promotion/promotion',
-    // 内容服务
-    CMS: '/mall-ease-content/content',
-    // 订单服务
-    OMS: '/mall-ease-oms/oms',
-    // 营销活动服务
-    MARKETING: '/mall-ease-marketing/marketing',
-    // 认证服务
-    AUTH: '/mall-ease-auth/auth',
+    // BFF 聚合层：首页、分类
+    APP: '/api/v1/portal',
+    // 商品服务：商品详情
+    DETAIL: '/api/v1/portal',
+    // 账号服务：个人信息、地址
+    UMS: '/api/v1/portal/account',
+    // 认证服务：登录、注册、退出
+    AUTH: '/api/v1/portal/auth',
     // 搜索服务
-    SEARCH: '/mall-ease-search/search',
-    // 交易服务（购物车/订单）
-    TRADE: '/mall-ease-trade/trade'
+    SEARCH: '/api/v1/portal/search',
+    // 交易服务：购物车、订单、支付
+    TRADE: '/api/v1/portal'
 } as const
 
 export type ServiceType = keyof typeof API_SERVICES

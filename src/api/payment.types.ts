@@ -26,12 +26,12 @@ export const PAYMENT_STATUS_TEXT: Record<PaymentStatus, string> = {
   4: '支付失败'
 }
 
-export interface PaymentCmd {
+export interface PaymentCreateReqVO {
   orderNo: string
   payChannel: PayChannel
 }
 
-export interface PaymentVO {
+export interface PaymentRespVO {
   paymentNo?: string
   orderNo?: string
   payAmount?: number

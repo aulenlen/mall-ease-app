@@ -1,4 +1,4 @@
-import type { AddressVO, AddressCmd } from './address.types'
+import type { AddressRespVO, AddressReqVO } from './address.types'
 
 export interface AddressModel {
   id: number
@@ -13,7 +13,7 @@ export interface AddressModel {
   label: string
 }
 
-export function convertToAddressModel(vo: AddressVO): AddressModel {
+export function convertToAddressModel(vo: AddressRespVO): AddressModel {
   const province = String(vo.province || '').trim()
   const city = String(vo.city || '').trim()
   const district = String(vo.district || '').trim()
@@ -35,7 +35,7 @@ export function convertToAddressModel(vo: AddressVO): AddressModel {
   }
 }
 
-export function toAddressCmd(model: Partial<AddressModel>, isDefault?: boolean): AddressCmd {
+export function toAddressReqVO(model: Partial<AddressModel>, isDefault?: boolean): AddressReqVO {
   return {
     id: model.id,
     receiverName: String(model.name || '').trim(),

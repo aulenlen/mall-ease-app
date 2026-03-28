@@ -1,20 +1,35 @@
-import { get, post } from '@/utils/request'
+import { get, post, type ResponseData } from '@/utils/request'
 import { buildApiPath } from './api-config'
 import type {
-  OrderConfirmVO,
-  OrderStatus,
-  OrderVO,
-  PageOrderVO,
-  SubmitOrderCmd,
-  SubmitOrderVO
+  OrderConfirmRespVO,
+  OrderPageRespVO,
+  OrderSubmitReqVO,
+  OrderSubmitRespVO
 } from './order.types'
+import {
+  buildPaymentBootstrapFromSubmitOrder,
+  convertToOrderConfirmModel,
+  convertToOrderDetail,
+  convertToOrderPageModel,
+  type OrderConfirmModel,
+  type OrderDetailModel,
+  type OrderPageModel,
+  type PaymentPageBootstrap
+} from './order.mapper'
+import type { OrderStatus, OrderRespVO } from './order.types'
 
 export function getOrderConfirm() {
-  return get<OrderConfirmVO>(buildApiPath('TRADE', '/order/portal/confirm'))
+  return get<OrderConfirmRespVO>(buildApiPath('TRADE', '/orders/confirm')).then((res): ResponseData<OrderConfirmModel> => ({
+    ...res,
+    data: convertToOrderConfirmModel(res.data)
+  }))
 }
 
-export function submitOrder(data: SubmitOrderCmd) {
-  return post<SubmitOrderVO>(buildApiPath('TRADE', '/order/portal/submit'), data)
+export function submitOrder(data: OrderSubmitReqVO) {
+  return post<OrderSubmitRespVO>(buildApiPath('TRADE', '/orders'), data).then((res): ResponseData<PaymentPageBootstrap> => ({
+    ...res,
+    data: buildPaymentBootstrapFromSubmitOrder(res.data)
+  }))
 }
 
 export function getOrderList(
@@ -31,16 +46,20 @@ export function getOrderList(
     pageSize: params?.pageSize ?? 20
   }
   const showError = options?.showError ?? true
-  return get<PageOrderVO>(buildApiPath('TRADE', '/order/portal/list'), query, { showError })
+  return get<OrderPageRespVO>(buildApiPath('TRADE', '/orders'), query, { showError }).then((res): ResponseData<OrderPageModel> => ({
+    ...res,
+    data: convertToOrderPageModel(res.data)
+  }))
 }
 
 export function getOrderDetail(orderNo: string) {
-  return get<OrderVO>(buildApiPath('TRADE', '/order/portal/detail'), { orderNo, orderSn: orderNo })
+  return get<OrderRespVO>(buildApiPath('TRADE', `/orders/${encodeURIComponent(orderNo)}`)).then((res): ResponseData<OrderDetailModel> => ({
+    ...res,
+    data: convertToOrderDetail(res.data)
+  }))
 }
 
 export function cancelOrder(orderNo: string, restoreCart = 0) {
   const encoded = encodeURIComponent(orderNo)
-  return post<boolean>(
-    `${buildApiPath('TRADE', '/order/portal/cancel')}?orderNo=${encoded}&orderSn=${encoded}&restoreCart=${restoreCart}`
-  )
+  return post<boolean>(`${buildApiPath('TRADE', `/orders/${encoded}/cancel`)}?restoreCart=${restoreCart}`)
 }

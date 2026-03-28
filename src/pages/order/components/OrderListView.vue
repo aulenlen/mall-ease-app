@@ -118,16 +118,16 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { cancelOrder, getOrderDetail, getOrderList } from '@/api/order.api'
-import { PAYMENT_BOOTSTRAP_STORAGE_KEY, type OrderStatus, type OrderVO } from '@/api/order.types'
+import { PAYMENT_BOOTSTRAP_STORAGE_KEY, type OrderStatus } from '@/api/order.types'
 import {
-  buildPaymentBootstrapFromOrder,
-  convertToOrderCard,
+  buildPaymentBootstrapFromOrderCard,
+  buildPaymentBootstrapFromOrderDetail,
   formatOrderCountdown,
   getOrderTabs,
   isOrderTabKey,
-  normalizeOrderNo,
   resolveServerOffsetMs,
   tabToStatus,
+  type OrderCardModel,
   type OrderTabKey
 } from '@/api/order.mapper'
 import BaseCard from '@/components/base/BaseCard.vue'
@@ -160,7 +160,7 @@ const emit = defineEmits<{
 const tabs = getOrderTabs()
 const activeTab = ref<OrderTabKey>(isOrderTabKey(props.initialTab) ? props.initialTab : 'all')
 const paging = ref<any>(null)
-const orders = ref<OrderVO[]>([])
+const orders = ref<OrderCardModel[]>([])
 const loaded = ref(false)
 const pageSize = 20
 const cart = useCartStore()
@@ -171,12 +171,12 @@ const listServerOffsetMs = ref(0)
 const nowMs = ref(Date.now())
 let countdownTimer: number | null = null
 
-const cards = computed(() => orders.value.map(convertToOrderCard))
+const cards = computed(() => orders.value)
 const countdownMap = computed(() => {
   const result: Record<string, string> = {}
-  for (const order of orders.value) {
-    if (order.status !== 5) continue
-    const orderNo = normalizeOrderNo(order as Record<string, any>)
+  for (const order of cards.value) {
+    if (!order.canPay) continue
+    const orderNo = String(order.orderNo || '').trim()
     if (!orderNo) continue
     result[orderNo] = formatOrderCountdown(order.payExpireTime, listServerOffsetMs.value, nowMs.value)
   }
@@ -257,16 +257,11 @@ const cachePaymentBootstrap = (orderNo: string) => {
   const normalized = String(orderNo || '').trim()
   if (!normalized) return
 
-  const current = orders.value.find((item) => normalizeOrderNo(item as Record<string, any>) === normalized)
+  const current = orders.value.find((item) => item.orderNo === normalized)
   if (!current) return
 
-  uni.setStorageSync(PAYMENT_BOOTSTRAP_STORAGE_KEY, {
-    orderNo: normalized,
-    payAmount: Number(current.payAmount || 0),
-    orderStatus: current.status,
-    payExpireTime: String(current.payExpireTime || '').trim() || undefined,
-    serverTime: listServerOffsetMs.value ? new Date(nowMs.value + listServerOffsetMs.value).toISOString() : undefined
-  })
+  const serverTime = listServerOffsetMs.value ? new Date(nowMs.value + listServerOffsetMs.value).toISOString() : undefined
+  uni.setStorageSync(PAYMENT_BOOTSTRAP_STORAGE_KEY, buildPaymentBootstrapFromOrderCard(current, serverTime))
 }
 
 const handlePay = async (orderNo: string) => {
@@ -279,7 +274,7 @@ const handlePay = async (orderNo: string) => {
   try {
     const detailRes = await getOrderDetail(normalized)
     if (detailRes.data) {
-      uni.setStorageSync(PAYMENT_BOOTSTRAP_STORAGE_KEY, buildPaymentBootstrapFromOrder(detailRes.data))
+      uni.setStorageSync(PAYMENT_BOOTSTRAP_STORAGE_KEY, buildPaymentBootstrapFromOrderDetail(detailRes.data))
     } else {
       cachePaymentBootstrap(normalized)
     }

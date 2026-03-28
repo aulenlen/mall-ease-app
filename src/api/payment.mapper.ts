@@ -1,4 +1,4 @@
-import { PAY_CHANNEL, PAYMENT_STATUS, PAYMENT_STATUS_TEXT, type PayChannel, type PaymentStatus, type PaymentVO } from '@/api/payment.types'
+import { PAY_CHANNEL, PAYMENT_STATUS, PAYMENT_STATUS_TEXT, type PayChannel, type PaymentStatus, type PaymentRespVO } from '@/api/payment.types'
 
 export type PaymentChannelKey = 'alipay' | 'wechat' | 'mock'
 
@@ -17,7 +17,7 @@ export function getPaymentChannelOptions(): PaymentChannelOption[] {
   ]
 }
 
-export function normalizePaymentNo(payment: Partial<PaymentVO> & Record<string, any>): string {
+export function normalizePaymentNo(payment: Partial<PaymentRespVO> & Record<string, any>): string {
   const candidates = [payment?.paymentNo, payment?.payNo, payment?.payment_no, payment?.pay_no, payment?.paymentSn]
   for (const value of candidates) {
     const normalized = String(value || '').trim()
@@ -26,7 +26,7 @@ export function normalizePaymentNo(payment: Partial<PaymentVO> & Record<string, 
   return ''
 }
 
-export function normalizePaymentStatus(payment: Partial<PaymentVO> & Record<string, any>): PaymentStatus | undefined {
+export function normalizePaymentStatus(payment: Partial<PaymentRespVO> & Record<string, any>): PaymentStatus | undefined {
   const candidates = [payment?.status, payment?.paymentStatus, payment?.payStatus]
   for (const value of candidates) {
     const normalized = Number(value)
@@ -42,7 +42,7 @@ export function normalizePaymentStatus(payment: Partial<PaymentVO> & Record<stri
   return undefined
 }
 
-export function normalizePayForm(payment: Partial<PaymentVO> & Record<string, any>): string {
+export function normalizePayForm(payment: Partial<PaymentRespVO> & Record<string, any>): string {
   const candidates = [payment?.payForm, payment?.pay_form, payment?.form]
   for (const value of candidates) {
     const normalized = String(value || '').trim()

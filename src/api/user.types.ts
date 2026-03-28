@@ -4,7 +4,7 @@
  */
 
 /** 会员信息 VO */
-export interface MemberVO {
+export interface MemberRespVO {
     id: number
     username: string
     nickname?: string

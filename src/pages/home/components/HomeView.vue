@@ -75,7 +75,7 @@ import KingKongGrid from '@/components/ui/KingKongGrid.vue'
 import ProductDetailView from '@/components/ui/ProductDetailView.vue'
 import ProductItem from '@/components/ui/ProductItem.vue'
 import { getHomeData } from '@/api/home'
-import type { HomePageVO, HomeRecommendVO } from '@/api/home.types'
+import { createEmptyHomePageModel, type HomePageModel, type HomeRecommendModel } from '@/api/home.mapper'
 import { mockRecommendProducts } from '@/api/product.mock'
 import { getProductDetail } from '@/api/product.api'
 import { convertToProductDetail, createProductDetailPreview, type ProductPreview } from '@/api/product.mapper'
@@ -94,20 +94,14 @@ const emit = defineEmits<{
 const resolvedTopOffset = computed(() => props.topOffset ?? '0px')
 const viewMode = ref<'grid' | 'list'>('grid')
 const paging = ref(null)
-const dataList = ref<HomeRecommendVO[]>([])
+const dataList = ref<HomeRecommendModel[]>([])
 const isHomeDataLoaded = ref(false)
 const showProductDetail = ref(false)
 const detailLoading = ref(false)
 const recommendProducts = ref<RecommendProduct[]>(mockRecommendProducts)
 const cart = useCartStore()
 
-const homeData = reactive<HomePageVO>({
-  banners: [],
-  navCategories: [],
-  flashData: undefined,
-  editorials: [],
-  recommendProducts: []
-})
+const homeData = reactive<HomePageModel>(createEmptyHomePageModel())
 
 const selectedProductDetail = ref<ProductDetail>({
   id: 0,
@@ -135,7 +129,7 @@ const toggleViewMode = () => {
   viewMode.value = viewMode.value === 'grid' ? 'list' : 'grid'
 }
 
-const quickAddToCart = (product: HomeRecommendVO) => {
+const quickAddToCart = (product: HomeRecommendModel) => {
   const spuId = Number(product.spuId)
   if (!spuId) return
   cart.addFromProductCard(product, 1)
@@ -145,15 +139,9 @@ const quickAddToCart = (product: HomeRecommendVO) => {
 const loadHomeData = async () => {
   try {
     const res = await getHomeData()
-    if (res.data) {
-      homeData.banners = res.data.banners || []
-      homeData.navCategories = res.data.navCategories || []
-      homeData.flashData = res.data.flashData
-      homeData.editorials = res.data.editorials || []
-      if (res.data.recommendProducts && res.data.recommendProducts.length > 0) {
-        dataList.value = res.data.recommendProducts
-      }
-    }
+    const nextHomeData = res.data || createEmptyHomePageModel()
+    Object.assign(homeData, nextHomeData)
+    dataList.value = nextHomeData.recommendProducts
     isHomeDataLoaded.value = true
   } catch (error) {
     console.error('加载首页数据失败:', error)
@@ -198,7 +186,7 @@ const openProductDetail = async (preview: ProductPreview) => {
   }
 }
 
-const onProductClick = async (item: HomeRecommendVO) => {
+const onProductClick = async (item: HomeRecommendModel) => {
   await openProductDetail({
     spuId: item.spuId,
     name: item.name,

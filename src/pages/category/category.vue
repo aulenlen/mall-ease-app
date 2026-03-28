@@ -166,9 +166,8 @@ import BasePressable from '@/components/base/BasePressable.vue'
 import { IconifyIcon } from '@/components/common'
 import ProductDetailView from '@/components/ui/ProductDetailView.vue'
 import { getCategoryTree } from '@/api/category'
-import { buildSidebarCategories, convertToCategoryDetailViewData, type CategoryDetailViewData } from '@/api/category.mapper'
-import type { CategoryTreeVO } from '@/api/category.types'
-import type { HomeRecommendVO } from '@/api/home.types'
+import { buildSidebarCategories, convertToCategoryDetailViewData, type CategoryDetailViewData, type CategoryTreeModel } from '@/api/category.mapper'
+import type { HomeRecommendModel } from '@/api/home.mapper'
 import { mockRecommendProducts } from '@/api/product.mock'
 import { getProductDetail } from '@/api/product.api'
 import { convertToProductDetail, createProductDetailPreview } from '@/api/product.mapper'
@@ -181,7 +180,7 @@ const emit = defineEmits<{
 }>()
 
 const selectedCategory = ref(0)
-const categoryList = ref<CategoryTreeVO[]>([])
+const categoryList = ref<CategoryTreeModel[]>([])
 const loading = ref(true)
 const cart = useCartStore()
 
@@ -236,7 +235,7 @@ onMounted(() => {
   fetchCategoryData()
 })
 
-const handleProductClick = async (product: HomeRecommendVO) => {
+const handleProductClick = async (product: HomeRecommendModel) => {
   try {
     detailLoading.value = true
     showProductDetail.value = true
@@ -268,7 +267,7 @@ const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: 
   toastSuccess('已加入购物车')
 }
 
-const quickAddToCart = (product: HomeRecommendVO) => {
+const quickAddToCart = (product: HomeRecommendModel) => {
   if (!product?.spuId) return
   cart.addFromProductCard(product, 1)
   toastSuccess('已加入购物车')

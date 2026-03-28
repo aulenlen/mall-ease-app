@@ -132,13 +132,13 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { cancelOrder, getOrderDetail } from '@/api/order.api'
-import { PAYMENT_BOOTSTRAP_STORAGE_KEY, type OrderVO } from '@/api/order.types'
+import { PAYMENT_BOOTSTRAP_STORAGE_KEY } from '@/api/order.types'
 import {
-  buildPaymentBootstrapFromOrder,
-  convertToOrderDetail,
+  buildPaymentBootstrapFromOrderDetail,
   formatOrderCountdown,
   resolveServerOffsetMs,
-  type OrderDetailModel
+  type OrderDetailModel,
+  type PaymentPageBootstrap
 } from '@/api/order.mapper'
 import BaseActionBar from '@/components/base/BaseActionBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -171,7 +171,7 @@ const emit = defineEmits<{
 const loading = ref(false)
 const actionLoading = ref(false)
 const detail = ref<OrderDetailModel | null>(null)
-const rawOrder = ref<OrderVO | null>(null)
+const paymentBootstrap = ref<PaymentPageBootstrap | null>(null)
 const verticalScrollEnabled = useSwipeVerticalScrollEnabled()
 const cart = useCartStore()
 const cancelSheetOpen = ref(false)
@@ -187,8 +187,8 @@ const countdownText = computed(() => {
 const loadDetail = async () => {
   const orderNo = normalizedOrderNo.value
   if (!orderNo) {
-    rawOrder.value = null
     detail.value = null
+    paymentBootstrap.value = null
     detailServerOffsetMs.value = 0
     return
   }
@@ -196,12 +196,12 @@ const loadDetail = async () => {
   loading.value = true
   try {
     const res = await getOrderDetail(orderNo)
-    rawOrder.value = res.data || null
-    detail.value = res.data ? convertToOrderDetail(res.data) : null
-    detailServerOffsetMs.value = resolveServerOffsetMs(res.data?.serverTime, Date.now())
+    detail.value = res.data || null
+    paymentBootstrap.value = detail.value ? buildPaymentBootstrapFromOrderDetail(detail.value) : null
+    detailServerOffsetMs.value = resolveServerOffsetMs(detail.value?.serverTime, Date.now())
   } catch {
-    rawOrder.value = null
     detail.value = null
+    paymentBootstrap.value = null
     detailServerOffsetMs.value = 0
   } finally {
     loading.value = false
@@ -230,16 +230,16 @@ const handlePay = async () => {
   try {
     const detailRes = await getOrderDetail(orderNo)
     if (detailRes.data) {
-      rawOrder.value = detailRes.data
-      detail.value = convertToOrderDetail(detailRes.data)
+      detail.value = detailRes.data
+      paymentBootstrap.value = buildPaymentBootstrapFromOrderDetail(detailRes.data)
       detailServerOffsetMs.value = resolveServerOffsetMs(detailRes.data.serverTime, Date.now())
-      uni.setStorageSync(PAYMENT_BOOTSTRAP_STORAGE_KEY, buildPaymentBootstrapFromOrder(detailRes.data))
-    } else if (rawOrder.value) {
-      uni.setStorageSync(PAYMENT_BOOTSTRAP_STORAGE_KEY, buildPaymentBootstrapFromOrder(rawOrder.value))
+      uni.setStorageSync(PAYMENT_BOOTSTRAP_STORAGE_KEY, buildPaymentBootstrapFromOrderDetail(detailRes.data))
+    } else if (paymentBootstrap.value) {
+      uni.setStorageSync(PAYMENT_BOOTSTRAP_STORAGE_KEY, paymentBootstrap.value)
     }
   } catch {
-    if (rawOrder.value) {
-      uni.setStorageSync(PAYMENT_BOOTSTRAP_STORAGE_KEY, buildPaymentBootstrapFromOrder(rawOrder.value))
+    if (paymentBootstrap.value) {
+      uni.setStorageSync(PAYMENT_BOOTSTRAP_STORAGE_KEY, paymentBootstrap.value)
     }
   }
 

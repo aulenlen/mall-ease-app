@@ -1,16 +1,16 @@
 /**
  * 认证 API 类型定义
- * 对接后端 Auth 服务 /auth/portal 接口
+ * 根据后端 OpenAPI 规范定义 (/v3/api-docs)
  */
 
 /** 登录请求 */
-export interface LoginCmd {
+export interface MemberLoginReqVO {
     username: string
     password: string
 }
 
 /** 注册请求 */
-export interface MemberRegisterCmd {
+export interface MemberRegisterReqVO {
     /** 用户名（4-20位字母数字下划线） */
     username: string
     /** 密码（6-20位） */
@@ -24,11 +24,7 @@ export interface MemberRegisterCmd {
 }
 
 /** 登录/注册响应 */
-export interface AuthResponse {
-    code: number
-    message: string
-    data?: {
-        token?: string
-        [key: string]: string | undefined
-    }
+export interface TokenRespVO {
+    token?: string
+    tokenHead?: string
 }

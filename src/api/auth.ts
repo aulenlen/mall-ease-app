@@ -1,31 +1,31 @@
 /**
  * 认证 API
- * 对接后端 Auth 服务 /auth/portal 接口
+ * 对接后端 /portal/auth 接口
  */
 import { post } from '@/utils/request'
 import { buildApiPath } from './api-config'
-import type { LoginCmd, MemberRegisterCmd, AuthResponse } from './auth.types'
+import type { MemberLoginReqVO, MemberRegisterReqVO, TokenRespVO } from './auth.types'
 
 /**
  * 会员登录
- * POST /auth/portal/login
+ * POST /api/v1/portal/auth/login
  */
-export function login(data: LoginCmd) {
-    return post<AuthResponse['data']>(buildApiPath('AUTH', '/portal/login'), data)
+export function login(data: MemberLoginReqVO) {
+    return post<TokenRespVO>(buildApiPath('AUTH', '/login'), data)
 }
 
 /**
  * 会员注册（注册成功后自动登录并返回 Token）
- * POST /auth/portal/register
+ * POST /api/v1/portal/auth/register
  */
-export function register(data: MemberRegisterCmd) {
-    return post<AuthResponse['data']>(buildApiPath('AUTH', '/portal/register'), data)
+export function register(data: MemberRegisterReqVO) {
+    return post<TokenRespVO>(buildApiPath('AUTH', '/register'), data)
 }
 
 /**
  * 会员退出登录
- * POST /auth/portal/logout
+ * POST /api/v1/portal/auth/logout
  */
 export function logout() {
-    return post<void>(buildApiPath('AUTH', '/portal/logout'))
+    return post<void>(buildApiPath('AUTH', '/logout'))
 }

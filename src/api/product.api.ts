@@ -1,9 +1,9 @@
 import { get } from '@/utils/request'
 import { buildApiPath } from './api-config'
-import type { ProductVO, SkuInfo } from './product.types'
+import type { ProductDetailRespVO, SkuInfo } from './product.types'
 
 export function getProductDetail(spuId: number) {
-  return get<ProductVO>(buildApiPath('DETAIL', `/spu/${spuId}`))
+  return get<ProductDetailRespVO>(buildApiPath('DETAIL', `/products/${spuId}`))
 }
 
 interface SpecValueItem {
@@ -108,28 +108,21 @@ export function findSkuBySelection(
 }
 
 export function getSkuDisplayPrice(sku?: SkuInfo) {
-  const promotionPrice = Number(sku?.promotion?.price)
+  const promotionPrice = Number(sku?.price?.promotionPrice)
   if (Number.isFinite(promotionPrice) && promotionPrice >= 0) return promotionPrice
 
-  const price = Number(sku?.price?.price)
-  if (Number.isFinite(price) && price >= 0) return price
+  const basePrice = Number(sku?.price?.basePrice)
+  if (Number.isFinite(basePrice) && basePrice >= 0) return basePrice
 
   return undefined
 }
 
 export function getSkuOriginalPrice(sku?: SkuInfo) {
-  const price = Number(sku?.price?.originalPrice)
+  const price = Number(sku?.price?.compareAtPrice)
   if (Number.isFinite(price) && price >= 0) return price
   return undefined
 }
 
 export function getSkuStock(sku?: SkuInfo) {
-  const candidates = [sku?.stock, sku?.basic?.stock, sku?.config?.stock]
-
-  for (const candidate of candidates) {
-    const stock = Number(candidate)
-    if (Number.isFinite(stock) && stock >= 0) return Math.floor(stock)
-  }
-
   return undefined
 }
