@@ -2,42 +2,68 @@
  * 商品详情相关类型
  */
 
-export interface SkuBasicInfo {
+export interface AttrValueInfo {
+  attrId?: number
+  attrName?: string
+  attrValue?: string
+}
+
+export interface ProductStockInfo {
+  inStock?: boolean
+  stockStatus?: number
+  lowStock?: boolean
+}
+
+export interface ProductSkuInfo {
   id: number
   skuCode?: string
-  attrValues?: string
   pic?: string
-  enableStatus: number
-}
-
-export interface SkuPriceInfo {
-  basePrice: number
+  basePrice?: number
   compareAtPrice?: number
   promotionPrice?: number | null
+  displayPrice?: number
+  enableStatus?: number
 }
 
-export interface SkuConfigInfo {
-  lowStock?: number
+export interface SelectionInfo {
+  defaultSkuId?: number
+  selectedSpecValues?: AttrValueInfo[]
 }
 
-export interface SkuInfo {
-  basic: SkuBasicInfo
-  price: SkuPriceInfo
-  config?: SkuConfigInfo
+export interface ProductSpecGroupInfo {
+  attrId?: number
+  attrName?: string
+  sort?: number
 }
 
-export interface SpuBasicInfo {
+export interface ProductSelectorSkuItem {
+  skuId: number
+  specValues?: AttrValueInfo[]
+  stock?: ProductStockInfo
+}
+
+export interface ServiceInfo {
+  code?: number
+  name?: string
+}
+
+export interface SpuInfo {
   id: number
   spuCode?: string
+  brandId?: number
+  brandName?: string
+  categoryId?: number
+  categoryName?: string
+  categoryIds?: string
   name: string
   subTitle?: string
   description?: string
   keywords?: string
-  pic: string
-  albumPicList?: string[]
+  pic?: string
+  albumPics?: string[]
   unit?: string
   weight?: number
-  publishStatus: number
+  publishStatus?: number
   newStatus?: number
   recommendStatus?: number
   sort?: number
@@ -46,11 +72,17 @@ export interface SpuBasicInfo {
 export interface SpuDetailInfo {
   detailTitle?: string
   detailDesc?: string
-  serviceList?: string[]
+  detailHtml?: string
+  detailMobileHtml?: string
+  services?: ServiceInfo[]
+  packingList?: string
+  afterSaleService?: string
+}
+
+export interface SpuSaleInfo {
   totalSale?: number
-  minPrice: number
+  minPrice?: number
   maxPrice?: number
-  inStock?: boolean
 }
 
 export interface BrandInfo {
@@ -65,21 +97,30 @@ export interface CategoryInfo {
   categoryIds?: string
 }
 
-export interface FullReductionInfo {
-  fullPrice: number
-  reducePrice: number
-}
-
 export interface ProductDetailRespVO {
-  spuBasic: SpuBasicInfo
-  spuDetail: SpuDetailInfo
+  spu?: SpuInfo
+  spuDetail?: SpuDetailInfo
+  sale?: SpuSaleInfo
   brand?: BrandInfo
   category?: CategoryInfo
-  skuList: SkuInfo[]
-  cacheTime?: number
-  version?: number
+  params?: AttrValueInfo[]
+  selection?: SelectionInfo
+  currentSku?: ProductSkuInfo
   id?: number
   name?: string
+}
+
+export interface ProductSelectorRespVO {
+  spuId: number
+  selection?: SelectionInfo
+  specGroups?: ProductSpecGroupInfo[]
+  skuList?: ProductSelectorSkuItem[]
+}
+
+export interface ProductSkuSelectedRespVO {
+  sku?: ProductSkuInfo
+  specValues?: AttrValueInfo[]
+  stock?: ProductStockInfo
 }
 
 export interface ParsedSpecValue {
@@ -99,6 +140,29 @@ export interface DetailSection {
   text: string
 }
 
+export interface ProductSelectorGroup {
+  attrId?: number
+  name: string
+  values: string[]
+}
+
+export interface ProductSelectorModel {
+  spuId: number
+  defaultSkuId?: number
+  selectedSpecValues: AttrValueInfo[]
+  groups: ProductSelectorGroup[]
+  skuItems: ProductSelectorSkuItem[]
+}
+
+export interface ProductSkuSelectedModel {
+  skuId?: number
+  price?: number
+  originalPrice?: number
+  image?: string
+  specValues: AttrValueInfo[]
+  stock?: ProductStockInfo
+}
+
 export interface ProductDetail {
   id: number
   name: string
@@ -113,7 +177,6 @@ export interface ProductDetail {
   detailSections: DetailSection[]
   rating: number
   reviewCount: number
-  skuList?: SkuInfo[]
   brandName?: string
   subTitle?: string
   minPrice?: number
@@ -121,6 +184,20 @@ export interface ProductDetail {
   totalSale?: number
   totalStock?: number
   serviceList?: string[]
+  defaultSkuId?: number
+  defaultSpecValues?: AttrValueInfo[]
+  currentSku?: ProductSkuInfo
+  hasSkuSelector?: boolean
+}
+
+export interface ProductDetailCartSelection {
+  product: ProductDetail
+  skuId?: number
+  spec: string
+  size: string
+  price: number
+  pic: string
+  qty: number
 }
 
 export interface RecommendProduct {

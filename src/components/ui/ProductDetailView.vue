@@ -69,7 +69,16 @@
         >
           <view class="sku-entry__meta">
             <text class="sku-entry__label">已选</text>
-            <text class="sku-entry__value">{{ selectedSummaryText }}</text>
+            <BaseImage
+              class="sku-entry__image"
+              :src="currentDisplayImage"
+              mode="aspectFill"
+              radius-preset="thumb"
+            />
+            <view class="sku-entry__content">
+              <text class="sku-entry__primary">{{ selectedSummaryText }}</text>
+              <text class="sku-entry__secondary">{{ selectedEntryHintText }}</text>
+            </view>
           </view>
           <AppIcon name="chevron-right" :size="16" color="#9ca3af" />
         </BasePressable>
@@ -231,40 +240,43 @@
 
         </view>
 
-        <view v-if="hasColorOptions" class="spec-group spec-group--sheet">
+        <view v-if="selectorLoading" class="spec-group spec-group--sheet">
           <view class="spec-head">
-            <text class="spec-label">颜色</text>
+            <text class="spec-label">规格</text>
           </view>
-          <view class="color-options">
-            <BaseChip
-              v-for="(spec, idx) in product.specs"
-              :key="`${spec.name}-${idx}`"
-              class="sku-option-chip"
-              size="sm"
-              variant="outline"
-              :selected="selectedSpec === idx"
-              @click="selectedSpec = idx"
-            >
-              {{ spec.name }}
-            </BaseChip>
-          </view>
+          <text class="sku-sheet__stock">规格加载中...</text>
         </view>
 
-        <view v-if="hasSizeOptions" class="spec-group spec-group--sheet">
+        <view v-else-if="selectorLoadError" class="spec-group spec-group--sheet">
           <view class="spec-head">
-            <text class="spec-label">尺码</text>
+            <text class="spec-label">规格</text>
+            <BaseTextButton class="sku-sheet__retry" @click="retrySelectorLoad">
+              重试
+            </BaseTextButton>
+          </view>
+          <text class="sku-sheet__stock">{{ selectorLoadError }}</text>
+        </view>
+
+        <view
+          v-for="group in selectorGroups"
+          :key="group.name"
+          class="spec-group spec-group--sheet"
+        >
+          <view class="spec-head">
+            <text class="spec-label">{{ group.name }}</text>
           </view>
           <view class="size-options">
             <BaseChip
-              v-for="(size, idx) in product.sizes"
-              :key="`${size}-${idx}`"
+              v-for="option in group.values"
+              :key="`${group.name}-${option}`"
               class="sku-option-chip"
               size="sm"
               variant="outline"
-              :selected="selectedSize === idx"
-              @click="selectedSize = idx"
+              :selected="selectedSpecs[group.name] === option"
+              :disabled="isOptionDisabled(group.name, option)"
+              @click="handleOptionSelect(group.name, option)"
             >
-              {{ size }}
+              {{ option }}
             </BaseChip>
           </view>
         </view>
@@ -337,8 +349,24 @@ import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import BaseSheet from '@/components/base/BaseSheet.vue'
 import BaseTextButton from '@/components/base/BaseTextButton.vue'
-import type { ProductDetail, RecommendProduct } from '@/api/product.types'
-import { findSkuBySelection, getSkuDisplayPrice, getSkuOptionGroups, getSkuOriginalPrice, getSkuStock } from '@/api/product.api'
+import type {
+  ProductDetail,
+  ProductDetailCartSelection,
+  ProductSelectorModel,
+  ProductSkuSelectedModel,
+  RecommendProduct
+} from '@/api/product.types'
+import {
+  buildSpecValueMap,
+  doesSkuMatchSelectedSpecs,
+  findMatchingSkuItem,
+  getProductSelector,
+  getProductSkuSelected,
+  getSkuDisplayPrice,
+  getSkuOriginalPrice,
+  isSkuAvailable
+} from '@/api/product.api'
+import { convertToProductSelector, convertToProductSkuSelected } from '@/api/product.mapper'
 import { toast } from '@/utils/feedback'
 import { createEdgeSwipeClose } from '@/utils/edgeSwipeClose'
 import { checkLogin } from '@/utils/auth'
@@ -352,7 +380,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'close'): void
-  (e: 'addToCart', payload: { product: ProductDetail; spec: string; size: string; qty: number }): void
+  (e: 'addToCart', payload: ProductDetailCartSelection): void
 }>()
 
 const cart = useCartStore()
@@ -363,93 +391,168 @@ const isEdgeSwiping = ref(false)
 const isAnimating = ref(false)
 const scrollTop = ref(0)
 const currentSlide = ref(0)
-const selectedSpec = ref(0)
-const selectedSize = ref(0)
 const purchaseQty = ref(1)
 const skuSheetOpen = ref(false)
 const activeAccordion = ref<string>('')
+const selectorData = ref<ProductSelectorModel | null>(null)
+const selectorLoaded = ref(false)
+const selectorLoading = ref(false)
+const selectorLoadError = ref('')
+const selectedSpecs = ref<Record<string, string>>({})
+const selectedSkuId = ref<number | undefined>()
+const selectedContext = ref<ProductSkuSelectedModel | null>(null)
+const selectedContextLoading = ref(false)
+
+let selectorRequestPromise: Promise<boolean> | null = null
+let selectedContextRequestToken = 0
 
 const normalizedImages = computed(() => {
   const images = Array.isArray(props.product.images) ? props.product.images.filter(Boolean) : []
   return images.length ? images : ['']
 })
-const skuList = computed(() => props.product.skuList ?? [])
-const skuOptionGroups = computed(() => getSkuOptionGroups(skuList.value))
-const hasColorOptions = computed(() => !!skuOptionGroups.value.colorGroup && props.product.specs.length > 0)
-const hasSizeOptions = computed(() => !!skuOptionGroups.value.sizeGroup && props.product.sizes.length > 0)
-const selectedSpecName = computed(() => props.product.specs[selectedSpec.value]?.name || '默认')
-const selectedSizeName = computed(() => props.product.sizes[selectedSize.value] || '均码')
+const selectorGroups = computed(() => selectorData.value?.groups ?? [])
 const recommendProducts = computed(() => props.recommendProducts || [])
-const showSkuEntry = computed(() => hasColorOptions.value || hasSizeOptions.value || skuList.value.length > 0)
 const paramsEntries = computed(() =>
   Object.entries(props.product.params || {}).filter(([key, value]) => String(key || '').trim() && String(value || '').trim())
 )
-const currentSku = computed(() => {
-  if (!skuList.value.length) return undefined
-
-  return findSkuBySelection(skuList.value, {
-    spec: skuOptionGroups.value.colorGroup ? selectedSpecName.value : undefined,
-    size: skuOptionGroups.value.sizeGroup ? selectedSizeName.value : undefined
-  })
-})
-const currentPrice = computed(() => getSkuDisplayPrice(currentSku.value))
-const currentDisplayImage = computed(() => currentSku.value?.basic?.pic || normalizedImages.value[0] || '')
-const currentStockCount = computed(() => {
-  const skuStock = getSkuStock(currentSku.value)
-  if (typeof skuStock === 'number') return skuStock
-
-  const totalStock = Number(props.product.totalStock)
-  if (Number.isFinite(totalStock) && totalStock >= 0) return Math.floor(totalStock)
-
-  return undefined
-})
-const isOutOfStock = computed(() => typeof currentStockCount.value === 'number' && currentStockCount.value <= 0)
-const maxPurchaseQty = computed(() => {
-  if (typeof currentStockCount.value === 'number') {
-    if (currentStockCount.value <= 0) return 1
-    return currentStockCount.value
+const baseSelectedSpecValues = computed(() => {
+  if (selectorLoaded.value && selectorData.value?.selectedSpecValues?.length) {
+    return selectorData.value.selectedSpecValues
   }
-  return 99
+  return props.product.defaultSpecValues || []
 })
+const currentSelectedSpecMap = computed(() => {
+  if (selectorGroups.value.length) {
+    return selectorGroups.value.reduce<Record<string, string>>((result, group) => {
+      const value = String(selectedSpecs.value[group.name] ?? '').trim()
+      if (value) result[group.name] = value
+      return result
+    }, {})
+  }
+  return buildSpecValueMap(baseSelectedSpecValues.value)
+})
+const selectedSpecParts = computed(() => {
+  if (selectorGroups.value.length) {
+    return selectorGroups.value
+      .map((group) => String(currentSelectedSpecMap.value[group.name] ?? '').trim())
+      .filter(Boolean)
+  }
+  return (baseSelectedSpecValues.value || [])
+    .map((item) => String(item?.attrValue ?? '').trim())
+    .filter(Boolean)
+})
+const primarySpecText = computed(() => selectedSpecParts.value[0] || '')
+const secondarySpecText = computed(() => selectedSpecParts.value[1] || '')
+const showSkuEntry = computed(
+  () => selectorGroups.value.length > 0 || !!props.product.hasSkuSelector || (props.product.defaultSpecValues?.length ?? 0) > 0
+)
+const isSelectionComplete = computed(() => {
+  if (!selectorGroups.value.length) return true
+  return selectorGroups.value.every((group) => String(selectedSpecs.value[group.name] ?? '').trim())
+})
+const matchedSelectorSku = computed(() => {
+  const skuItems = selectorData.value?.skuItems ?? []
+  if (!skuItems.length) return undefined
+
+  if (selectorGroups.value.length && isSelectionComplete.value) {
+    return findMatchingSkuItem(skuItems, currentSelectedSpecMap.value, true)
+  }
+
+  const currentSkuId = Number(selectedSkuId.value ?? props.product.defaultSkuId ?? 0)
+  if (!currentSkuId) return undefined
+
+  return skuItems.find((item) => Number(item.skuId) === currentSkuId)
+})
+const effectiveSkuId = computed(() => {
+  const value =
+    selectedContext.value?.skuId ??
+    matchedSelectorSku.value?.skuId ??
+    selectedSkuId.value ??
+    props.product.defaultSkuId ??
+    props.product.currentSku?.id
+  const skuId = Number(value ?? 0)
+  return skuId || undefined
+})
+const currentStock = computed(() => selectedContext.value?.stock ?? matchedSelectorSku.value?.stock)
+const isOutOfStock = computed(() => {
+  if (!currentStock.value) return false
+  return !isSkuAvailable(currentStock.value)
+})
+const isLowStock = computed(() => !isOutOfStock.value && !!currentStock.value?.lowStock)
+const maxPurchaseQty = computed(() => (isOutOfStock.value ? 1 : 99))
 const stockText = computed(() => {
-  if (typeof currentStockCount.value !== 'number') return ''
-  return String(currentStockCount.value)
+  if (!currentStock.value) return ''
+  if (isOutOfStock.value) return '无货'
+  if (isLowStock.value) return '库存紧张'
+  return '有货'
 })
-const selectedSummaryText = computed(() => {
-  const parts: string[] = []
-  if (hasColorOptions.value) parts.push(selectedSpecName.value)
-  if (hasSizeOptions.value) parts.push(selectedSizeName.value)
-  parts.push(`${purchaseQty.value}件`)
-  return parts.join(' / ')
+const currentPriceNumber = computed(() => {
+  if (typeof selectedContext.value?.price === 'number') return selectedContext.value.price
+
+  const detailSkuId = Number(props.product.currentSku?.id ?? 0)
+  if (detailSkuId && effectiveSkuId.value === detailSkuId) {
+    const detailPrice = getSkuDisplayPrice(props.product.currentSku)
+    if (typeof detailPrice === 'number') return detailPrice
+  }
+
+  const price = Number(props.product.price ?? 0)
+  return Number.isFinite(price) ? price : 0
 })
 const priceText = computed(() => {
-  if (typeof currentPrice.value === 'number') {
-    return formatPrice(currentPrice.value)
+  if (typeof currentPriceNumber.value === 'number' && currentPriceNumber.value > 0) {
+    return formatPrice(currentPriceNumber.value)
   }
 
   const minPrice = Number(props.product.minPrice)
   const maxPrice = Number(props.product.maxPrice)
-  if (skuList.value.length && Number.isFinite(minPrice) && Number.isFinite(maxPrice) && maxPrice > minPrice) {
+  if (Number.isFinite(minPrice) && Number.isFinite(maxPrice) && maxPrice > minPrice) {
     return `${formatPrice(minPrice)} ~ ${formatPrice(maxPrice)}`
   }
 
   return formatPrice(Number(props.product.price ?? 0))
 })
-const originalPriceText = computed(() => {
-  if (currentSku.value) {
-    const originalPrice = getSkuOriginalPrice(currentSku.value)
-    if (typeof currentPrice.value !== 'number' || typeof originalPrice !== 'number' || originalPrice <= currentPrice.value) {
-      return ''
-    }
-    return formatPrice(originalPrice)
+const currentOriginalPriceNumber = computed(() => {
+  if (typeof selectedContext.value?.originalPrice === 'number') return selectedContext.value.originalPrice
+
+  const detailSkuId = Number(props.product.currentSku?.id ?? 0)
+  if (detailSkuId && effectiveSkuId.value === detailSkuId) {
+    const detailOriginalPrice = getSkuOriginalPrice(props.product.currentSku)
+    if (typeof detailOriginalPrice === 'number') return detailOriginalPrice
   }
 
-  if (skuList.value.length) return ''
-
   const value = Number(props.product.originalPrice)
-  const current = Number(props.product.price || 0)
-  if (!Number.isFinite(value) || value <= current) return ''
-  return formatPrice(value)
+  return Number.isFinite(value) ? value : undefined
+})
+const originalPriceText = computed(() => {
+  if (
+    typeof currentOriginalPriceNumber.value !== 'number' ||
+    currentOriginalPriceNumber.value <= currentPriceNumber.value
+  ) {
+    return ''
+  }
+  return formatPrice(currentOriginalPriceNumber.value)
+})
+const currentDisplayImage = computed(() => {
+  if (selectedContext.value?.image) return selectedContext.value.image
+
+  const detailSkuId = Number(props.product.currentSku?.id ?? 0)
+  if (detailSkuId && effectiveSkuId.value === detailSkuId && props.product.currentSku?.pic) {
+    return props.product.currentSku.pic
+  }
+
+  return normalizedImages.value[0] || ''
+})
+const selectedSummaryText = computed(() => {
+  const specText = selectedSpecParts.value.length ? selectedSpecParts.value.join(' / ') : '默认规格'
+  return `${specText} / ${purchaseQty.value}件`
+})
+const selectedEntryHintText = computed(() => {
+  if (selectorLoading.value) return '规格加载中...'
+  if (selectorLoadError.value) return selectorLoadError.value
+  if (selectedContextLoading.value) return '规格信息更新中...'
+  if (isOutOfStock.value) return '当前所选规格无货'
+  if (isLowStock.value) return '库存紧张，尽快下单'
+  return '点击选择规格'
 })
 const ratingText = computed(() => `${props.product.rating} 分 · ${props.product.reviewCount} 条评价`)
 const detailText = computed(() => props.product.subTitle || props.product.description || '这是一件兼顾舒适和日常搭配的精选单品。')
@@ -471,6 +574,28 @@ const getWindowWidthPx = () => {
   } catch {
     return 375
   }
+}
+
+const resetSelectionState = (dropSelector: boolean) => {
+  if (dropSelector) {
+    selectorData.value = null
+    selectorLoaded.value = false
+    selectorLoading.value = false
+    selectorLoadError.value = ''
+    selectorRequestPromise = null
+  }
+
+  selectedContextRequestToken += 1
+  selectedContext.value = null
+  selectedContextLoading.value = false
+  const nextSelectedValues =
+    !dropSelector && selectorData.value?.selectedSpecValues?.length
+      ? selectorData.value.selectedSpecValues
+      : props.product.defaultSpecValues
+  selectedSpecs.value = buildSpecValueMap(nextSelectedValues)
+  selectedSkuId.value =
+    Number((!dropSelector ? selectorData.value?.defaultSkuId : undefined) ?? props.product.defaultSkuId ?? props.product.currentSku?.id ?? 0) ||
+    undefined
 }
 
 const closeWithAnimation = (afterClose?: () => void) => {
@@ -530,13 +655,101 @@ const toggleFavorite = () => {
   isFavorite.value = !isFavorite.value
 }
 
-const openSkuSheet = () => {
+const ensureSelectorLoaded = async () => {
+  if (selectorLoaded.value) return true
+  if (selectorRequestPromise) return selectorRequestPromise
+
+  const spuId = Number(props.product.id)
+  if (!spuId) return false
+
+  selectorLoading.value = true
+  selectorLoadError.value = ''
+  selectorRequestPromise = (async () => {
+    try {
+      const res = await getProductSelector(spuId)
+      if (Number(props.product.id) !== spuId || !res.data) return false
+
+      const nextSelector = convertToProductSelector(res.data)
+      selectorData.value = nextSelector
+      selectorLoaded.value = true
+
+      const selectedValues = nextSelector.selectedSpecValues.length
+        ? nextSelector.selectedSpecValues
+        : props.product.defaultSpecValues || []
+      selectedSpecs.value = buildSpecValueMap(selectedValues)
+
+      const defaultSkuId = Number(nextSelector.defaultSkuId ?? selectedSkuId.value ?? 0) || undefined
+      selectedSkuId.value = defaultSkuId
+
+      if (!Object.keys(selectedSpecs.value).length && defaultSkuId) {
+        const matchedSku = nextSelector.skuItems.find((item) => Number(item.skuId) === defaultSkuId)
+        if (matchedSku) {
+          selectedSpecs.value = buildSpecValueMap(matchedSku.specValues)
+        }
+      }
+
+      return true
+    } catch {
+      if (Number(props.product.id) === spuId) {
+        selectorLoadError.value = '规格加载失败，请重试'
+      }
+      return false
+    } finally {
+      if (Number(props.product.id) === spuId) {
+        selectorLoading.value = false
+      }
+      selectorRequestPromise = null
+    }
+  })()
+
+  return selectorRequestPromise
+}
+
+const syncSelectedContext = async (skuId: number) => {
+  const spuId = Number(props.product.id)
+  if (!spuId || !skuId) return
+
+  const token = ++selectedContextRequestToken
+  selectedContextLoading.value = true
+
+  try {
+    const res = await getProductSkuSelected(spuId, skuId)
+    if (
+      token !== selectedContextRequestToken ||
+      Number(props.product.id) !== spuId ||
+      Number(selectedSkuId.value ?? 0) !== skuId ||
+      !res.data
+    ) {
+      return
+    }
+
+    selectedContext.value = convertToProductSkuSelected(res.data)
+  } catch {
+    if (token === selectedContextRequestToken) {
+      toast('规格信息更新失败')
+    }
+  } finally {
+    if (token === selectedContextRequestToken) {
+      selectedContextLoading.value = false
+    }
+  }
+}
+
+const openSkuSheet = async () => {
   if (!showSkuEntry.value) return
   skuSheetOpen.value = true
+  if (props.product.hasSkuSelector && !selectorLoaded.value && !selectorLoading.value) {
+    void ensureSelectorLoaded()
+  }
 }
 
 const closeSkuSheet = () => {
   skuSheetOpen.value = false
+}
+
+const retrySelectorLoad = async () => {
+  if (selectorLoading.value) return
+  await ensureSelectorLoaded()
 }
 
 const decreaseQty = () => {
@@ -547,16 +760,84 @@ const increaseQty = () => {
   purchaseQty.value = Math.min(maxPurchaseQty.value, purchaseQty.value + 1)
 }
 
+const isOptionDisabled = (groupName: string, option: string) => {
+  const skuItems = selectorData.value?.skuItems ?? []
+  if (!skuItems.length) return false
+
+  const candidate = {
+    ...currentSelectedSpecMap.value,
+    [String(groupName).trim()]: String(option).trim()
+  }
+
+  return !skuItems.some((item) => doesSkuMatchSelectedSpecs(item, candidate) && isSkuAvailable(item.stock))
+}
+
+const handleOptionSelect = async (groupName: string, option: string) => {
+  if (!selectorLoaded.value || selectorLoading.value) return
+  if (isOptionDisabled(groupName, option)) return
+  if (selectedSpecs.value[groupName] === option) return
+
+  const nextSelected = {
+    ...selectedSpecs.value,
+    [groupName]: option
+  }
+  selectedSpecs.value = nextSelected
+
+  if (!isSelectionComplete.value) return
+
+  const matchedSku = findMatchingSkuItem(selectorData.value?.skuItems ?? [], nextSelected, true)
+  const nextSkuId = Number(matchedSku?.skuId ?? 0) || undefined
+  if (!nextSkuId) return
+
+  const prevSkuId = Number(selectedSkuId.value ?? 0) || undefined
+  selectedSkuId.value = nextSkuId
+
+  if (prevSkuId === nextSkuId) return
+
+  selectedContext.value = null
+  await syncSelectedContext(nextSkuId)
+}
+
+const ensureSubmitReady = () => {
+  if (selectorLoading.value) {
+    toast('规格加载中')
+    return false
+  }
+  if (selectorLoadError.value) {
+    toast('规格加载失败，请重试')
+    return false
+  }
+  if (selectedContextLoading.value) {
+    toast('规格信息更新中')
+    return false
+  }
+  if (selectorGroups.value.length && !isSelectionComplete.value) {
+    toast('请选择完整规格')
+    return false
+  }
+  if (!effectiveSkuId.value) {
+    toast('商品信息加载中')
+    return false
+  }
+  return true
+}
+
 const emitAddToCart = () => {
+  if (!ensureSubmitReady()) return
+
   emit('addToCart', {
     product: props.product,
-    spec: selectedSpecName.value,
-    size: selectedSizeName.value,
+    skuId: effectiveSkuId.value,
+    spec: primarySpecText.value,
+    size: secondarySpecText.value,
+    price: currentPriceNumber.value,
+    pic: currentDisplayImage.value,
     qty: purchaseQty.value
   })
 }
 
 const confirmAddToCart = () => {
+  if (!ensureSubmitReady()) return
   if (isOutOfStock.value) {
     toast('当前规格已售罄')
     return
@@ -565,17 +846,14 @@ const confirmAddToCart = () => {
   closeSkuSheet()
 }
 
-const handlePrimaryAction = () => {
-  if (!showSkuEntry.value && isOutOfStock.value) {
-    toast('当前商品已售罄')
-    return
-  }
-  if (!skuList.value.length) {
-    toast('规格加载中')
-    return
-  }
+const handlePrimaryAction = async () => {
   if (showSkuEntry.value) {
-    openSkuSheet()
+    await openSkuSheet()
+    return
+  }
+  if (!ensureSubmitReady()) return
+  if (isOutOfStock.value) {
+    toast('当前商品已售罄')
     return
   }
   emitAddToCart()
@@ -588,16 +866,23 @@ const goToCart = () => {
 }
 
 watch(
+  () => props.product,
+  () => {
+    resetSelectionState(true)
+  },
+  { immediate: true }
+)
+
+watch(
   () => props.visible,
   async (val) => {
     if (!val) return
     scrollTop.value = 0
     currentSlide.value = 0
-    selectedSpec.value = 0
-    selectedSize.value = 0
     purchaseQty.value = 1
     skuSheetOpen.value = false
     activeAccordion.value = ''
+    resetSelectionState(false)
     await nextTick()
     requestAnimationFrame(() => {
       isAnimating.value = true
@@ -782,7 +1067,7 @@ watch(maxPurchaseQty, (nextQty) => {
   flex: 1;
   min-width: 0;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 16rpx;
 }
 
@@ -790,12 +1075,37 @@ watch(maxPurchaseQty, (nextQty) => {
   font-size: 22rpx;
   font-weight: 600;
   color: $theme-gray-900;
+  flex-shrink: 0;
 }
 
-.sku-entry__value {
+.sku-entry__image {
+  width: 84rpx;
+  height: 84rpx;
+  flex-shrink: 0;
+  background: var(--app-field-bg);
+}
+
+.sku-entry__content {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  padding-top: 2rpx;
+}
+
+.sku-entry__primary {
+  font-size: 22rpx;
+  line-height: 1.45;
+  color: $theme-gray-800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sku-entry__secondary {
   font-size: 20rpx;
+  line-height: 1.35;
   color: $theme-gray-500;
   white-space: nowrap;
   overflow: hidden;
@@ -897,6 +1207,11 @@ watch(maxPurchaseQty, (nextQty) => {
 
 .sku-sheet__footer {
   padding: 0 12rpx;
+}
+
+.sku-sheet__retry {
+  font-size: 20rpx;
+  color: $theme-gray-500;
 }
 
 .sku-option-chip {

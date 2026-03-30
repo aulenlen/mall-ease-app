@@ -490,7 +490,7 @@ import { convertHomeRecommendToSearchProduct, type SearchFiltersModel, type Sear
 import type { ActiveFilters, SearchRequest } from '@/api/search.types'
 import type { HomeRecommendModel } from '@/api/home.mapper'
 import ProductDetailView from '@/components/ui/ProductDetailView.vue'
-import type { ProductDetail, RecommendProduct } from '@/api/product.types'
+import type { ProductDetail, ProductDetailCartSelection, RecommendProduct } from '@/api/product.types'
 import { getProductDetail } from '@/api/product.api'
 import { createProductDetailPreview } from '@/api/product.mapper'
 import { provideSwipeGestureTracking } from '@/utils/swipeGesture'
@@ -1231,7 +1231,7 @@ const selectProduct = async (product: SearchProductModel) => {
   }
 }
 
-const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: string; qty: number }) => {
+const handleAddToCart = (payload: ProductDetailCartSelection) => {
   cart.addFromProductDetail(payload)
   toastSuccess('已加入购物车')
 }

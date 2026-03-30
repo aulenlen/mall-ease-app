@@ -5,9 +5,11 @@ export interface ToastOptions extends Omit<UniApp.ShowToastOptions, 'title'> {}
 type ToastKind = 'info' | 'success'
 
 let h5ToastTimer: ReturnType<typeof setTimeout> | null = null
+let h5ToastRafId: number | null = null
 let h5ToastRoot: HTMLDivElement | null = null
 let h5ToastIcon: HTMLDivElement | null = null
 let h5ToastText: HTMLDivElement | null = null
+let h5ToastToken = 0
 
 const H5_TOAST_STYLE_ID = 'mall-ease-toast-style'
 
@@ -106,24 +108,46 @@ const hideH5Toast = () => {
   h5ToastRoot.classList.remove('is-visible')
 }
 
+const clearH5ToastTimer = () => {
+  if (!h5ToastTimer) return
+  clearTimeout(h5ToastTimer)
+  h5ToastTimer = null
+}
+
+const clearH5ToastFrame = () => {
+  if (h5ToastRafId === null) return
+  if (typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(h5ToastRafId)
+  }
+  h5ToastRafId = null
+}
+
 const showH5Toast = (message: string, type: ToastKind, duration: number) => {
   const root = ensureH5ToastNode()
   if (!root || !h5ToastText) return false
 
-  if (h5ToastTimer) {
-    clearTimeout(h5ToastTimer)
-    h5ToastTimer = null
-  }
+  clearH5ToastTimer()
+  clearH5ToastFrame()
 
+  const currentToken = ++h5ToastToken
   root.className = `mall-ease-toast is-${type}`
   h5ToastText.textContent = message
 
-  requestAnimationFrame(() => {
+  const applyVisible = () => {
+    if (currentToken !== h5ToastToken) return
     root.classList.add('is-visible')
-  })
+    h5ToastRafId = null
+  }
+
+  if (typeof requestAnimationFrame === 'function') {
+    h5ToastRafId = requestAnimationFrame(applyVisible)
+  } else {
+    applyVisible()
+  }
 
   if (duration > 0) {
     h5ToastTimer = setTimeout(() => {
+      if (currentToken !== h5ToastToken) return
       hideH5Toast()
       h5ToastTimer = null
     }, duration)

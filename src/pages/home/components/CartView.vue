@@ -171,7 +171,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import type { ProductDetail, RecommendProduct } from '@/api/product.types'
+import type { ProductDetail, ProductDetailCartSelection, RecommendProduct } from '@/api/product.types'
 import { getProductDetail } from '@/api/product.api'
 import { convertToProductDetail, createProductDetailPreview } from '@/api/product.mapper'
 import { mockRecommendProducts } from '@/api/product.mock'
@@ -711,7 +711,7 @@ const openDetail = async (item: CartItem) => {
   }
 }
 
-const handleAddToCart = async (payload: { product: ProductDetail; spec: string; size: string; qty: number }) => {
+const handleAddToCart = async (payload: ProductDetailCartSelection) => {
   await cart.addFromProductDetail(payload)
   toastSuccess('已加入购物车')
   await requestReload(false, true)

@@ -171,7 +171,7 @@ import type { HomeRecommendModel } from '@/api/home.mapper'
 import { mockRecommendProducts } from '@/api/product.mock'
 import { getProductDetail } from '@/api/product.api'
 import { convertToProductDetail, createProductDetailPreview } from '@/api/product.mapper'
-import type { ProductDetail, RecommendProduct } from '@/api/product.types'
+import type { ProductDetail, ProductDetailCartSelection, RecommendProduct } from '@/api/product.types'
 import { toast, toastSuccess } from '@/utils/feedback'
 import { useCartStore } from '@/stores/cart'
 
@@ -262,7 +262,7 @@ const handleProductClick = async (product: HomeRecommendModel) => {
   }
 }
 
-const handleAddToCart = (payload: { product: ProductDetail; spec: string; size: string; qty: number }) => {
+const handleAddToCart = (payload: ProductDetailCartSelection) => {
   cart.addFromProductDetail(payload)
   toastSuccess('已加入购物车')
 }

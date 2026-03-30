@@ -1,6 +1,5 @@
 import { computed, reactive, ref } from 'vue'
-import type { ProductDetail } from '@/api/product.types'
-import { findSkuBySelection, getSkuDisplayPrice } from '@/api/product.api'
+import type { ProductDetailCartSelection } from '@/api/product.types'
 import * as cartApi from '@/api/cart.api'
 import type { CartPageItemRespVO } from '@/api/cart.types'
 
@@ -355,35 +354,19 @@ const addItem = async (input: AddCartItemInput) => {
   }
 }
 
-const addFromProductDetail = (payload: { product: ProductDetail; spec: string; size: string; qty: number }) => {
+const addFromProductDetail = (payload: ProductDetailCartSelection) => {
   const spuId = Number(payload.product?.id)
   if (!spuId) return
 
   const specValue = String(payload.spec ?? '').trim()
   const sizeValue = String(payload.size ?? '').trim()
 
-  let skuId: number | undefined
-  let price = Number(payload.product?.price ?? 0)
-  let pic = payload.product?.images?.[0] ?? ''
-
-  const skuList = payload.product?.skuList ?? []
-  if (skuList.length) {
-    const matched = findSkuBySelection(skuList, {
-      spec: specValue,
-      size: sizeValue
-    })
-    if (matched?.basic?.id) skuId = Number(matched.basic.id)
-    const matchedPrice = getSkuDisplayPrice(matched)
-    if (typeof matchedPrice === 'number') price = matchedPrice
-    if (matched?.basic?.pic) pic = matched.basic.pic
-  }
-
-  addItem({
+  return addItem({
     spuId,
-    skuId,
+    skuId: payload.skuId ? Number(payload.skuId) : undefined,
     name: payload.product?.name ?? '',
-    pic,
-    price,
+    pic: payload.pic || payload.product?.images?.[0] || '',
+    price: Number(payload.price ?? payload.product?.price ?? 0),
     spec: specValue,
     size: sizeValue,
     qty: payload.qty
