@@ -15,7 +15,11 @@
     <FlashSaleSection
       v-if="homeData.flashData"
       :products="homeData.flashData.products || []"
+      :startTime="flashStartTime"
       :endTime="flashEndTime"
+      :timeStatus="homeData.flashData.timeStatus"
+      :serverTime="homeData.flashData.serverTime"
+      @open="openFlashPage"
     />
 
     <EditorialCard
@@ -82,6 +86,7 @@ import { convertToProductDetail, createProductDetailPreview, type ProductPreview
 import type { ProductDetail, ProductDetailCartSelection, RecommendProduct } from '@/api/product.types'
 import { toast, toastSuccess } from '@/utils/feedback'
 import { useCartStore } from '@/stores/cart'
+import { buildUrl, openPage } from '@/utils/auth'
 
 const props = defineProps<{
   topOffset?: string
@@ -118,6 +123,13 @@ const selectedProductDetail = ref<ProductDetail>({
   reviewCount: 0
 })
 
+const flashStartTime = computed(() => {
+  if (homeData.flashData?.startTime) {
+    return new Date(homeData.flashData.startTime).getTime()
+  }
+  return 0
+})
+
 const flashEndTime = computed(() => {
   if (homeData.flashData?.endTime) {
     return new Date(homeData.flashData.endTime).getTime()
@@ -127,6 +139,14 @@ const flashEndTime = computed(() => {
 
 const toggleViewMode = () => {
   viewMode.value = viewMode.value === 'grid' ? 'list' : 'grid'
+}
+
+const openFlashPage = () => {
+  openPage({
+    pageUrl: '/pages/flash/index',
+    standaloneUrl: buildUrl('/pages/home/index', { tab: 'Home', overlay: 'flash' }),
+    checkAuth: false
+  })
 }
 
 const quickAddToCart = (product: HomeRecommendModel) => {

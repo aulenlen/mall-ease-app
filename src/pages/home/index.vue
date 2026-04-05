@@ -53,6 +53,9 @@
       :homeRecommendProducts="homeRecommendProducts"
       @close="showSearch = false"
     />
+    <BaseOverlay :visible="showFlashSale" :zIndex="UI_Z_INDEX.Sheet" swipeBack @back="closeFlashSale">
+      <FlashSaleMainView embed @close="closeFlashSale" />
+    </BaseOverlay>
     <!-- 结算页 Overlay（iOS 主屏幕 WebApp 下避免跳转独立页面触发 Safari UI） -->
     <BaseOverlay :visible="showCheckout" :zIndex="UI_Z_INDEX.Sheet" swipeBack @back="showCheckout = false">
       <CheckoutView ref="checkoutViewRef" embed @close="showCheckout = false" @success="handleCheckoutSuccess" @open-address="openAddressSelect" />
@@ -144,6 +147,7 @@ import SearchView from '@/components/ui/SearchView.vue';
 import LoginPage from '@/pages/login/index.vue'
 import RegisterPage from '@/pages/register/index.vue'
 import BaseOverlay from '@/components/base/BaseOverlay.vue'
+import FlashSaleMainView from '@/pages/flash/components/FlashSaleMainView.vue'
 import CheckoutView from '@/pages/order/components/CheckoutView.vue'
 import OrderListView from '@/pages/order/components/OrderListView.vue'
 import OrderDetailView from '@/pages/order/components/OrderDetailView.vue'
@@ -174,6 +178,7 @@ const cart = useCartStore();
 const user = useUserStore();
 const authOverlay = useAuthOverlayStore()
 const showSearch = ref(false);
+const showFlashSale = ref(false)
 const showCheckout = ref(false)
 type CheckoutViewExpose = InstanceType<typeof CheckoutView> & {
   setAddress?: (addr: AddressModel) => void
@@ -263,6 +268,13 @@ onLoad((query) => {
     if (!checkLogin({ redirectUrl, silent: true })) return
     handleSwitchTab('Cart')
     showCheckout.value = true
+    consumeHomeOverlayUrl()
+    return
+  }
+
+  if (overlay === 'flash') {
+    handleSwitchTab('Home')
+    showFlashSale.value = true
     consumeHomeOverlayUrl()
     return
   }
@@ -388,6 +400,10 @@ const openSearch = () => {
 
 const openCheckout = () => {
   showCheckout.value = true
+}
+
+const closeFlashSale = () => {
+  showFlashSale.value = false
 }
 
 const handleCheckoutSuccess = (orderNo: string) => {

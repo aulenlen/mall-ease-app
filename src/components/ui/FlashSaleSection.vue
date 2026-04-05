@@ -2,11 +2,11 @@
   <view class="flash-sale-section">
     <view class="section-header">
       <view class="header-left">
-        <view class="title-row">
+        <BasePressable class="title-row title-row--link" :pressed-scale="0.98" @click="$emit('open')">
           <text class="section-title">限时优惠</text>
           <AppIcon name="chevron-right" :size="16" />
-        </view>
-        <text class="subtitle">距结束还剩</text>
+        </BasePressable>
+        <text class="subtitle">{{ subtitle }}</text>
       </view>
 
       <view class="countdown-row">
@@ -46,7 +46,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { HomeFlashProductModel } from '@/api/home.mapper'
 import BaseImage from '@/components/base/BaseImage.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
@@ -60,19 +60,56 @@ const props = defineProps({
   endTime: {
     type: Number,
     default: 0
+  },
+  startTime: {
+    type: Number,
+    default: 0
+  },
+  timeStatus: {
+    type: Number,
+    default: 0
+  },
+  serverTime: {
+    type: Number,
+    default: 0
   }
 })
 
-defineEmits(['click'])
+defineEmits(['click', 'open'])
 
 const timer = ref({ h: '00', m: '00', s: '00' })
 let intervalId: number | null = null
+const serverTimeOffset = ref(0)
+const syncedServerTime = ref(0)
 
 const padTime = (n: number) => String(Math.max(0, n)).padStart(2, '0')
 
+const resolvedStatus = computed(() => {
+  const now = Date.now() + serverTimeOffset.value
+  const startTime = Number(props.startTime || 0)
+  const endTime = Number(props.endTime || 0)
+
+  if (startTime > 0 && now < startTime) return 0
+  if (endTime > 0 && now >= endTime) return 2
+  if (startTime > 0 && endTime > 0) return 1
+  return Number(props.timeStatus || 0)
+})
+
+const subtitle = computed(() => {
+  if (resolvedStatus.value === 1) return '距结束还剩'
+  if (resolvedStatus.value === 0) return '距开始还剩'
+  return '本场已结束'
+})
+
 const updateTimer = () => {
-  const now = Date.now()
-  const remainMs = Math.max(0, Number(props.endTime || 0) - now)
+  if (Number(props.serverTime || 0) > 0 && Number(props.serverTime || 0) !== syncedServerTime.value) {
+    syncedServerTime.value = Number(props.serverTime || 0)
+    serverTimeOffset.value = syncedServerTime.value - Date.now()
+  }
+
+  const now = Date.now() + serverTimeOffset.value
+  const targetTime = resolvedStatus.value === 0 ? Number(props.startTime || 0) : Number(props.endTime || 0)
+  const remainMs = Math.max(0, targetTime - now)
   const totalSeconds = Math.floor(remainMs / 1000)
   const h = Math.floor(totalSeconds / 3600)
   const m = Math.floor((totalSeconds % 3600) / 60)
@@ -86,6 +123,10 @@ const updateTimer = () => {
 }
 
 const startTimer = () => {
+  if (Number(props.serverTime || 0) > 0) {
+    syncedServerTime.value = Number(props.serverTime || 0)
+    serverTimeOffset.value = syncedServerTime.value - Date.now()
+  }
   updateTimer()
   intervalId = setInterval(updateTimer, 1000) as unknown as number
 }
@@ -129,6 +170,10 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.title-row--link {
+  display: inline-flex;
 }
 
 .section-title {

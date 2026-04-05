@@ -184,7 +184,7 @@
     </scroll-view>
 
     <BaseActionBar class="bottom-bar" density="compact">
-      <view class="quick-actions">
+      <view v-if="showQuickActions" class="quick-actions">
         <BaseTextButton class="quick-action" @click="toggleFavorite">
           <AppIcon name="heart" :size="26" color="#111827" :fill="isFavorite" />
         </BaseTextButton>
@@ -199,7 +199,7 @@
         </BaseTextButton>
       </view>
 
-      <view class="bar-divider" />
+      <view v-if="showQuickActions" class="bar-divider" />
 
       <BaseButton
         variant="primary"
@@ -207,7 +207,7 @@
         :label-style="{ fontSize: '24rpx', letterSpacing: '0.04em' }"
         @click="handlePrimaryAction"
       >
-        加入购物车
+        {{ resolvedPrimaryActionText }}
       </BaseButton>
     </BaseActionBar>
 
@@ -321,7 +321,7 @@
             :label-style="{ fontSize: '26rpx', fontWeight: '700' }"
             @click="confirmAddToCart"
           >
-            加入购物车
+            {{ resolvedPrimaryActionText }}
           </BaseButton>
         </view>
       </template>
@@ -376,11 +376,18 @@ const props = defineProps<{
   visible: boolean
   product: ProductDetail
   recommendProducts?: RecommendProduct[]
+  selectorLoader?: (spuId: number) => Promise<{ data?: ProductSelectorModel | null }>
+  skuSelectedLoader?: (spuId: number, skuId: number) => Promise<{ data?: ProductSkuSelectedModel | null }>
+  primaryActionText?: string
+  actionMode?: 'cart' | 'buyNow'
+  showQuickActions?: boolean
+  autoOpenSkuOnVisible?: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'addToCart', payload: ProductDetailCartSelection): void
+  (e: 'primaryAction', payload: ProductDetailCartSelection): void
 }>()
 
 const cart = useCartStore()
@@ -412,6 +419,13 @@ const normalizedImages = computed(() => {
 })
 const selectorGroups = computed(() => selectorData.value?.groups ?? [])
 const recommendProducts = computed(() => props.recommendProducts || [])
+const isBuyNowMode = computed(() => props.actionMode === 'buyNow')
+const resolvedPrimaryActionText = computed(() => {
+  const text = String(props.primaryActionText || '').trim()
+  if (text) return text
+  return isBuyNowMode.value ? '立即购买' : '加入购物车'
+})
+const showQuickActions = computed(() => props.showQuickActions !== false)
 const paramsEntries = computed(() =>
   Object.entries(props.product.params || {}).filter(([key, value]) => String(key || '').trim() && String(value || '').trim())
 )
@@ -666,10 +680,15 @@ const ensureSelectorLoaded = async () => {
   selectorLoadError.value = ''
   selectorRequestPromise = (async () => {
     try {
-      const res = await getProductSelector(spuId)
+      const res = props.selectorLoader ? await props.selectorLoader(spuId) : await getProductSelector(spuId)
       if (Number(props.product.id) !== spuId || !res.data) return false
 
-      const nextSelector = convertToProductSelector(res.data)
+      let nextSelector: ProductSelectorModel
+      if (props.selectorLoader) {
+        nextSelector = res.data as ProductSelectorModel
+      } else {
+        nextSelector = convertToProductSelector(res.data)
+      }
       selectorData.value = nextSelector
       selectorLoaded.value = true
 
@@ -713,7 +732,9 @@ const syncSelectedContext = async (skuId: number) => {
   selectedContextLoading.value = true
 
   try {
-    const res = await getProductSkuSelected(spuId, skuId)
+    const res = props.skuSelectedLoader
+      ? await props.skuSelectedLoader(spuId, skuId)
+      : await getProductSkuSelected(spuId, skuId)
     if (
       token !== selectedContextRequestToken ||
       Number(props.product.id) !== spuId ||
@@ -723,7 +744,13 @@ const syncSelectedContext = async (skuId: number) => {
       return
     }
 
-    selectedContext.value = convertToProductSkuSelected(res.data)
+    let nextSelectedContext: ProductSkuSelectedModel
+    if (props.skuSelectedLoader) {
+      nextSelectedContext = res.data as ProductSkuSelectedModel
+    } else {
+      nextSelectedContext = convertToProductSkuSelected(res.data)
+    }
+    selectedContext.value = nextSelectedContext
   } catch {
     if (token === selectedContextRequestToken) {
       toast('规格信息更新失败')
@@ -825,7 +852,7 @@ const ensureSubmitReady = () => {
 const emitAddToCart = () => {
   if (!ensureSubmitReady()) return
 
-  emit('addToCart', {
+  const payload = {
     product: props.product,
     skuId: effectiveSkuId.value,
     spec: primarySpecText.value,
@@ -833,7 +860,14 @@ const emitAddToCart = () => {
     price: currentPriceNumber.value,
     pic: currentDisplayImage.value,
     qty: purchaseQty.value
-  })
+  }
+
+  if (isBuyNowMode.value) {
+    emit('primaryAction', payload)
+    return
+  }
+
+  emit('addToCart', payload)
 }
 
 const confirmAddToCart = () => {
@@ -843,7 +877,9 @@ const confirmAddToCart = () => {
     return
   }
   emitAddToCart()
-  closeSkuSheet()
+  if (!isBuyNowMode.value) {
+    closeSkuSheet()
+  }
 }
 
 const handlePrimaryAction = async () => {
@@ -887,6 +923,11 @@ watch(
     requestAnimationFrame(() => {
       isAnimating.value = true
     })
+    if (props.autoOpenSkuOnVisible) {
+      requestAnimationFrame(() => {
+        void openSkuSheet()
+      })
+    }
   }
 )
 
