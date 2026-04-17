@@ -1,6 +1,7 @@
-import { get, type ResponseData } from '@/utils/request'
+import { get, post, type ResponseData } from '@/utils/request'
 import { buildApiPath } from './api-config'
 import {
+  convertToFlashOrderConfirm,
   convertToFlashProductDetail,
   convertToFlashProductSelector,
   convertToFlashSkuSelected,
@@ -11,11 +12,19 @@ import {
 } from './flash.mapper'
 import type {
   FlashPortalDetailRespVO,
+  FlashOrderConfirmRespVO,
+  FlashOrderSubmitReqVO,
+  FlashOrderSubmitRespVO,
   FlashPortalProductRespVO,
   FlashPortalSelectorRespVO,
   FlashPortalSessionsRespVO,
   FlashPortalSkuSelectedRespVO
 } from './flash.types'
+import {
+  buildPaymentBootstrapFromSubmitOrder,
+  type OrderConfirmModel,
+  type PaymentPageBootstrap
+} from './order.mapper'
 import type { ProductDetail, ProductSelectorModel, ProductSkuSelectedModel } from './product.types'
 
 export function getFlashSessions() {
@@ -62,6 +71,29 @@ export function getFlashProductSkuSelected(sessionId: number, spuId: number, sku
     (res): ResponseData<ProductSkuSelectedModel> => ({
       ...res,
       data: convertToFlashSkuSelected(res.data)
+    })
+  )
+}
+
+export function getFlashOrderConfirm(sessionId: number, spuId: number, skuId: number, quantity = 1) {
+  return get<FlashOrderConfirmRespVO>(buildApiPath('APP', '/flash/confirm'), {
+    sessionId,
+    spuId,
+    skuId,
+    quantity
+  }).then(
+    (res): ResponseData<OrderConfirmModel> => ({
+      ...res,
+      data: convertToFlashOrderConfirm(res.data)
+    })
+  )
+}
+
+export function submitFlashOrder(data: FlashOrderSubmitReqVO) {
+  return post<FlashOrderSubmitRespVO>(buildApiPath('APP', '/flash/orders'), data).then(
+    (res): ResponseData<PaymentPageBootstrap> => ({
+      ...res,
+      data: buildPaymentBootstrapFromSubmitOrder(res.data)
     })
   )
 }

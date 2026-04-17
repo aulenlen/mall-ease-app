@@ -25,6 +25,7 @@
     <EditorialCard
       v-if="homeData.editorials && homeData.editorials.length > 0"
       :editorial="homeData.editorials[0]"
+      @click="openEditorialPage"
     />
 
     <view class="collection-header">
@@ -79,7 +80,12 @@ import KingKongGrid from '@/components/ui/KingKongGrid.vue'
 import ProductDetailView from '@/components/ui/ProductDetailView.vue'
 import ProductItem from '@/components/ui/ProductItem.vue'
 import { getHomeData } from '@/api/home'
-import { createEmptyHomePageModel, type HomePageModel, type HomeRecommendModel } from '@/api/home.mapper'
+import {
+  createEmptyHomePageModel,
+  type HomeEditorialModel,
+  type HomePageModel,
+  type HomeRecommendModel
+} from '@/api/home.mapper'
 import { mockRecommendProducts } from '@/api/product.mock'
 import { getProductDetail } from '@/api/product.api'
 import { convertToProductDetail, createProductDetailPreview, type ProductPreview } from '@/api/product.mapper'
@@ -145,6 +151,21 @@ const openFlashPage = () => {
   openPage({
     pageUrl: '/pages/flash/index',
     standaloneUrl: buildUrl('/pages/home/index', { tab: 'Home', overlay: 'flash' }),
+    checkAuth: false
+  })
+}
+
+const openEditorialPage = (editorial: HomeEditorialModel) => {
+  const editorialId = Number(editorial?.id || 0)
+  if (!editorialId) return
+
+  openPage({
+    pageUrl: buildUrl('/pages/editorial/index', { id: editorialId }),
+    standaloneUrl: buildUrl('/pages/home/index', {
+      tab: 'Home',
+      overlay: 'editorial',
+      editorialId
+    }),
     checkAuth: false
   })
 }

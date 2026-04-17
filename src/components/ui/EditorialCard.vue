@@ -1,10 +1,5 @@
 <template>
   <view v-if="editorial" class="editorial-section">
-    <view class="header-center">
-      <text class="eyebrow">生活志</text>
-      <text class="title">风格灵感</text>
-    </view>
-
     <view class="content-box group">
       <BasePressable class="card" :pressed-scale="1" @click="$emit('click', editorial)">
         <BaseImage :src="editorial.coverPic" mode="aspectFill" radius-preset="card" class="img-container">
@@ -14,9 +9,6 @@
         <view class="text-group">
           <text class="card-title">{{ displayTitle }}</text>
           <text class="card-desc">{{ editorial.subTitle }}</text>
-          <view class="read-more">
-            <text class="read-text">查看故事</text>
-          </view>
         </view>
       </BasePressable>
     </view>
@@ -46,33 +38,10 @@ const displayTitle = computed(() => {
 
 <style lang="scss" scoped>
 .editorial-section {
-  padding: 32px 0;
+  padding: 20px 0 12px;
   width: 100%;
   background-color: $app-surface;
   border-top: 1px solid $theme-gray-50;
-}
-
-.header-center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-bottom: 40px;
-  padding: 0 24px;
-  text-align: center;
-}
-
-.eyebrow {
-  font-size: 10px;
-  letter-spacing: 0.4em;
-  color: $theme-gray-500;
-  margin-bottom: 12px;
-}
-
-.title {
-  font-family: $theme-font-sans;
-  font-size: 30px;
-  font-style: normal;
-  color: #000;
 }
 
 .content-box {
@@ -88,7 +57,7 @@ const displayTitle = computed(() => {
   position: relative;
   height: 220px;
   background-color: $theme-gray-100;
-  margin-bottom: 24px;
+  margin-bottom: 18px;
   transition: transform 0.7s ease;
 }
 
@@ -104,18 +73,21 @@ const displayTitle = computed(() => {
 }
 
 .text-group {
-  text-align: center;
-  padding: 0 16px;
+  padding: 0 4px;
 }
 
 .card-title {
-  display: block;
+  display: -webkit-box;
   font-family: $theme-font-sans;
   font-size: 18px;
   font-weight: bold;
-  letter-spacing: 0.05em;
+  line-height: 1.35;
   color: $theme-gray-900;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .card-desc {
@@ -123,27 +95,11 @@ const displayTitle = computed(() => {
   font-family: $theme-font-sans;
   font-size: 12px;
   color: $theme-gray-500;
-  line-height: 1.8;
-  margin-bottom: 20px;
+  line-height: 1.75;
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-  max-width: 90%;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.read-more {
-  display: inline-block;
-  border-bottom: 1px solid #000;
-  padding-bottom: 2px;
-}
-
-.read-text {
-  font-size: 10px;
-  font-weight: bold;
-  letter-spacing: 0.2em;
 }
 </style>

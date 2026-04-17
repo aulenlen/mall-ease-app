@@ -54,7 +54,15 @@
       @close="showSearch = false"
     />
     <BaseOverlay :visible="showFlashSale" :zIndex="UI_Z_INDEX.Sheet" swipeBack @back="closeFlashSale">
-      <FlashSaleMainView embed @close="closeFlashSale" />
+      <FlashSaleMainView embed @close="closeFlashSale" @open-payment="handleFlashOrderSubmitted" />
+    </BaseOverlay>
+    <BaseOverlay :visible="showEditorial && !!activeEditorialId" :zIndex="UI_Z_INDEX.Sheet" swipeBack @back="closeEditorial">
+      <EditorialDetailView
+        v-if="activeEditorialId"
+        embed
+        :editorial-id="activeEditorialId"
+        @close="closeEditorial"
+      />
     </BaseOverlay>
     <!-- 结算页 Overlay（iOS 主屏幕 WebApp 下避免跳转独立页面触发 Safari UI） -->
     <BaseOverlay :visible="showCheckout" :zIndex="UI_Z_INDEX.Sheet" swipeBack @back="showCheckout = false">
@@ -148,6 +156,7 @@ import LoginPage from '@/pages/login/index.vue'
 import RegisterPage from '@/pages/register/index.vue'
 import BaseOverlay from '@/components/base/BaseOverlay.vue'
 import FlashSaleMainView from '@/pages/flash/components/FlashSaleMainView.vue'
+import EditorialDetailView from '@/pages/editorial/components/EditorialDetailView.vue'
 import CheckoutView from '@/pages/order/components/CheckoutView.vue'
 import OrderListView from '@/pages/order/components/OrderListView.vue'
 import OrderDetailView from '@/pages/order/components/OrderDetailView.vue'
@@ -179,6 +188,8 @@ const user = useUserStore();
 const authOverlay = useAuthOverlayStore()
 const showSearch = ref(false);
 const showFlashSale = ref(false)
+const showEditorial = ref(false)
+const activeEditorialId = ref('')
 const showCheckout = ref(false)
 type CheckoutViewExpose = InstanceType<typeof CheckoutView> & {
   setAddress?: (addr: AddressModel) => void
@@ -275,6 +286,15 @@ onLoad((query) => {
   if (overlay === 'flash') {
     handleSwitchTab('Home')
     showFlashSale.value = true
+    consumeHomeOverlayUrl()
+    return
+  }
+
+  if (overlay === 'editorial') {
+    const editorialId = String((query as any)?.editorialId ?? '').trim()
+    handleSwitchTab('Home')
+    activeEditorialId.value = editorialId
+    showEditorial.value = !!editorialId
     consumeHomeOverlayUrl()
     return
   }
@@ -404,6 +424,17 @@ const openCheckout = () => {
 
 const closeFlashSale = () => {
   showFlashSale.value = false
+}
+
+const closeEditorial = () => {
+  showEditorial.value = false
+  activeEditorialId.value = ''
+}
+
+const handleFlashOrderSubmitted = (orderNo: string) => {
+  closeFlashSale()
+  handleSwitchTab('Account')
+  openPayment(orderNo)
 }
 
 const handleCheckoutSuccess = (orderNo: string) => {

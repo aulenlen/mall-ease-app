@@ -86,7 +86,7 @@
         :label-style="{ fontSize: '24rpx', letterSpacing: '0.04em' }"
         @click="handlePay"
       >
-        {{ pageLoading ? '加载中...' : isProcessing ? '提交中...' : '提交订单' }}
+        {{ pageLoading ? '加载中...' : isProcessing ? processingText : submitButtonText }}
       </BaseButton>
     </BaseActionBar>
   </view>
@@ -114,9 +114,15 @@ import { useSwipeVerticalScrollEnabled } from '@/utils/swipeGesture'
 const props = withDefaults(
   defineProps<{
     embed?: boolean
+    confirmLoader?: () => Promise<{ data?: OrderConfirmModel | null }>
+    submitHandler?: (payload: { address: AddressModel | null; confirmData: OrderConfirmModel | null }) => Promise<void> | void
+    submitButtonText?: string
+    processingText?: string
   }>(),
   {
-    embed: false
+    embed: false,
+    submitButtonText: '提交订单',
+    processingText: '提交中...'
   }
 )
 
@@ -189,7 +195,7 @@ const loadDefaultAddress = async () => {
 const loadConfirmData = async () => {
   pageLoading.value = true
   try {
-    const res = await getOrderConfirm()
+    const res = props.confirmLoader ? await props.confirmLoader() : await getOrderConfirm()
     if (res.data) confirmData.value = res.data
     await loadDefaultAddress()
   } catch {
@@ -214,6 +220,11 @@ const handlePay = async () => {
 
   isProcessing.value = true
   try {
+    if (props.submitHandler) {
+      await props.submitHandler({ address: address.value, confirmData: confirmData.value })
+      return
+    }
+
     const res = await submitOrder({
       requestId: confirmData.value.requestId,
       ...toOrderReceiverFields(address.value)
@@ -251,7 +262,7 @@ const setAddress = (addr: AddressModel) => {
   address.value = addr
 }
 
-defineExpose({ setAddress })
+defineExpose({ setAddress, reload: loadConfirmData })
 
 onMounted(() => {
   void loadConfirmData()

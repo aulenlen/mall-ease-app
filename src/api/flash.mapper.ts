@@ -1,5 +1,6 @@
 import type {
   FlashPortalDetailRespVO,
+  FlashOrderConfirmRespVO,
   FlashPortalProductRespVO,
   FlashPortalSelectorRespVO,
   FlashPortalSessionRespVO,
@@ -9,6 +10,8 @@ import type {
 } from './flash.types'
 import type { ProductDetail, ProductDetailRespVO, ProductSelectorModel, ProductSelectorRespVO, ProductSkuSelectedModel, ProductSkuSelectedRespVO } from './product.types'
 import { convertToProductDetail, convertToProductSelector, convertToProductSkuSelected } from './product.mapper'
+import { convertToOrderConfirmModel, type OrderConfirmModel } from './order.mapper'
+import type { OrderConfirmRespVO } from './order.types'
 
 export type FlashSessionStatus = 0 | 1 | 2
 
@@ -246,4 +249,31 @@ export function convertToFlashProductSelector(vo?: FlashPortalSelectorRespVO | n
 
 export function convertToFlashSkuSelected(vo?: FlashPortalSkuSelectedRespVO | null): ProductSkuSelectedModel {
   return convertToProductSkuSelected(adaptFlashSkuSelectedToProductResp(vo))
+}
+
+const adaptFlashConfirmToOrderResp = (vo?: FlashOrderConfirmRespVO | null): OrderConfirmRespVO => ({
+  requestId: String(vo?.requestId || ''),
+  items: vo?.item
+    ? [
+        {
+          id: toSafeNumber(vo?.flashProductId),
+          spuId: toSafeNumber(vo.item.spuId),
+          skuId: toSafeNumber(vo.item.skuId),
+          spuName: String(vo.item.spuName || ''),
+          skuPic: String(vo.item.skuPic || ''),
+          skuAttrs: String(vo.item.skuAttrs || ''),
+          price: toSafeNumber(vo.item.price),
+          quantity: Math.max(1, Math.floor(toSafeNumber(vo.item.quantity, 1))),
+          subtotal: toSafeNumber(vo.item.subtotal)
+        }
+      ]
+    : [],
+  totalAmount: toSafeNumber(vo?.totalAmount),
+  freightAmount: toSafeNumber(vo?.freightAmount),
+  discountAmount: toSafeNumber(vo?.discountAmount),
+  payAmount: toSafeNumber(vo?.payAmount)
+})
+
+export function convertToFlashOrderConfirm(vo?: FlashOrderConfirmRespVO | null): OrderConfirmModel {
+  return convertToOrderConfirmModel(adaptFlashConfirmToOrderResp(vo))
 }

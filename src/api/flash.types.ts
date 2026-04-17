@@ -10,6 +10,7 @@ import type {
   SpuInfo,
   SpuSaleInfo
 } from './product.types'
+import type { OrderSubmitReqVO, OrderSubmitRespVO } from './order.types'
 
 export interface FlashPortalSessionRespVO {
   id: number
@@ -75,3 +76,36 @@ export interface FlashPortalSkuSelectedRespVO {
   specValues?: AttrValueInfo[]
   stock?: ProductStockInfo
 }
+
+export interface FlashOrderItemRespVO {
+  spuId: number
+  skuId: number
+  spuName: string
+  skuPic: string
+  skuAttrs: string
+  price: number
+  quantity: number
+  subtotal: number
+}
+
+export interface FlashOrderConfirmRespVO {
+  requestId: string
+  item?: FlashOrderItemRespVO
+  totalAmount: number
+  freightAmount: number
+  discountAmount: number
+  payAmount: number
+  sessionId: number
+  flashProductId: number
+  flashLimit: number
+  userId?: number
+  createTime?: string
+}
+
+export interface FlashOrderSubmitReqVO extends OrderSubmitReqVO {
+  sessionId: number
+  skuId: number
+  quantity: number
+}
+
+export type FlashOrderSubmitRespVO = OrderSubmitRespVO
