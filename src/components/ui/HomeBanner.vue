@@ -8,30 +8,18 @@
       :duration="1000"
       @change="onChange"
     >
-      <swiper-item v-for="item in banners" :key="item.id">
-        <view class="swiper-item">
+      <swiper-item v-for="(item, index) in banners" :key="item.id">
+        <view class="swiper-item" @click="handleBannerClick(item)">
           <BaseImage :src="item.pic" mode="aspectFill" radius-preset="none" filter="brightness(0.9)" class="banner-img" />
           <view class="gradient-overlay"></view>
 
           <view class="content-wrapper">
-            <view class="tag-box">
-              <text class="tag-text">新品上新</text>
+            <view v-if="getBannerDisplay(item, index).tag" class="tag-box">
+              <text class="tag-text">{{ getBannerDisplay(item, index).tag }}</text>
             </view>
-            <view class="title-box">
-              <text class="main-title">质感新作</text>
+            <view v-if="getBannerDisplay(item, index).title" class="title-box">
+              <text class="main-title">{{ getBannerDisplay(item, index).title }}</text>
             </view>
-            <BasePillButton
-              class="banner-cta"
-              height="auto"
-              padding="12px 24px"
-              radius="0"
-              bg-color="#ffffff"
-              active-bg-color="#000000"
-              color="#000000"
-              active-color="#ffffff"
-            >
-              <text class="btn-text">立即探索</text>
-            </BasePillButton>
           </view>
         </view>
       </swiper-item>
@@ -39,29 +27,41 @@
 
     <view class="pagination-bar">
       <view class="progress-track">
-        <view class="progress-fill" :style="{ width: `${((current + 1) / banners.length) * 100}%` }"></view>
+        <view class="progress-fill" :style="{ width: `${((current + 1) / bannerCount) * 100}%` }"></view>
       </view>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import BaseImage from '@/components/base/BaseImage.vue'
-import BasePillButton from '@/components/base/BasePillButton.vue'
+import { canOpenHomeBannerStory, toHomeBannerDisplayModel } from '@/api/banner.mapper'
 import type { HomeBannerModel } from '@/api/home.mapper'
 
-defineProps({
+const props = defineProps({
   banners: {
     type: Array as () => HomeBannerModel[],
     default: () => []
   }
 })
 
+const emit = defineEmits<{
+  (e: 'open', banner: HomeBannerModel): void
+}>()
+
 const current = ref(0)
+const bannerCount = computed(() => Math.max(props.banners.length, 1))
 
 const onChange = (e: any) => {
   current.value = e.detail.current
+}
+
+const getBannerDisplay = (item: HomeBannerModel, index: number) => toHomeBannerDisplayModel(item, index)
+
+const handleBannerClick = (item: HomeBannerModel) => {
+  if (!canOpenHomeBannerStory(item)) return
+  emit('open', item)
 }
 </script>
 
@@ -131,20 +131,6 @@ const onChange = (e: any) => {
   color: #fff;
   line-height: 1.2;
   letter-spacing: 0.05em;
-}
-
-.banner-cta {
-  align-self: center;
-  line-height: 1;
-}
-
-.btn-text {
-  display: block;
-  width: 100%;
-  text-align: center;
-  font-size: 11px;
-  font-weight: bold;
-  letter-spacing: 0.15em;
 }
 
 .pagination-bar {
