@@ -12,7 +12,7 @@ node_modules
 dist
 nul
 *.local
-
+.codex
 # Editor directories and files
 .idea
 *.suo

@@ -494,7 +494,6 @@ import type { ProductDetail, ProductDetailCartSelection, RecommendProduct } from
 import { getProductDetail } from '@/api/product.api'
 import { createProductDetailPreview } from '@/api/product.mapper'
 import { provideSwipeGestureTracking } from '@/utils/swipeGesture'
-import { mockRecommendProducts } from '@/api/product.mock'
 
 const props = defineProps<{
   visible: boolean
@@ -1203,7 +1202,7 @@ const detailProduct = ref<ProductDetail>({
   categoryName: '', specs: [], sizes: [], params: {},
   detailSections: [], rating: 4.9, reviewCount: 0
 })
-const detailRecommendProducts = ref<RecommendProduct[]>(mockRecommendProducts)
+const detailRecommendProducts = ref<RecommendProduct[]>([])
 
 const selectProduct = async (product: SearchProductModel) => {
   const keyword = query.value.trim()
