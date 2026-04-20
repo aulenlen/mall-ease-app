@@ -9,8 +9,8 @@
     @query="queryList"
     @scroll="onScroll"
   >
-    <HomeBanner :banners="homeData.banners" />
-    <KingKongGrid :categories="homeData.navCategories" />
+    <HomeBanner :banners="homeData.banners" @open="openBannerPage" />
+    <KingKongGrid :categories="homeData.navCategories" @click="openCategoryPage" />
 
     <FlashSaleSection
       v-if="homeData.flashData"
@@ -20,11 +20,12 @@
       :timeStatus="homeData.flashData.timeStatus"
       :serverTime="homeData.flashData.serverTime"
       @open="openFlashPage"
+      @click="openFlashProduct"
     />
 
     <EditorialCard
-      v-if="homeData.editorials && homeData.editorials.length > 0"
-      :editorial="homeData.editorials[0]"
+      v-if="homeData.articles && homeData.articles.length > 0"
+      :editorial="homeData.articles[0]"
       @click="openEditorialPage"
     />
 
@@ -82,17 +83,17 @@ import ProductItem from '@/components/ui/ProductItem.vue'
 import { getHomeData } from '@/api/home'
 import {
   createEmptyHomePageModel,
-  type HomeEditorialModel,
+  type HomeArticleModel,
+  type HomeCategoryModel,
+  type HomeFlashProductModel,
   type HomePageModel,
   type HomeRecommendModel
 } from '@/api/home.mapper'
-import { mockRecommendProducts } from '@/api/product.mock'
 import { getProductDetail } from '@/api/product.api'
 import { convertToProductDetail, createProductDetailPreview, type ProductPreview } from '@/api/product.mapper'
 import type { ProductDetail, ProductDetailCartSelection, RecommendProduct } from '@/api/product.types'
 import { toast, toastSuccess } from '@/utils/feedback'
 import { useCartStore } from '@/stores/cart'
-import { buildUrl, openPage } from '@/utils/auth'
 
 const props = defineProps<{
   topOffset?: string
@@ -100,6 +101,11 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'scroll', ev: any): void
+  (e: 'open-flash'): void
+  (e: 'open-flash-product', payload: { sessionId: number; product: HomeFlashProductModel }): void
+  (e: 'open-banner', banner: import('@/api/home.mapper').HomeBannerModel): void
+  (e: 'open-category', categoryId: number): void
+  (e: 'open-editorial', editorialId: string): void
 }>()
 
 const resolvedTopOffset = computed(() => props.topOffset ?? '0px')
@@ -109,7 +115,7 @@ const dataList = ref<HomeRecommendModel[]>([])
 const isHomeDataLoaded = ref(false)
 const showProductDetail = ref(false)
 const detailLoading = ref(false)
-const recommendProducts = ref<RecommendProduct[]>(mockRecommendProducts)
+const recommendProducts = ref<RecommendProduct[]>([])
 const cart = useCartStore()
 
 const homeData = reactive<HomePageModel>(createEmptyHomePageModel())
@@ -148,26 +154,31 @@ const toggleViewMode = () => {
 }
 
 const openFlashPage = () => {
-  openPage({
-    pageUrl: '/pages/flash/index',
-    standaloneUrl: buildUrl('/pages/home/index', { tab: 'Home', overlay: 'flash' }),
-    checkAuth: false
-  })
+  emit('open-flash')
 }
 
-const openEditorialPage = (editorial: HomeEditorialModel) => {
+const openFlashProduct = (product: HomeFlashProductModel) => {
+  const sessionId = Number(homeData.flashData?.sessionId || 0)
+  const spuId = Number(product?.spuId || 0)
+  if (!sessionId || !spuId) return
+  emit('open-flash-product', { sessionId, product })
+}
+
+const openBannerPage = (banner: import('@/api/home.mapper').HomeBannerModel) => {
+  if (!banner) return
+  emit('open-banner', banner)
+}
+
+const openEditorialPage = (editorial: HomeArticleModel) => {
   const editorialId = Number(editorial?.id || 0)
   if (!editorialId) return
+  emit('open-editorial', String(editorialId))
+}
 
-  openPage({
-    pageUrl: buildUrl('/pages/editorial/index', { id: editorialId }),
-    standaloneUrl: buildUrl('/pages/home/index', {
-      tab: 'Home',
-      overlay: 'editorial',
-      editorialId
-    }),
-    checkAuth: false
-  })
+const openCategoryPage = (category: HomeCategoryModel) => {
+  const categoryId = Number(category?.id || 0)
+  if (!categoryId) return
+  emit('open-category', categoryId)
 }
 
 const quickAddToCart = (product: HomeRecommendModel) => {
@@ -227,6 +238,21 @@ const openProductDetail = async (preview: ProductPreview) => {
   }
 }
 
+const openProductDetailBySpuId = async (spuId: number | string) => {
+  const normalizedId = Number(spuId || 0)
+  if (!normalizedId) return
+
+  await openProductDetail({
+    spuId: normalizedId,
+    name: '',
+    minPrice: 0,
+    pic: '',
+    subTitle: '',
+    categoryName: 'Banner',
+    brandName: ''
+  })
+}
+
 const onProductClick = async (item: HomeRecommendModel) => {
   await openProductDetail({
     spuId: item.spuId,
@@ -246,7 +272,7 @@ const handleAddToCart = (payload: ProductDetailCartSelection) => {
 
 const getHomeRecommendProducts = () => dataList.value
 
-defineExpose({ openProductDetail, getHomeRecommendProducts })
+defineExpose({ openProductDetail, openProductDetailBySpuId, getHomeRecommendProducts })
 </script>
 
 <style lang="scss" scoped>

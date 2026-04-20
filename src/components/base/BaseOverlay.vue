@@ -2,7 +2,11 @@
   <view
     v-if="internalShow"
     class="base-overlay"
-    :class="{ 'is-visible': isAnimated && !isEdgeSwiping, 'is-gesture-tracking': isEdgeTracking }"
+    :class="{
+      'is-visible': isAnimated && !isEdgeSwiping,
+      'is-gesture-tracking': isEdgeTracking,
+      'is-interactive': isAnimated || isEdgeTracking || isEdgeSwiping
+    }"
     :style="overlayStyle"
     @touchstart="swipe.onTouchStart"
     @touchmove="swipe.onTouchMove"
@@ -76,12 +80,10 @@ const swipe = createEdgeSwipeClose({
     dragOffsetX.value = dx
   },
   onClose: () => {
-    // 手势关闭：先执行滑出动画，再通知父组件
+    // 手势关闭：立即通知父组件更新 visible，滑出动画仍由当前组件完成
     isEdgeSwiping.value = false
     isAnimated.value = false
-    setTimeout(() => {
-      emit('back')
-    }, DURATION_MS)
+    emit('back')
   }
 })
 
@@ -127,6 +129,11 @@ watch(
 <style lang="scss" scoped>
 .base-overlay {
   @include app-overlay-right();
+  pointer-events: none;
+
+  &.is-interactive {
+    pointer-events: auto;
+  }
 
   &.is-gesture-tracking {
     @include app-swipe-scroll-lock;

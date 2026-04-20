@@ -174,7 +174,6 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import type { ProductDetail, ProductDetailCartSelection, RecommendProduct } from '@/api/product.types'
 import { getProductDetail } from '@/api/product.api'
 import { convertToProductDetail, createProductDetailPreview } from '@/api/product.mapper'
-import { mockRecommendProducts } from '@/api/product.mock'
 import type { CartItem } from '@/stores/cart'
 import { useCartStore } from '@/stores/cart'
 import { useUserStore } from '@/stores/user'
@@ -258,7 +257,7 @@ const detailProduct = ref<ProductDetail>({
   rating: 4.9,
   reviewCount: 0
 })
-const recommendProducts = ref<RecommendProduct[]>(mockRecommendProducts)
+const recommendProducts = ref<RecommendProduct[]>([])
 
 const requestReload = async (clearList = false, silent = false) => {
   if (!silent) loaded.value = false

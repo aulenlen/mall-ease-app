@@ -5,7 +5,7 @@ import type { EditorialDetailRespVO } from './editorial.types'
 
 export function getEditorialDetail(id: number | string) {
   const normalizedId = Number(id || 0)
-  return get<EditorialDetailRespVO>(buildApiPath('APP', `/editorials/${normalizedId}`)).then(
+  return get<EditorialDetailRespVO>(buildApiPath('APP', `/articles/${normalizedId}`)).then(
     (res): ResponseData<EditorialDetailModel> => ({
       ...res,
       data: toEditorialDetailModel(res.data)

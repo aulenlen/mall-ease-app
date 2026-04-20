@@ -1,14 +1,26 @@
 import type { RecommendProductRespVO } from './home.types'
 
-export type EditorialContentBlockType = 'heading' | 'paragraph' | 'image'
+export type EditorialContentBlockType =
+  | 'heading'
+  | 'paragraph'
+  | 'image'
+  | 'lead'
+  | 'section'
+  | 'productGroup'
 
 export interface EditorialContentBlockRespVO {
   id?: string
-  type?: EditorialContentBlockType
+  _type?: EditorialContentBlockType | string
+  type?: EditorialContentBlockType | string
+  level?: number
   content?: string
   url?: string
   alt?: string
   caption?: string
+  anchor?: string
+  title?: string
+  spuIds?: number[]
+  layout?: 'grid' | 'list' | 'carousel' | string
 }
 
 export interface EditorialContentDocumentRespVO {
@@ -18,12 +30,12 @@ export interface EditorialContentDocumentRespVO {
 
 export interface EditorialDetailRespVO {
   id?: number
-  seriesName?: string
-  volumeNo?: number
   title?: string
   subTitle?: string
   coverPic?: string
   content?: EditorialContentDocumentRespVO
+  editorSchemaVersion?: number
+  extras?: Record<string, unknown>
   author?: string
   publishTime?: string
   products?: RecommendProductRespVO[]

@@ -1,8 +1,8 @@
 import type {
   FlashProductRespVO,
   HomeBannerRespVO,
+  HomeArticleRespVO,
   HomeCategoryRespVO,
-  HomeEditorialRespVO,
   HomeFlashRespVO,
   HomePageRespVO,
   RecommendProductRespVO
@@ -18,7 +18,7 @@ export interface HomeFlashModel extends Omit<HomeFlashRespVO, 'products'> {
   products: HomeFlashProductModel[]
 }
 
-export interface HomeEditorialModel extends HomeEditorialRespVO {}
+export interface HomeArticleModel extends HomeArticleRespVO {}
 
 export interface HomeRecommendModel extends RecommendProductRespVO {}
 
@@ -26,13 +26,15 @@ export interface HomePageModel {
   banners: HomeBannerModel[]
   navCategories: HomeCategoryModel[]
   flashData?: HomeFlashModel
-  editorials: HomeEditorialModel[]
+  articles: HomeArticleModel[]
   recommendProducts: HomeRecommendModel[]
 }
 
 export function toHomeBannerModel(item?: HomeBannerRespVO | null): HomeBannerModel {
   return {
     id: Number(item?.id || 0),
+    title: String(item?.title || ''),
+    subTitle: String(item?.subTitle || ''),
     pic: String(item?.pic || ''),
     type: item?.type,
     targetId: item?.targetId,
@@ -74,16 +76,15 @@ export function toHomeFlashModel(item?: HomeFlashRespVO | null): HomeFlashModel 
   }
 }
 
-export function toHomeEditorialModel(item?: HomeEditorialRespVO | null): HomeEditorialModel {
+export function toHomeArticleModel(item?: HomeArticleRespVO | null): HomeArticleModel {
   const spuIds = Array.isArray(item?.spuIds) ? item?.spuIds ?? [] : []
 
   return {
     id: Number(item?.id || 0),
-    seriesName: item?.seriesName,
-    volumeNo: item?.volumeNo,
     title: String(item?.title || ''),
     subTitle: item?.subTitle,
     coverPic: String(item?.coverPic || ''),
+    categoryLabel: item?.categoryLabel,
     author: item?.author,
     publishTime: item?.publishTime,
     spuIds
@@ -111,7 +112,7 @@ export function createEmptyHomePageModel(): HomePageModel {
     banners: [],
     navCategories: [],
     flashData: undefined,
-    editorials: [],
+    articles: [],
     recommendProducts: []
   }
 }
@@ -119,11 +120,13 @@ export function createEmptyHomePageModel(): HomePageModel {
 export function toHomePageModel(data?: HomePageRespVO | null): HomePageModel {
   if (!data) return createEmptyHomePageModel()
 
+  const legacyArticles = (data as HomePageRespVO & { editorials?: HomeArticleRespVO[] }).editorials || []
+
   return {
     banners: (data.banners || []).map(toHomeBannerModel),
     navCategories: (data.navCategories || []).map(toHomeCategoryModel),
     flashData: toHomeFlashModel(data.flashData),
-    editorials: (data.editorials || []).map(toHomeEditorialModel),
+    articles: (data.articles || legacyArticles).map(toHomeArticleModel),
     recommendProducts: (data.recommendProducts || []).map(toHomeRecommendModel)
   }
 }

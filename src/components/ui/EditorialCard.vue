@@ -19,21 +19,15 @@
 import { computed } from 'vue'
 import BaseImage from '@/components/base/BaseImage.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
-import type { HomeEditorialModel } from '@/api/home.mapper'
+import type { HomeArticleModel } from '@/api/home.mapper'
 
 const props = defineProps<{
-  editorial?: HomeEditorialModel
+  editorial?: HomeArticleModel
 }>()
 
 defineEmits(['click'])
 
-const displayTitle = computed(() => {
-  if (!props.editorial) return ''
-  if (props.editorial.seriesName && props.editorial.volumeNo) {
-    return `${props.editorial.seriesName} 第${props.editorial.volumeNo}期`
-  }
-  return props.editorial.title
-})
+const displayTitle = computed(() => String(props.editorial?.title || '').trim())
 </script>
 
 <style lang="scss" scoped>

@@ -8,6 +8,7 @@ import type {
   FlashPortalSkuSelectedRespVO,
   FlashSkuViewInfo
 } from './flash.types'
+import type { FlashProductRespVO } from './home.types'
 import type { ProductDetail, ProductDetailRespVO, ProductSelectorModel, ProductSelectorRespVO, ProductSkuSelectedModel, ProductSkuSelectedRespVO } from './product.types'
 import { convertToProductDetail, convertToProductSelector, convertToProductSkuSelected } from './product.mapper'
 import { convertToOrderConfirmModel, type OrderConfirmModel } from './order.mapper'
@@ -197,6 +198,33 @@ export function toFlashProductModel(item?: FlashPortalProductRespVO | null): Fla
     flashStock: Math.max(0, Math.floor(toSafeNumber(item?.flashStock))),
     flashLimit: Math.max(0, Math.floor(toSafeNumber(item?.flashLimit))),
     discountPercent
+  }
+}
+
+export function toFlashProductModelFromHome(sessionId: number, item?: FlashProductRespVO | null): FlashProductModel {
+  const compareAtPrice = toSafeNumber(item?.compareAtPrice)
+  const flashPrice = toSafeNumber(item?.flashPrice)
+  const discountPercent =
+    compareAtPrice > 0 ? Math.max(0, Math.round(((compareAtPrice - flashPrice) / compareAtPrice) * 100)) : 0
+
+  return {
+    id: toSafeNumber(item?.id),
+    flashSessionId: Math.max(0, Math.floor(toSafeNumber(sessionId))),
+    spuId: toSafeNumber(item?.spuId),
+    spuName: String(item?.spuName || ''),
+    spuPic: String(item?.spuPic || ''),
+    skuId: 0,
+    skuPic: '',
+    coverPic: String(item?.spuPic || ''),
+    attrValues: '',
+    attrSummary: '',
+    specText: '',
+    sizeText: '',
+    compareAtPrice,
+    flashPrice,
+    flashStock: 1,
+    flashLimit: 0,
+    discountPercent: Math.max(0, Number(item?.discountPercent ?? discountPercent))
   }
 }
 

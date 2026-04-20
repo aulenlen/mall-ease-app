@@ -1,14 +1,18 @@
 <template>
   <view class="editorial-detail-view">
-    <scroll-view :scroll-y="verticalScrollEnabled" class="content" :show-scrollbar="false">
+    <scroll-view
+      :scroll-y="verticalScrollEnabled"
+      :scroll-into-view="contentScrollTarget"
+      class="content"
+      :show-scrollbar="false"
+    >
       <view class="hero">
         <BaseImage class="hero-image" :src="detail.coverPic" mode="aspectFill" radius-preset="none" />
         <view class="hero-mask" />
 
         <view class="hero-content">
-          <text class="hero-eyebrow">{{ heroEyebrow }}</text>
           <text class="hero-title">{{ headline }}</text>
-          <text v-if="metaText" class="hero-meta">{{ metaText }}</text>
+          <text v-if="heroSubTitle" class="hero-subtitle">{{ heroSubTitle }}</text>
         </view>
       </view>
 
@@ -30,18 +34,17 @@
         </view>
 
         <template v-else>
-          <view v-if="detail.subTitle" class="summary-card">
-            <text class="summary-label">导读</text>
-            <text class="summary-text">{{ detail.subTitle }}</text>
+          <view v-if="summaryText" class="summary-card">
+            <text class="summary-text">{{ summaryText }}</text>
           </view>
 
           <view class="content-section">
-            <view v-if="!detail.blocks.length" class="empty-content">
+            <view v-if="!hasBodyContent" class="empty-content">
               <text class="empty-content__text">暂无正文内容</text>
             </view>
 
             <template v-else>
-              <template v-for="block in detail.blocks" :key="block.id">
+              <template v-for="block in detail.introBlocks" :key="block.id">
                 <text
                   v-if="block.type === 'heading'"
                   class="text-block text-block--heading"
@@ -52,28 +55,207 @@
                 <text
                   v-else-if="block.type === 'paragraph'"
                   class="text-block"
-                  :class="{ 'text-block--lead': block.lead }"
                 >
                   {{ block.text }}
                 </text>
 
-                <view v-else class="image-block">
+                <view v-else-if="block.type === 'image'" class="image-block">
                   <BaseImage class="image-block__media" :src="block.url" mode="aspectFill" radius-preset="card" />
                   <text v-if="block.caption" class="image-block__caption">{{ block.caption }}</text>
                 </view>
+
+                <view
+                  v-else-if="block.products.length"
+                  :id="getProductGroupAnchorId(block.id)"
+                  class="product-group"
+                >
+                  <scroll-view
+                    v-if="shouldRenderTabsBeforeBlock(block.id)"
+                    scroll-x
+                    class="section-tabs"
+                    :show-scrollbar="false"
+                  >
+                    <view class="section-tabs__inner">
+                      <BasePressable
+                        v-for="tab in contentTabs"
+                        :key="tab.key"
+                        class="section-tab"
+                        :class="{ 'section-tab--active': activeSectionAnchor === tab.key }"
+                        :pressed-scale="0.98"
+                        @click="activateSection(tab.targetId, tab.key)"
+                      >
+                        <text class="section-tab__text">{{ tab.title }}</text>
+                      </BasePressable>
+                    </view>
+                  </scroll-view>
+
+                  <view v-if="block.title" class="product-group__head">
+                    <text class="product-group__title">{{ block.title }}</text>
+                  </view>
+
+                  <scroll-view
+                    v-if="block.layout === 'carousel'"
+                    scroll-x
+                    class="product-group__carousel"
+                    :show-scrollbar="false"
+                  >
+                    <view class="product-group__carousel-track">
+                      <BasePressable
+                        v-for="item in block.products"
+                        :key="`${block.id}-${item.spuId}`"
+                        class="product-group__card product-group__card--carousel"
+                        :pressed-scale="0.99"
+                        @click="openRelatedProduct(item)"
+                      >
+                        <BaseImage class="product-group__image" :src="item.pic" mode="aspectFill" radius-preset="card" />
+                        <text class="product-group__name">{{ item.name }}</text>
+                        <text class="product-group__meta">{{ item.brandName || item.categoryPath || '精选商品' }}</text>
+                        <text class="product-group__price">￥{{ formatPrice(item.minPrice) }}</text>
+                      </BasePressable>
+                    </view>
+                  </scroll-view>
+
+                  <view
+                    v-else
+                    class="product-group__grid"
+                    :class="{ 'product-group__grid--list': block.layout === 'list' }"
+                  >
+                    <BasePressable
+                      v-for="item in block.products"
+                      :key="`${block.id}-${item.spuId}`"
+                      class="product-group__card"
+                      :class="{ 'product-group__card--list': block.layout === 'list' }"
+                      :pressed-scale="0.99"
+                      @click="openRelatedProduct(item)"
+                    >
+                      <BaseImage class="product-group__image" :src="item.pic" mode="aspectFill" radius-preset="card" />
+                      <view class="product-group__body">
+                        <text class="product-group__name">{{ item.name }}</text>
+                        <text class="product-group__meta">{{ item.brandName || item.categoryPath || '精选商品' }}</text>
+                        <text class="product-group__price">￥{{ formatPrice(item.minPrice) }}</text>
+                      </view>
+                    </BasePressable>
+                  </view>
+                </view>
               </template>
+
+              <view
+                v-for="section in detail.sections"
+                :id="section.anchorId"
+                :key="section.id"
+                class="article-section"
+              >
+                <view class="article-section__head">
+                  <text class="article-section__title">{{ section.title }}</text>
+                </view>
+
+                <template v-for="block in section.blocks" :key="block.id">
+                  <text
+                    v-if="block.type === 'heading'"
+                    class="text-block text-block--heading"
+                  >
+                    {{ block.text }}
+                  </text>
+
+                  <text
+                    v-else-if="block.type === 'paragraph'"
+                    class="text-block"
+                  >
+                    {{ block.text }}
+                  </text>
+
+                  <view v-else-if="block.type === 'image'" class="image-block">
+                    <BaseImage class="image-block__media" :src="block.url" mode="aspectFill" radius-preset="card" />
+                    <text v-if="block.caption" class="image-block__caption">{{ block.caption }}</text>
+                  </view>
+
+                  <view
+                    v-else-if="block.products.length"
+                    :id="getProductGroupAnchorId(block.id)"
+                    class="product-group"
+                  >
+                    <scroll-view
+                      v-if="shouldRenderTabsBeforeBlock(block.id)"
+                      scroll-x
+                      class="section-tabs"
+                      :show-scrollbar="false"
+                    >
+                      <view class="section-tabs__inner">
+                        <BasePressable
+                          v-for="tab in contentTabs"
+                          :key="tab.key"
+                          class="section-tab"
+                          :class="{ 'section-tab--active': activeSectionAnchor === tab.key }"
+                          :pressed-scale="0.98"
+                          @click="activateSection(tab.targetId, tab.key)"
+                        >
+                          <text class="section-tab__text">{{ tab.title }}</text>
+                        </BasePressable>
+                      </view>
+                    </scroll-view>
+
+                    <view v-if="block.title" class="product-group__head">
+                      <text class="product-group__title">{{ block.title }}</text>
+                    </view>
+
+                    <scroll-view
+                      v-if="block.layout === 'carousel'"
+                      scroll-x
+                      class="product-group__carousel"
+                      :show-scrollbar="false"
+                    >
+                      <view class="product-group__carousel-track">
+                        <BasePressable
+                          v-for="item in block.products"
+                          :key="`${block.id}-${item.spuId}`"
+                          class="product-group__card product-group__card--carousel"
+                          :pressed-scale="0.99"
+                          @click="openRelatedProduct(item)"
+                        >
+                          <BaseImage class="product-group__image" :src="item.pic" mode="aspectFill" radius-preset="card" />
+                          <text class="product-group__name">{{ item.name }}</text>
+                          <text class="product-group__meta">{{ item.brandName || item.categoryPath || '精选商品' }}</text>
+                          <text class="product-group__price">￥{{ formatPrice(item.minPrice) }}</text>
+                        </BasePressable>
+                      </view>
+                    </scroll-view>
+
+                    <view
+                      v-else
+                      class="product-group__grid"
+                      :class="{ 'product-group__grid--list': block.layout === 'list' }"
+                    >
+                      <BasePressable
+                        v-for="item in block.products"
+                        :key="`${block.id}-${item.spuId}`"
+                        class="product-group__card"
+                        :class="{ 'product-group__card--list': block.layout === 'list' }"
+                        :pressed-scale="0.99"
+                        @click="openRelatedProduct(item)"
+                      >
+                        <BaseImage class="product-group__image" :src="item.pic" mode="aspectFill" radius-preset="card" />
+                        <view class="product-group__body">
+                          <text class="product-group__name">{{ item.name }}</text>
+                          <text class="product-group__meta">{{ item.brandName || item.categoryPath || '精选商品' }}</text>
+                          <text class="product-group__price">￥{{ formatPrice(item.minPrice) }}</text>
+                        </view>
+                      </BasePressable>
+                    </view>
+                  </view>
+                </template>
+              </view>
             </template>
           </view>
 
-          <view v-if="detail.products.length" class="related-section">
+          <view v-if="remainingProducts.length" class="related-section">
             <view class="section-head">
               <text class="section-title">文中商品</text>
-              <text class="section-count">{{ detail.products.length }}件</text>
+              <text class="section-count">{{ remainingProducts.length }}件</text>
             </view>
 
             <view class="related-list">
               <BasePressable
-                v-for="item in detail.products"
+                v-for="item in remainingProducts"
                 :key="item.spuId"
                 class="related-card"
                 :pressed-scale="0.99"
@@ -154,6 +336,8 @@ const loading = ref(false)
 const loadError = ref('')
 const detail = ref<EditorialDetailModel>(createEmptyEditorialDetail())
 const showProductDetail = ref(false)
+const activeSectionAnchor = ref('')
+const contentScrollTarget = ref('')
 const selectedProductDetail = ref<ProductDetail>({
   id: 0,
   name: '',
@@ -172,15 +356,37 @@ const selectedProductDetail = ref<ProductDetail>({
 const normalizeEditorialId = () => String(props.editorialId ?? '').trim()
 
 const hasDetail = computed(() => Number(detail.value.id) > 0)
+const heroSubTitle = computed(() => String(detail.value.subTitle || '').trim())
+const summaryText = computed(() => {
+  const leadText = String(detail.value.leadText || '').trim()
+  if (!leadText) return ''
+  if (leadText === heroSubTitle.value) return ''
+  return leadText
+})
+const hasBodyContent = computed(() => detail.value.introBlocks.length > 0 || detail.value.sections.length > 0)
+const getProductGroupAnchorId = (id: string) => `article-product-group-${id}`
 
-const heroEyebrow = computed(() => {
-  const parts = [String(detail.value.seriesName || '').trim()]
-  if (Number.isFinite(Number(detail.value.volumeNo)) && Number(detail.value.volumeNo) > 0) {
-    parts.push(`VOL.${detail.value.volumeNo}`)
+const contentTabs = computed(() => {
+  const tabs: Array<{ key: string; title: string; targetId: string }> = []
+
+  const appendTabs = (blocks: EditorialDetailModel['introBlocks']) => {
+    blocks.forEach((block) => {
+      if (block.type !== 'product-group') return
+      const title = String(block.title || '').trim()
+      if (!title) return
+
+      tabs.push({
+        key: block.id,
+        title,
+        targetId: getProductGroupAnchorId(block.id)
+      })
+    })
   }
 
-  const text = parts.filter(Boolean).join(' • ')
-  return text || '生活志'
+  appendTabs(detail.value.introBlocks)
+  detail.value.sections.forEach((section) => appendTabs(section.blocks))
+
+  return tabs
 })
 
 const headline = computed(() => {
@@ -189,10 +395,18 @@ const headline = computed(() => {
   return '风格灵感'
 })
 
-const metaText = computed(() => {
-  const author = String(detail.value.author || '').trim()
-  const publishTime = formatPublishTime(detail.value.publishTime)
-  return [author, publishTime].filter(Boolean).join(' · ')
+const firstTabbedBlockId = computed(() => {
+  for (const block of detail.value.introBlocks) {
+    if (block.type === 'product-group' && block.products.length) return block.id
+  }
+
+  for (const section of detail.value.sections) {
+    for (const block of section.blocks) {
+      if (block.type === 'product-group' && block.products.length) return block.id
+    }
+  }
+
+  return ''
 })
 
 const relatedRecommendProducts = computed<RecommendProduct[]>(() =>
@@ -205,26 +419,44 @@ const relatedRecommendProducts = computed<RecommendProduct[]>(() =>
   }))
 )
 
+const referencedProductIds = computed(() => {
+  const ids = new Set<number>()
+
+  const appendIds = (blocks: EditorialDetailModel['introBlocks']) => {
+    blocks.forEach((block) => {
+      if (block.type !== 'product-group') return
+      block.spuIds.forEach((spuId) => {
+        if (spuId > 0) ids.add(spuId)
+      })
+    })
+  }
+
+  appendIds(detail.value.introBlocks)
+  detail.value.sections.forEach((section) => appendIds(section.blocks))
+
+  return ids
+})
+
+const remainingProducts = computed(() =>
+  detail.value.products.filter((item) => !referencedProductIds.value.has(Number(item.spuId || 0)))
+)
+
 const formatPrice = (value?: number) => {
   const price = Number(value || 0)
   return price.toFixed(2).replace(/\.00$/, '')
 }
 
-const formatPublishTime = (value?: string) => {
-  const raw = String(value || '').trim()
-  if (!raw) return ''
-
-  const date = new Date(raw)
-  if (Number.isNaN(date.getTime())) return raw
-
-  const year = date.getFullYear()
-  const month = `${date.getMonth() + 1}`.padStart(2, '0')
-  const day = `${date.getDate()}`.padStart(2, '0')
-  return `${year}.${month}.${day}`
+const activateSection = (anchorId: string, anchor: string) => {
+  activeSectionAnchor.value = anchor
+  contentScrollTarget.value = anchorId
 }
+
+const shouldRenderTabsBeforeBlock = (blockId: string) =>
+  !!contentTabs.value.length && !!firstTabbedBlockId.value && firstTabbedBlockId.value === blockId
 
 const loadDetail = async () => {
   const editorialId = normalizeEditorialId()
+
   if (!editorialId) {
     detail.value = createEmptyEditorialDetail()
     loadError.value = ''
@@ -285,6 +517,15 @@ watch(
   },
   { immediate: true }
 )
+
+watch(
+  () => contentTabs.value,
+  (tabs) => {
+    activeSectionAnchor.value = tabs[0]?.key || ''
+    contentScrollTarget.value = ''
+  },
+  { deep: true }
+)
 </script>
 
 <style lang="scss" scoped>
@@ -293,7 +534,7 @@ watch(
   height: var(--app-viewport-height);
   display: flex;
   flex-direction: column;
-  background: $theme-gray-50;
+  background: $app-surface;
   overflow: hidden;
 }
 
@@ -332,21 +573,15 @@ watch(
   color: #ffffff;
 }
 
-.hero-eyebrow {
-  font-size: 20rpx;
-  font-weight: 700;
-  letter-spacing: 0.28em;
-  opacity: 0.92;
-}
-
 .hero-title {
   font-size: 56rpx;
   line-height: 1.16;
   font-weight: 700;
 }
 
-.hero-meta {
+.hero-subtitle {
   font-size: 24rpx;
+  line-height: 1.7;
   opacity: 0.92;
 }
 
@@ -357,8 +592,9 @@ watch(
 
 .state-card,
 .related-card__inner {
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 20rpx 48rpx rgba(15, 23, 42, 0.06);
+  background: $app-surface;
+  border: 1rpx solid var(--app-field-bg);
+  box-shadow: none;
 }
 
 .state-card {
@@ -384,14 +620,8 @@ watch(
 
 .summary-card {
   margin-bottom: 24rpx;
-}
-
-.summary-label {
-  display: block;
-  margin-bottom: 10rpx;
-  font-size: 20rpx;
-  letter-spacing: 0.22em;
-  color: $theme-gray-400;
+  padding-bottom: 20rpx;
+  border-bottom: 1rpx solid var(--app-field-bg);
 }
 
 .summary-text {
@@ -401,8 +631,59 @@ watch(
   color: #4b5563;
 }
 
+.section-tabs {
+  margin: 0 -4rpx 18rpx;
+  padding: 0 4rpx 12rpx;
+}
+
+.section-tabs__inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 18rpx;
+  min-width: 100%;
+}
+
+.section-tab {
+  flex-shrink: 0;
+  padding: 0 6rpx 10rpx;
+  border-bottom: 4rpx solid transparent;
+}
+
+.section-tab--active {
+  border-bottom-color: #111827;
+}
+
+.section-tab__text {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 700;
+  color: $theme-gray-400;
+  white-space: nowrap;
+}
+
+.section-tab--active .section-tab__text {
+  color: #111827;
+}
+
 .content-section {
   padding: 8rpx 4rpx 0;
+}
+
+.article-section {
+  margin-top: 40rpx;
+  scroll-margin-top: 24rpx;
+}
+
+.article-section__head {
+  margin-bottom: 18rpx;
+}
+
+.article-section__title {
+  display: block;
+  font-size: 42rpx;
+  line-height: 1.3;
+  font-weight: 700;
+  color: #111827;
 }
 
 .empty-content {
@@ -457,8 +738,8 @@ watch(
 .image-block__media {
   width: 100%;
   height: 460rpx;
-  background: $theme-gray-100;
-  box-shadow: 0 20rpx 48rpx rgba(15, 23, 42, 0.08);
+  background: var(--app-field-bg);
+  box-shadow: none;
 }
 
 .image-block__caption {
@@ -469,6 +750,107 @@ watch(
   line-height: 1.7;
   color: $theme-gray-400;
   text-align: center;
+}
+
+.product-group {
+  margin: 18rpx 0 34rpx;
+}
+
+.product-group__head {
+  margin-bottom: 18rpx;
+}
+
+.product-group__title {
+  display: block;
+  font-size: 30rpx;
+  line-height: 1.4;
+  font-weight: 700;
+  color: #111827;
+}
+
+.product-group__carousel {
+  margin: 0 -4rpx;
+}
+
+.product-group__carousel-track {
+  display: inline-flex;
+  gap: 20rpx;
+  padding: 4rpx;
+}
+
+.product-group__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20rpx;
+}
+
+.product-group__grid--list {
+  grid-template-columns: 1fr;
+}
+
+.product-group__card {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  padding: 18rpx 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  border-bottom: 1rpx solid var(--app-field-bg);
+}
+
+.product-group__card--carousel {
+  width: 280rpx;
+  flex-shrink: 0;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.product-group__card--list {
+  flex-direction: row;
+  align-items: center;
+}
+
+.product-group__image {
+  width: 100%;
+  height: 240rpx;
+  background: var(--app-field-bg);
+}
+
+.product-group__card--list .product-group__image {
+  width: 180rpx;
+  height: 180rpx;
+  flex-shrink: 0;
+}
+
+.product-group__body {
+  min-width: 0;
+  flex: 1;
+}
+
+.product-group__name {
+  display: block;
+  font-size: 28rpx;
+  line-height: 1.45;
+  font-weight: 700;
+  color: #111827;
+}
+
+.product-group__meta {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  line-height: 1.6;
+  color: $theme-gray-400;
+}
+
+.product-group__price {
+  display: block;
+  margin-top: 14rpx;
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #111827;
+  @include app-price-text;
 }
 
 .related-section {
@@ -496,22 +878,23 @@ watch(
 .related-list {
   display: flex;
   flex-direction: column;
-  gap: 20rpx;
+  gap: 0;
 }
 
 .related-card__inner {
   display: flex;
   align-items: center;
   gap: 20rpx;
-  padding: 20rpx;
-  border-radius: 24rpx;
+  padding: 20rpx 0;
+  border-radius: 0;
+  border-bottom: 1rpx solid var(--app-field-bg);
 }
 
 .related-image {
   flex: 0 0 132rpx;
   width: 132rpx;
   height: 132rpx;
-  background: $theme-gray-100;
+  background: var(--app-field-bg);
 }
 
 .related-main {

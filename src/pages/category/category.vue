@@ -159,7 +159,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import BaseImage from '@/components/base/BaseImage.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
@@ -168,7 +168,6 @@ import ProductDetailView from '@/components/ui/ProductDetailView.vue'
 import { getCategoryTree } from '@/api/category'
 import { buildSidebarCategories, convertToCategoryDetailViewData, type CategoryDetailViewData, type CategoryTreeModel } from '@/api/category.mapper'
 import type { HomeRecommendModel } from '@/api/home.mapper'
-import { mockRecommendProducts } from '@/api/product.mock'
 import { getProductDetail } from '@/api/product.api'
 import { convertToProductDetail, createProductDetailPreview } from '@/api/product.mapper'
 import type { ProductDetail, ProductDetailCartSelection, RecommendProduct } from '@/api/product.types'
@@ -178,6 +177,11 @@ import { useCartStore } from '@/stores/cart'
 const emit = defineEmits<{
   (e: 'scroll', ev: any): void
 }>()
+const props = withDefaults(defineProps<{
+  initialCategoryId?: number
+}>(), {
+  initialCategoryId: 0
+})
 
 const selectedCategory = ref(0)
 const categoryList = ref<CategoryTreeModel[]>([])
@@ -200,7 +204,7 @@ const selectedProductDetail = ref<ProductDetail>({
   rating: 4.9,
   reviewCount: 0
 })
-const recommendProducts = ref<RecommendProduct[]>(mockRecommendProducts)
+const recommendProducts = ref<RecommendProduct[]>([])
 
 const handleScroll = (e: any) => {
   emit('scroll', e)
@@ -217,12 +221,23 @@ const currentCategoryData = computed<CategoryDetailViewData | null>(() => {
   return convertToCategoryDetailViewData(cat)
 })
 
+const syncSelectedCategoryById = (categoryId?: number) => {
+  const normalizedId = Number(categoryId || 0)
+  if (!normalizedId) return
+
+  const nextIndex = categoryList.value.findIndex((cat) => Number(cat.id || 0) === normalizedId)
+  if (nextIndex >= 0) {
+    selectedCategory.value = nextIndex + 1
+  }
+}
+
 const fetchCategoryData = async () => {
   try {
     loading.value = true
     const res = await getCategoryTree()
     categoryList.value = res.data || []
     if (selectedCategory.value > categoryList.value.length) selectedCategory.value = 0
+    syncSelectedCategoryById(props.initialCategoryId)
   } catch (error) {
     console.error('[Category] 获取分类数据失败:', error)
     toast('加载失败')
@@ -234,6 +249,14 @@ const fetchCategoryData = async () => {
 onMounted(() => {
   fetchCategoryData()
 })
+
+watch(
+  () => props.initialCategoryId,
+  (categoryId) => {
+    syncSelectedCategoryById(categoryId)
+  },
+  { immediate: true }
+)
 
 const handleProductClick = async (product: HomeRecommendModel) => {
   try {

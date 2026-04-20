@@ -86,75 +86,27 @@
       </view>
     </BasePagingView>
 
-    <ProductDetailView
+    <FlashProductDetailFlow
       :visible="showProductDetail"
-      :product="selectedProductDetail"
-      :recommend-products="recommendProducts"
-      action-mode="buyNow"
-      primary-action-text="立即购买"
-      :show-quick-actions="false"
-      :auto-open-sku-on-visible="detailAutoOpenSku"
-      :selector-loader="loadFlashDetailSelector"
-      :sku-selected-loader="loadFlashDetailSkuSelected"
+      :product="selectedFlashProduct"
+      :auto-open-sku="detailAutoOpenSku"
       @close="handleDetailClose"
-      @primary-action="handleFlashPrimaryAction"
+      @open-payment="emit('open-payment', $event)"
     />
-
-    <BaseOverlay :visible="showFlashCheckout" :zIndex="260" swipeBack @back="closeFlashCheckout">
-      <CheckoutView
-        ref="flashCheckoutViewRef"
-        embed
-        :confirm-loader="loadFlashCheckoutConfirm"
-        submit-button-text="立即抢购"
-        processing-text="处理中..."
-        :submit-handler="handleFlashCheckoutSubmit"
-        @close="closeFlashCheckout"
-        @open-address="handleFlashCheckoutAddress"
-      />
-    </BaseOverlay>
-
-    <BaseOverlay :visible="showFlashAddressList" :zIndex="261" swipeBack @back="closeFlashAddressList">
-      <AddressListView
-        ref="flashAddressListRef"
-        embed
-        mode="select"
-        @close="closeFlashAddressList"
-        @select="handleFlashAddressSelected"
-        @open-edit="openFlashAddressEdit"
-      />
-    </BaseOverlay>
-
-    <BaseOverlay :visible="showFlashAddressEdit" :zIndex="262" swipeBack @back="closeFlashAddressEdit">
-      <AddressEditView
-        embed
-        :addressId="flashAddressEditId"
-        @close="closeFlashAddressEdit"
-        @saved="handleFlashAddressSaved"
-      />
-    </BaseOverlay>
   </view>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { toOrderReceiverFields, type AddressModel } from '@/api/address.mapper'
-import { PAYMENT_BOOTSTRAP_STORAGE_KEY } from '@/api/order.types'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseNavBar from '@/components/base/BaseNavBar.vue'
-import BaseOverlay from '@/components/base/BaseOverlay.vue'
 import BasePagingView from '@/components/base/BasePagingView.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import ProductItem from '@/components/ui/ProductItem.vue'
-import ProductDetailView from '@/components/ui/ProductDetailView.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import {
-  getFlashOrderConfirm,
-  getFlashProductDetail,
-  getFlashProductSelector,
   getFlashProductsBySession,
-  getFlashProductSkuSelected,
-  getFlashSessions,
-  submitFlashOrder
+  getFlashSessions
 } from '@/api/flash'
 import {
   createEmptyFlashSessionsModel,
@@ -163,15 +115,9 @@ import {
   type FlashProductModel,
   type FlashSessionModel
 } from '@/api/flash.mapper'
-import { mockRecommendProducts } from '@/api/product.mock'
-import { createProductDetailPreview } from '@/api/product.mapper'
-import type { ProductDetail, ProductDetailCartSelection, RecommendProduct } from '@/api/product.types'
-import type { OrderConfirmModel } from '@/api/order.mapper'
-import { buildUrl, navigateBackOrReLaunch, openPage } from '@/utils/auth'
-import { toast, toastSuccess } from '@/utils/feedback'
-import AddressEditView from '@/pages/address/components/AddressEditView.vue'
-import AddressListView from '@/pages/address/components/AddressListView.vue'
-import CheckoutView from '@/pages/order/components/CheckoutView.vue'
+import { buildUrl, navigateBackOrReLaunch } from '@/utils/auth'
+import { toast } from '@/utils/feedback'
+import FlashProductDetailFlow from './FlashProductDetailFlow.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -187,16 +133,7 @@ const emit = defineEmits<{
   (e: 'open-payment', orderNo: string): void
 }>()
 
-type CheckoutViewExpose = InstanceType<typeof CheckoutView> & {
-  setAddress?: (addr: AddressModel) => void
-}
-type AddressListExpose = InstanceType<typeof AddressListView> & {
-  reload?: () => void
-}
-
 const paging = ref<any>(null)
-const flashCheckoutViewRef = ref<CheckoutViewExpose | null>(null)
-const flashAddressListRef = ref<AddressListExpose | null>(null)
 const sessionsState = ref(createEmptyFlashSessionsModel())
 const activeSessionId = ref(0)
 const products = ref<FlashProductModel[]>([])
@@ -205,33 +142,8 @@ const productsLoading = ref(false)
 const serverTimeOffset = ref(0)
 const currentTime = ref(Date.now())
 const showProductDetail = ref(false)
-const showFlashCheckout = ref(false)
-const showFlashAddressList = ref(false)
-const showFlashAddressEdit = ref(false)
-const flashAddressEditId = ref(0)
-const detailSessionId = ref(0)
 const detailAutoOpenSku = ref(false)
-const flashCheckoutRequest = ref<{
-  sessionId: number
-  spuId: number
-  skuId: number
-  quantity: number
-} | null>(null)
-const recommendProducts = ref<RecommendProduct[]>(mockRecommendProducts)
-const selectedProductDetail = ref<ProductDetail>({
-  id: 0,
-  name: '',
-  price: 0,
-  images: [],
-  description: '',
-  categoryName: '',
-  specs: [],
-  sizes: [],
-  params: {},
-  detailSections: [],
-  rating: 4.9,
-  reviewCount: 0
-})
+const selectedFlashProduct = ref<FlashProductModel | null>(null)
 
 let timerId: ReturnType<typeof setInterval> | null = null
 let productsRequestSeed = 0
@@ -289,6 +201,9 @@ const stopClock = () => {
 }
 
 const handleBack = () => {
+  detailAutoOpenSku.value = false
+  showProductDetail.value = false
+  selectedFlashProduct.value = null
   if (props.embed) return emit('close')
   navigateBackOrReLaunch(buildUrl('/pages/home/index'))
 }
@@ -358,29 +273,6 @@ const getButtonLabelStyle = (product: FlashProductModel) => {
   }
 }
 
-const resolveDetailSessionId = (sessionId?: number) => {
-  const next = Number(sessionId || detailSessionId.value || activeSessionId.value || 0)
-  return next > 0 ? next : 0
-}
-
-const loadFlashDetailSelector = (spuId: number) => {
-  const sessionId = resolveDetailSessionId()
-  if (!sessionId) return Promise.reject(new Error('秒杀场次缺失'))
-  return getFlashProductSelector(sessionId, spuId)
-}
-
-const loadFlashDetailSkuSelected = (spuId: number, skuId: number) => {
-  const sessionId = resolveDetailSessionId()
-  if (!sessionId) return Promise.reject(new Error('秒杀场次缺失'))
-  return getFlashProductSkuSelected(sessionId, spuId, skuId)
-}
-
-const loadFlashCheckoutConfirm = () => {
-  const payload = flashCheckoutRequest.value
-  if (!payload) return Promise.reject(new Error('秒杀确认参数缺失'))
-  return getFlashOrderConfirm(payload.sessionId, payload.spuId, payload.skuId, payload.quantity)
-}
-
 const loadProductsBySession = async (sessionId: number) => {
   if (!sessionId) {
     products.value = []
@@ -446,169 +338,23 @@ const handleSessionClick = async (sessionId: number) => {
   await loadProductsBySession(sessionId)
 }
 
-const openFlashProductDetail = async (product: FlashProductModel, options?: { autoOpenSku?: boolean }) => {
-  if (!product?.spuId) return
-
-  try {
-    const sessionId = resolveDetailSessionId(product.flashSessionId)
-    if (!sessionId) {
-      toast('秒杀场次信息缺失')
-      return
-    }
-
-    detailSessionId.value = sessionId
-    detailAutoOpenSku.value = Boolean(options?.autoOpenSku)
-    showProductDetail.value = true
-    const preview = createProductDetailPreview({
-      spuId: product.spuId,
-      name: product.spuName,
-      minPrice: product.flashPrice,
-      pic: product.coverPic,
-      subTitle: product.attrSummary || '秒杀活动商品',
-      categoryName: '秒杀专区'
-    })
-    selectedProductDetail.value = {
-      ...preview,
-      hasSkuSelector: true,
-      defaultSkuId: product.skuId || undefined
-    }
-
-    const res = await getFlashProductDetail(sessionId, product.spuId)
-    if (res.data) {
-      selectedProductDetail.value = res.data
-    }
-  } catch (error) {
-    console.error('[Flash] 获取商品详情失败:', error)
-    toast('加载失败')
-  }
+const handleProductClick = (product: FlashProductModel) => {
+  selectedFlashProduct.value = product
+  detailAutoOpenSku.value = false
+  showProductDetail.value = true
 }
 
-const handleProductClick = async (product: FlashProductModel) => {
-  await openFlashProductDetail(product)
-}
-
-const handleFlashPrimaryEntry = async (product: FlashProductModel) => {
+const handleFlashPrimaryEntry = (product: FlashProductModel) => {
   if (isActionDisabled(product)) return
-  await openFlashProductDetail(product, { autoOpenSku: true })
+  selectedFlashProduct.value = product
+  detailAutoOpenSku.value = true
+  showProductDetail.value = true
 }
 
 const handleDetailClose = () => {
   detailAutoOpenSku.value = false
   showProductDetail.value = false
-}
-
-const closeFlashAddressList = () => {
-  showFlashAddressList.value = false
-}
-
-const closeFlashAddressEdit = () => {
-  showFlashAddressEdit.value = false
-  flashAddressEditId.value = 0
-}
-
-const closeFlashCheckout = () => {
-  showFlashCheckout.value = false
-  closeFlashAddressList()
-  closeFlashAddressEdit()
-}
-
-const cachePaymentBootstrap = (payload: { orderNo: string }) => {
-  const orderNo = String(payload?.orderNo || '').trim()
-  if (!orderNo) return
-  uni.setStorageSync(PAYMENT_BOOTSTRAP_STORAGE_KEY, payload)
-}
-
-const openFlashAddressEdit = (id?: number) => {
-  flashAddressEditId.value = Number(id || 0)
-  showFlashAddressEdit.value = true
-}
-
-const handleFlashAddressSaved = () => {
-  closeFlashAddressEdit()
-  flashAddressListRef.value?.reload?.()
-}
-
-const handleFlashAddressSelected = (address: AddressModel) => {
-  flashCheckoutViewRef.value?.setAddress?.(address)
-  closeFlashAddressList()
-}
-
-const handleFlashCheckoutAddress = () => {
-  showFlashAddressList.value = true
-}
-
-const handleFlashCheckoutSubmit = async (payload: { address: AddressModel | null; confirmData: OrderConfirmModel | null }) => {
-  const request = flashCheckoutRequest.value
-  if (!request) {
-    toast('秒杀确认参数缺失')
-    return
-  }
-
-  if (!payload.address) {
-    toast('请选择收货地址')
-    return
-  }
-
-  const requestId = String(payload.confirmData?.requestId || '').trim()
-  if (!requestId) {
-    toast('订单信息异常，请重试')
-    return
-  }
-
-  const res = await submitFlashOrder({
-    sessionId: request.sessionId,
-    skuId: request.skuId,
-    quantity: request.quantity,
-    requestId,
-    ...toOrderReceiverFields(payload.address)
-  })
-
-  const submitResult = res.data
-  const orderNo = String(submitResult?.orderNo || '').trim()
-  if (!submitResult || !orderNo) {
-    toast('订单编号缺失，请重试')
-    return
-  }
-
-  cachePaymentBootstrap(submitResult)
-  toastSuccess('下单成功，请完成支付')
-  flashCheckoutRequest.value = null
-  closeFlashCheckout()
-
-  if (props.embed) {
-    emit('open-payment', orderNo)
-    return
-  }
-
-  openPage({
-    pageUrl: buildUrl('/pages/order/payment', { orderNo }),
-    standaloneUrl: buildUrl('/pages/home/index', { tab: 'Account', overlay: 'payment', orderNo }),
-    checkAuth: false,
-    replace: true
-  })
-}
-
-const handleFlashPrimaryAction = async (payload: ProductDetailCartSelection) => {
-  const sessionId = resolveDetailSessionId()
-  const spuId = Number(payload.product?.id || 0)
-  const skuId = Number(payload.skuId || 0)
-  const quantity = Math.max(1, Number(payload.qty || 1))
-
-  if (!sessionId || !spuId || !skuId) {
-    toast('秒杀确认参数缺失')
-    return
-  }
-
-  flashCheckoutRequest.value = {
-    sessionId,
-    spuId,
-    skuId,
-    quantity
-  }
-
-  detailAutoOpenSku.value = false
-  showProductDetail.value = false
-  showFlashCheckout.value = true
+  selectedFlashProduct.value = null
 }
 
 onMounted(() => {

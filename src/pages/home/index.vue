@@ -18,13 +18,18 @@
       <view v-if="activeTab === 'Home'" class="full-height">
          <HomeView
            @scroll="handleContentScroll"
+           @open-flash="openFlashOverlay"
+           @open-flash-product="openFlashProductOverlay"
+           @open-editorial="openEditorialOverlay"
+           @open-banner="openBannerOverlay"
+           @open-category="openCategoryTab"
            ref="homeViewRef"
          />
       </view>
 
       <!-- Tab: Category -->
       <view v-if="activeTab === 'Category'" class="full-height">
-        <CategoryView @scroll="handleContentScroll" />
+        <CategoryView :initial-category-id="activeCategoryId" @scroll="handleContentScroll" />
       </view>
 
       <!-- Tab: Cart -->
@@ -53,8 +58,18 @@
       :homeRecommendProducts="homeRecommendProducts"
       @close="showSearch = false"
     />
+    <FlashProductDetailFlow
+      :visible="showHomeFlashProduct"
+      :product="activeHomeFlashProduct"
+      @close="closeHomeFlashProduct"
+      @open-payment="handleFlashOrderSubmitted"
+    />
     <BaseOverlay :visible="showFlashSale" :zIndex="UI_Z_INDEX.Sheet" swipeBack @back="closeFlashSale">
-      <FlashSaleMainView embed @close="closeFlashSale" @open-payment="handleFlashOrderSubmitted" />
+      <FlashSaleMainView
+        embed
+        @close="closeFlashSale"
+        @open-payment="handleFlashOrderSubmitted"
+      />
     </BaseOverlay>
     <BaseOverlay :visible="showEditorial && !!activeEditorialId" :zIndex="UI_Z_INDEX.Sheet" swipeBack @back="closeEditorial">
       <EditorialDetailView
@@ -62,6 +77,14 @@
         embed
         :editorial-id="activeEditorialId"
         @close="closeEditorial"
+      />
+    </BaseOverlay>
+    <BaseOverlay :visible="showBannerStory && !!activeBannerId" :zIndex="UI_Z_INDEX.Sheet" swipeBack @back="closeBannerStory">
+      <BannerDetailView
+        v-if="activeBannerId"
+        embed
+        :banner-id="activeBannerId"
+        @close="closeBannerStory"
       />
     </BaseOverlay>
     <!-- 结算页 Overlay（iOS 主屏幕 WebApp 下避免跳转独立页面触发 Safari UI） -->
@@ -142,7 +165,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import AppHeader from '@/components/ui/AppHeader.vue';
 import AppTabBar from '@/components/ui/AppTabBar.vue';
@@ -156,6 +179,8 @@ import LoginPage from '@/pages/login/index.vue'
 import RegisterPage from '@/pages/register/index.vue'
 import BaseOverlay from '@/components/base/BaseOverlay.vue'
 import FlashSaleMainView from '@/pages/flash/components/FlashSaleMainView.vue'
+import FlashProductDetailFlow from '@/pages/flash/components/FlashProductDetailFlow.vue'
+import BannerDetailView from '@/pages/banner/components/BannerDetailView.vue'
 import EditorialDetailView from '@/pages/editorial/components/EditorialDetailView.vue'
 import CheckoutView from '@/pages/order/components/CheckoutView.vue'
 import OrderListView from '@/pages/order/components/OrderListView.vue'
@@ -163,6 +188,7 @@ import OrderDetailView from '@/pages/order/components/OrderDetailView.vue'
 import PaymentView from '@/pages/order/components/PaymentView.vue'
 import AddressListView from '@/pages/address/components/AddressListView.vue'
 import AddressEditView from '@/pages/address/components/AddressEditView.vue'
+import { toFlashProductModelFromHome, type FlashProductModel } from '@/api/flash.mapper'
 import { isOrderTabKey, type OrderTabKey } from '@/api/order.mapper'
 import { PAYMENT_SUCCESS_POLICY } from '@/pages/order/payment.config'
 import { UI_Z_INDEX } from '@/utils/ui'
@@ -170,12 +196,13 @@ import { useCartStore } from '@/stores/cart';
 import { useUserStore } from '@/stores/user';
 import { useAuthOverlayStore } from '@/stores/authOverlay'
 import { buildUrl, checkLogin, replaceH5PageUrl } from '@/utils/auth';
-import type { HomeRecommendModel } from '@/api/home.mapper';
+import type { HomeBannerModel, HomeFlashProductModel, HomeRecommendModel } from '@/api/home.mapper';
 import type { AddressModel } from '@/api/address.mapper'
 
 // Refs
 type HomeViewExpose = InstanceType<typeof HomeView> & {
   getHomeRecommendProducts?: () => HomeRecommendModel[]
+  openProductDetailBySpuId?: (spuId: number | string) => Promise<void>
 }
 const homeViewRef = ref<HomeViewExpose | null>(null);
 
@@ -188,8 +215,13 @@ const user = useUserStore();
 const authOverlay = useAuthOverlayStore()
 const showSearch = ref(false);
 const showFlashSale = ref(false)
+const showHomeFlashProduct = ref(false)
+const activeHomeFlashProduct = ref<FlashProductModel | null>(null)
 const showEditorial = ref(false)
 const activeEditorialId = ref('')
+const activeCategoryId = ref(0)
+const showBannerStory = ref(false)
+const activeBannerId = ref('')
 const showCheckout = ref(false)
 type CheckoutViewExpose = InstanceType<typeof CheckoutView> & {
   setAddress?: (addr: AddressModel) => void
@@ -295,6 +327,15 @@ onLoad((query) => {
     handleSwitchTab('Home')
     activeEditorialId.value = editorialId
     showEditorial.value = !!editorialId
+    consumeHomeOverlayUrl()
+    return
+  }
+
+  if (overlay === 'banner') {
+    const bannerId = String((query as any)?.bannerId ?? '').trim()
+    handleSwitchTab('Home')
+    activeBannerId.value = bannerId
+    showBannerStory.value = !!bannerId
     consumeHomeOverlayUrl()
     return
   }
@@ -422,8 +463,83 @@ const openCheckout = () => {
   showCheckout.value = true
 }
 
+const openFlashOverlay = () => {
+  closeHomeFlashProduct()
+  showEditorial.value = false
+  activeEditorialId.value = ''
+  showBannerStory.value = false
+  activeBannerId.value = ''
+  showFlashSale.value = true
+}
+
+const openFlashProductOverlay = async (payload: { sessionId: number; product: HomeFlashProductModel }) => {
+  closeFlashSale()
+  showEditorial.value = false
+  activeEditorialId.value = ''
+  showBannerStory.value = false
+  activeBannerId.value = ''
+  activeHomeFlashProduct.value = toFlashProductModelFromHome(payload.sessionId, payload.product)
+  showHomeFlashProduct.value = true
+}
+
+const openEditorialOverlay = (editorialId: string | number) => {
+  const normalizedId = String(editorialId || '').trim()
+  if (!normalizedId) return
+
+  closeHomeFlashProduct()
+  showBannerStory.value = false
+  activeBannerId.value = ''
+  activeEditorialId.value = normalizedId
+  showEditorial.value = true
+}
+
+const openCategoryTab = (categoryId: number | string) => {
+  const normalizedId = Number(categoryId || 0)
+  if (!normalizedId) return
+
+  activeCategoryId.value = normalizedId
+  handleSwitchTab('Category')
+}
+
+const openBannerOverlay = async (banner: HomeBannerModel) => {
+  closeHomeFlashProduct()
+  const type = Number(banner?.type ?? 0)
+  const targetId = Number(banner?.targetId || 0)
+  const url = String(banner?.url || '').trim()
+
+  if (type === 2) {
+    await homeViewRef.value?.openProductDetailBySpuId?.(targetId)
+    return
+  }
+
+  if (type === 3) {
+    const normalizedId = String(targetId || '').trim()
+    if (!normalizedId) return
+
+    showBannerStory.value = false
+    activeBannerId.value = ''
+    activeEditorialId.value = normalizedId
+    showEditorial.value = true
+    return
+  }
+
+  if (type === 4 && /^https?:\/\//i.test(url)) {
+    if (typeof window !== 'undefined') {
+      window.location.href = url
+      return
+    }
+    uni.setClipboardData({ data: url })
+    return
+  }
+}
+
 const closeFlashSale = () => {
   showFlashSale.value = false
+}
+
+const closeHomeFlashProduct = () => {
+  showHomeFlashProduct.value = false
+  activeHomeFlashProduct.value = null
 }
 
 const closeEditorial = () => {
@@ -431,8 +547,14 @@ const closeEditorial = () => {
   activeEditorialId.value = ''
 }
 
+const closeBannerStory = () => {
+  showBannerStory.value = false
+  activeBannerId.value = ''
+}
+
 const handleFlashOrderSubmitted = (orderNo: string) => {
   closeFlashSale()
+  closeHomeFlashProduct()
   handleSwitchTab('Account')
   openPayment(orderNo)
 }
