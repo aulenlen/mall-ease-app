@@ -15,8 +15,19 @@
                 <text class="user-level">金卡会员</text>
               </view>
             </view>
-            <view class="card-badge">
-              <AppIcon name="star" :size="14" color="#ca8a04" :fill="true" />
+            <view class="card-actions">
+              <BasePressable
+                class="sign-entry"
+                :class="{ 'is-checked': signCheckedToday }"
+                :pressed-scale="0.96"
+                @click="handleSignClick"
+              >
+                <AppIcon name="calendar" :size="12" :color="signCheckedToday ? '#ca8a04' : '#ffffff'" />
+                <text class="sign-entry-text">{{ signEntryText }}</text>
+              </BasePressable>
+              <view class="card-badge">
+                <AppIcon name="star" :size="14" color="#ca8a04" :fill="true" />
+              </view>
             </view>
           </view>
 
@@ -83,18 +94,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import BaseImage from '@/components/base/BaseImage.vue'
 import BasePressable from '@/components/base/BasePressable.vue'
 import BaseTopSpacer from '@/components/base/BaseTopSpacer.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { quickEntryToOrderTab, type OrderTabKey } from '@/api/order.mapper'
+import { getSignInfo } from '@/api/sign.api'
 import { useUserStore } from '@/stores/user'
 import { toast } from '@/utils/feedback'
 
 const emit = defineEmits<{
   (e: 'open-orders', tab?: OrderTabKey): void
   (e: 'open-address'): void
+  (e: 'open-sign'): void
 }>()
 
 const user = useUserStore()
@@ -106,6 +119,12 @@ const userAvatar = computed(
 const userPoints = computed(() => user.userInfo.value?.integration ?? 0)
 const userGrowth = computed(() => user.userInfo.value?.growth ?? 0)
 const progressPercent = computed(() => Math.min(100, Math.round((userGrowth.value / 2000) * 100)))
+const signCheckedToday = ref(false)
+const signLoading = ref(false)
+const signEntryText = computed(() => {
+  if (signLoading.value) return '加载中'
+  return signCheckedToday.value ? '今日已签' : '签到有礼'
+})
 
 const orderStatus = [
   { id: 'unpaid', label: '待支付', icon: 'wallet' },
@@ -126,6 +145,22 @@ const handleOrderClick = (id: string) => {
   emit('open-orders', quickEntryToOrderTab(id))
 }
 
+const handleSignClick = () => {
+  emit('open-sign')
+}
+
+const reloadSignEntry = async () => {
+  signLoading.value = true
+  try {
+    const res = await getSignInfo()
+    signCheckedToday.value = Boolean(res.data?.checkedToday)
+  } catch {
+    signCheckedToday.value = false
+  } finally {
+    signLoading.value = false
+  }
+}
+
 const handleMenuClick = (id: string) => {
   if (id === 'orders') {
     emit('open-orders', 'all')
@@ -144,6 +179,12 @@ const handleLogout = async () => {
   await user.logout()
   uni.reLaunch({ url: '/pages/home/index' })
 }
+
+defineExpose({ reloadSignEntry })
+
+onMounted(() => {
+  void reloadSignEntry()
+})
 </script>
 
 <style lang="scss" scoped>
@@ -232,6 +273,45 @@ const handleLogout = async () => {
   font-weight: 500;
   color: #ca8a04;
   letter-spacing: 0.12em;
+}
+
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.sign-entry {
+  height: 48rpx;
+  padding: 0 18rpx;
+  border-radius: var(--app-radius-pill);
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1rpx solid rgba(255, 255, 255, 0.2);
+}
+
+.sign-entry.is-checked {
+  background: rgba(202, 138, 4, 0.12);
+  border-color: rgba(202, 138, 4, 0.26);
+}
+
+.sign-entry-text {
+  font-size: 20rpx;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.04em;
+}
+
+.card-badge {
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(202, 138, 4, 0.12);
 }
 
 .card-footer {

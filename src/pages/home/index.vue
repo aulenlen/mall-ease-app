@@ -39,7 +39,7 @@
 
       <!-- Tab: Account -->
       <view v-if="activeTab === 'Account'" class="full-height">
-        <AccountView @open-orders="openOrders" @open-address="openAddressManage" />
+        <AccountView ref="accountViewRef" @open-orders="openOrders" @open-address="openAddressManage" @open-sign="openSignIn" />
       </view>
 
     <template #footer>
@@ -142,6 +142,9 @@
         @saved="handleAddressSaved"
       />
     </BaseOverlay>
+    <BaseOverlay :visible="showSignIn" :zIndex="UI_Z_INDEX.Sheet + 1" swipeBack @back="closeSignIn">
+      <SignInView embed @close="closeSignIn" @changed="handleSignChanged" />
+    </BaseOverlay>
     <!-- 登录/注册 Overlay（iOS 主屏幕 WebApp 下避免跳转到独立登录页触发 Safari UI） -->
     <BaseOverlay :visible="authOverlay.visible.value" :zIndex="UI_Z_INDEX.AuthOverlay">
       <LoginPage
@@ -188,6 +191,7 @@ import OrderDetailView from '@/pages/order/components/OrderDetailView.vue'
 import PaymentView from '@/pages/order/components/PaymentView.vue'
 import AddressListView from '@/pages/address/components/AddressListView.vue'
 import AddressEditView from '@/pages/address/components/AddressEditView.vue'
+import SignInView from '@/pages/sign/components/SignInView.vue'
 import { toFlashProductModelFromHome, type FlashProductModel } from '@/api/flash.mapper'
 import { isOrderTabKey, type OrderTabKey } from '@/api/order.mapper'
 import { PAYMENT_SUCCESS_POLICY } from '@/pages/order/payment.config'
@@ -205,6 +209,10 @@ type HomeViewExpose = InstanceType<typeof HomeView> & {
   openProductDetailBySpuId?: (spuId: number | string) => Promise<void>
 }
 const homeViewRef = ref<HomeViewExpose | null>(null);
+type AccountViewExpose = InstanceType<typeof AccountView> & {
+  reloadSignEntry?: () => Promise<void>
+}
+const accountViewRef = ref<AccountViewExpose | null>(null)
 
 // State
 const activeTab = ref('Home');
@@ -248,6 +256,7 @@ const showAddressList = ref(false)
 const showAddressEdit = ref(false)
 const addressEditId = ref(0)
 const addressListMode = ref<'manage' | 'select'>('manage')
+const showSignIn = ref(false)
 
 // Computed
 const pageTitle = computed(() => {
@@ -386,6 +395,16 @@ onLoad((query) => {
     handleSwitchTab('Account')
     addressEditId.value = addrId
     showAddressEdit.value = true
+    consumeHomeOverlayUrl()
+    return
+  }
+
+  if (overlay === 'sign') {
+    const redirectUrl = buildUrl('/pages/home/index', { tab: 'Account', overlay: 'sign' })
+    if (!checkLogin({ redirectUrl, silent: true })) return
+
+    handleSwitchTab('Account')
+    showSignIn.value = true
     consumeHomeOverlayUrl()
     return
   }
@@ -684,6 +703,23 @@ const closeAddressEdit = () => {
 const handleAddressSaved = () => {
   closeAddressEdit()
   addressListRef.value?.reload?.()
+}
+
+const openSignIn = () => {
+  const redirectUrl = buildUrl('/pages/home/index', { tab: 'Account', overlay: 'sign' })
+  if (!checkLogin({ redirectUrl })) return
+
+  handleSwitchTab('Account')
+  showSignIn.value = true
+}
+
+const closeSignIn = () => {
+  showSignIn.value = false
+}
+
+const handleSignChanged = () => {
+  void user.fetchUserInfo()
+  void accountViewRef.value?.reloadSignEntry?.()
 }
 
 const normalizeAuthSuccessTarget = (raw: string) => {

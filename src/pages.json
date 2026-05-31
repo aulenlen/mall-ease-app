@@ -36,6 +36,13 @@
 			}
 		},
 		{
+			"path": "pages/sign/index",
+			"style": {
+				"navigationStyle": "custom",
+				"enablePullDownRefresh": false
+			}
+		},
+		{
 			"path": "pages/category/category",
 			"style": {
 				"navigationStyle": "custom",
